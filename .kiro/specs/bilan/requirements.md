@@ -1,0 +1,214 @@
+# Bilan — Requirements
+
+## Introduction
+
+La fonction **Bilan** permet au kinésithérapeute de définir des **modèles de bilans** (templates) réutilisables et de **réaliser des bilans** structurés au sein d'un traitement, puis de les **exporter en PDF**. Elle s'appuie sur trois librairies regroupées sous un même item du navigation rail (**« Base Bilan »**) :
+
+1. **Templates de bilans** — modèles de formulaires réutilisables.
+2. **Scores** — méta-champs de calcul (sous-champs valués + formule + plages d'interprétation), référencés par les templates.
+3. **Fonds de body chart** — images d'arrière-plan annotables.
+
+Un **bilan réalisé** est un **snapshot figé** (structure + valeurs) issu d'un template, rattaché à un traitement. L'évolution ultérieure d'un template n'affecte pas les bilans déjà réalisés.
+
+### Modèle mental
+
+- **Template** = modèle de document (librairie, réutilisable, versionnable implicitement par snapshot).
+- **Bilan réalisé** = document rempli (instance figée, rattachée à un traitement + date).
+- **Score** = composant de calcul réutilisable, référencé par les templates (modification propagée aux templates ; figé dans un bilan réalisé).
+
+### Hiérarchie de structure (template et bilan réalisé)
+
+```
+Template / Bilan
+└── Section
+    ├── Champ (direct)
+    └── Bloc (mise en forme : classique | tableau)
+        └── Champ
+```
+
+### Scope
+
+- **Dans le scope** : les 3 librairies (templates, scores, fonds body chart) ; l'éditeur de template ; l'éditeur de score avec moteur de formules ; la réalisation d'un bilan (tous types de champs, attributs par champ, enrichissement live, copie, statut, tags) ; l'historique des champs « suivi » (reprise + affichage/export tableau/courbe au sein du bilan) ; l'export PDF local.
+- **Hors scope (autres phases)** : l'onglet **Suivi** dédié et les prises de valeur hors bilan et la visualisation agrégée transverse (Phase 6) ; l'onglet **Mémo** (Phase 6 — mais l'attribut « mémo » par champ est défini ici) ; le format d'échange générique `.ksdata` (Phase 4 — l'import/export de templates/scores/fonds propre au Bilan est néanmoins dans le scope).
+
+### Glossaire
+
+- **Section** : regroupement de premier niveau dans un template/bilan.
+- **Bloc** : conteneur de champs avec mise en forme (classique ou tableau).
+- **Champ** : unité de saisie typée.
+- **Score** : méta-champ calculé défini dans la librairie de scores.
+- **Attribut de champ** : l'un des 4 marqueurs (désactivé, invisible PDF, mémo, suivi).
+- **Snapshot** : copie figée de la structure + valeurs d'un bilan réalisé, indépendante du template source.
+- **Indicateur suivi** : champ chiffré (mesure ou score) marqué « suivi », dont les valeurs sont historisées.
+
+---
+
+## Requirements
+
+### Requirement 1 — Librairie de templates de bilans
+
+**User story:** En tant que kiné, je veux gérer une librairie de modèles de bilans, afin de réutiliser et personnaliser mes trames de bilan.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné ouvre « Base Bilan » THEN le système SHALL présenter les trois librairies (templates, scores, fonds de body chart) sous un même item de navigation.
+2. WHEN le kiné crée un template THEN le système SHALL permettre de le construire de zéro (titre + structure vide à enrichir).
+3. The système SHALL fournir des **templates pré-livrés** utilisables tels quels.
+4. WHEN le kiné duplique un template (pré-livré ou personnel) THEN le système SHALL créer une copie indépendante, modifiable.
+5. WHEN le kiné modifie ou supprime un template THEN les **bilans déjà réalisés** à partir de ce template SHALL rester inchangés.
+6. WHEN le kiné exporte un template THEN le système SHALL produire un **fichier d'échange dédié, non chiffré**, destiné au **partage communautaire** entre kinés.
+7. WHEN un template est exporté THEN le fichier SHALL inclure le template **et toutes ses dépendances** : les **scores** référencés (sous-champs, formule, plages d'interprétation) ET les **fonds de body chart** utilisés (images incluses).
+8. The fichier d'échange de template SHALL ne contenir **aucune donnée patient ni aucun bilan réalisé** (un template est une trame vierge), ce qui justifie l'absence de chiffrement.
+9. WHEN un template est importé THEN le système SHALL l'ajouter à la librairie ET résoudre ses dépendances (scores, fonds) **sans écraser silencieusement** les éléments existants (détection de conflit, création de copie si nécessaire).
+10. The format d'échange de template SHALL être **distinct** du format `.ksdata` (Phase 4, chiffré, pour les données patient) : ce sont deux usages séparés.
+
+### Requirement 2 — Éditeur de structure de template
+
+**User story:** En tant que kiné, je veux composer la structure d'un template (sections, blocs, champs typés), afin d'adapter chaque bilan à ma pratique.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné édite un template THEN le système SHALL permettre d'ajouter, renommer, réordonner et supprimer des **sections**.
+2. WHEN le kiné édite une section THEN le système SHALL permettre d'y ajouter soit des **champs** directs, soit des **blocs**.
+3. WHEN le kiné ajoute un bloc THEN le système SHALL permettre de choisir sa mise en forme : **classique** (champs en liste) ou **tableau** (nombre de colonnes, nombre de lignes, en-têtes de ligne et de colonne).
+4. WHEN le kiné ajoute un champ THEN le système SHALL proposer les types suivants : texte court, texte long, mesure, photo, vidéo, cases à cocher, bouton radio, liste déroulante, échelle personnalisée, body chart, score.
+5. WHEN le kiné configure un champ ou un bloc THEN le système SHALL permettre de définir la **valeur par défaut des 4 attributs** (désactivé, invisible PDF, mémo, suivi).
+6. WHEN le kiné réordonne des éléments THEN le système SHALL préserver la cohérence de la hiérarchie Section → (champ | bloc → champ).
+
+### Requirement 3 — Types de champs et leur configuration
+
+**User story:** En tant que kiné, je veux disposer de champs variés et précisément configurables, afin de saisir fidèlement les données cliniques.
+
+#### Acceptance Criteria
+
+1. The **texte court** SHALL être une saisie mono-ligne.
+2. The **texte long** SHALL être une saisie multiligne.
+3. The **mesure** SHALL accepter un nombre réel ET porter une **unité fixée dans le template**.
+4. The **photo** SHALL permettre d'attacher une ou plusieurs images (capturées ou importées), stockées chiffrées.
+5. The **vidéo** SHALL permettre d'attacher une vidéo courte, stockée chiffrée, ET SHALL être **non exportable en PDF**.
+6. The **cases à cocher** (choix multiple) SHALL permettre, en option, un **champ texte court de précision par case**.
+7. The **bouton radio** (choix unique) SHALL permettre, en option, un **champ texte court de précision global**.
+8. The **liste déroulante** (choix unique) SHALL permettre, en option, l'**édition du texte** choisi (texte court pré-rempli par le modèle).
+9. The **échelle** (seekbar) SHALL être personnalisable : unité, minimum, maximum, pas, et **seuils de couleur**.
+10. The **body chart** SHALL afficher une image de fond (choisie dans la librairie de fonds) ET permettre de l'**annoter** à la réalisation (crayon, plusieurs couleurs), l'annotation étant conservée comme **calque séparé**.
+11. The **score** SHALL être un champ référençant une définition de la librairie de scores (Requirement 4).
+
+### Requirement 4 — Librairie de scores et moteur de formules
+
+**User story:** En tant que kiné, je veux définir des scores calculés réutilisables, afin d'automatiser des cotations cliniques et leur interprétation.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné crée un score THEN le système SHALL permettre d'y définir des **sous-champs valués** : mesures, cases à cocher (chaque case porte une **valeur**), boutons radio (chaque option porte une **valeur**).
+2. WHEN le kiné définit la formule THEN le système SHALL permettre une **expression** référençant les sous-champs et combinant les opérateurs/fonctions : `+`, `-`, `*`, `/`, `MOD`, `IF`, `MIN`, `MAX`.
+3. WHEN les sous-champs sont saisis à la réalisation THEN le système SHALL **évaluer la formule** et produire la **valeur numérique** du score.
+4. WHEN le kiné définit l'interprétation THEN le système SHALL permettre une liste de **plages contiguës sans trou** couvrant l'étendue des valeurs possibles, chaque plage portant un **texte d'interprétation** et une **couleur optionnelle**.
+5. WHEN la valeur d'un score est calculée THEN le système SHALL afficher automatiquement le **texte d'interprétation** de la plage correspondante (avec sa couleur le cas échéant).
+6. WHEN un score est réalisé THEN le système SHALL permettre au kiné d'ajouter un **commentaire libre à la suite** du score (surcharge/complément de l'interprétation).
+7. WHEN un score est référencé par plusieurs templates AND le kiné modifie la définition du score THEN la modification SHALL être **propagée à tous les templates** qui l'intègrent.
+8. WHEN un score est utilisé dans un **bilan réalisé** THEN la définition du score (sous-champs, formule, plages) SHALL être **figée dans le snapshot** du bilan (une modification ultérieure du score ne modifie pas les bilans réalisés).
+9. IF une formule est invalide (syntaxe, référence inconnue, division par zéro à l'évaluation) THEN le système SHALL le signaler sans planter (erreur à l'édition ; valeur non calculée signalée à la réalisation).
+
+### Requirement 5 — Librairie de fonds de body chart
+
+**User story:** En tant que kiné, je veux gérer une bibliothèque d'images de fond pour les body charts, afin d'annoter sur des schémas adaptés.
+
+#### Acceptance Criteria
+
+1. The système SHALL fournir une **bibliothèque de fonds prédéfinis**.
+2. WHEN le kiné le souhaite THEN le système SHALL permettre d'**ajouter ses propres images de fond**, stockées chiffrées.
+3. WHEN un champ body chart est configuré dans un template THEN le système SHALL permettre de choisir le fond parmi la bibliothèque.
+4. WHEN un fond est supprimé de la bibliothèque THEN les bilans déjà réalisés l'ayant utilisé SHALL rester inchangés (fond figé dans le snapshot).
+
+### Requirement 6 — Attributs de champ (désactivé / invisible PDF / mémo / suivi)
+
+**User story:** En tant que kiné, je veux contrôler le comportement de chaque champ à la réalisation, afin d'adapter l'affichage, l'export et le suivi.
+
+#### Acceptance Criteria
+
+1. The chaque champ et chaque bloc SHALL porter quatre attributs : **désactivé**, **invisible à l'export PDF**, **mémo**, **suivi**.
+2. WHEN un template définit la valeur par défaut d'un attribut THEN cette valeur SHALL être **héritée** par le bilan réalisé, ET SHALL rester **modifiable** à la réalisation.
+3. WHEN un champ/bloc est **désactivé** à la réalisation THEN il SHALL se replier et se griser, ET SHALL ne pas apparaître à l'export PDF.
+4. WHEN un champ est **invisible à l'export PDF** THEN il SHALL rester renseignable et visible dans l'app, mais SHALL être exclu du PDF.
+5. WHEN un champ/bloc est marqué **mémo** THEN il SHALL être signalé comme épinglé pour l'onglet Mémo du traitement (la construction de l'onglet Mémo relève de la Phase 6 ; ici seule la métadonnée est posée).
+6. The attribut **suivi** SHALL n'être applicable qu'aux champs à **valeur chiffrée** (mesure, score).
+7. WHEN un champ chiffré est marqué **suivi** THEN sa valeur SHALL être **historisée** (Requirement 9).
+
+### Requirement 7 — Réalisation d'un bilan
+
+**User story:** En tant que kiné, je veux réaliser un bilan dans un traitement à partir d'un template, afin de documenter l'état du patient.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné crée un bilan dans un traitement THEN le système SHALL exiger le choix d'un **template** de départ ET créer un **snapshot** de sa structure.
+2. WHEN un bilan est créé THEN le système SHALL lui attribuer un **titre par défaut** « Bilan [NOM TEMPLATE] du [JJ/MM/AAAA] », **éditable** par le kiné.
+3. WHEN un bilan est créé THEN le système SHALL fixer sa **date** automatiquement à la date du jour, **modifiable** par le kiné (antidatage possible).
+4. WHEN un bilan est créé THEN son **statut** initial SHALL être **« À compléter »**.
+5. The statut d'un bilan SHALL être l'une des valeurs : **À compléter**, **À finaliser**, **À envoyer**, **À jour**, ET SHALL être modifiable **manuellement** par le kiné (aucune transition automatique en v1).
+6. WHEN le kiné réalise un bilan THEN le système SHALL permettre la saisie de tous les types de champs (Requirement 3) selon leur configuration.
+7. The bilan réalisé SHALL rester **modifiable** à tout moment (pas de verrouillage).
+8. WHEN le kiné applique des **tags** à un bilan THEN le système SHALL les gérer sur le même principe que les tags de traitement, mais via une **librairie de tags de bilan distincte**.
+9. WHEN plusieurs bilans existent dans un traitement THEN le système SHALL tous les lister (titre, date, statut, tags) dans l'onglet Bilans du traitement.
+
+### Requirement 8 — Enrichissement en direct et copie de bilan
+
+**User story:** En tant que kiné, je veux enrichir un bilan en cours ou repartir d'un bilan précédent, afin de m'adapter aux découvertes cliniques et au suivi.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné réalise un bilan THEN le système SHALL permettre de **charger une section issue d'un autre template** et de l'ajouter au bilan en cours.
+2. WHEN une section est chargée en direct THEN elle SHALL être intégrée au **snapshot figé** du bilan (indépendante du template source).
+3. WHEN plusieurs sections sont chargées THEN le système SHALL permettre de les **réordonner**.
+4. WHEN le kiné crée un bilan **suivant** dans un traitement THEN le système SHALL le proposer via « **Copier le bilan** » à partir d'un bilan précédemment réalisé dans ce traitement.
+5. WHEN un bilan est copié THEN le système SHALL reprendre la **structure ET les valeurs** du bilan source, ET SHALL réinitialiser le **statut à « À compléter »**.
+6. WHEN un bilan est copié THEN les champs marqués **suivi** SHALL reprendre l'**historique des valeurs** de l'indicateur (Requirement 9).
+
+### Requirement 9 — Historique des indicateurs suivis
+
+**User story:** En tant que kiné, je veux voir et exporter l'évolution des valeurs suivies au sein d'un bilan, afin d'objectiver la progression du patient.
+
+#### Acceptance Criteria
+
+1. WHEN un champ chiffré marqué **suivi** est renseigné et le bilan enregistré THEN sa valeur SHALL être **historisée** avec sa **date** et son **origine** (bilan), de façon **requêtable** (persistance dédiée, pas uniquement dans le snapshot figé).
+2. The libellé et l'unité de l'indicateur SHALL être ceux du **champ** d'origine.
+3. WHEN un bilan est copié ou créé dans un traitement comportant un historique pour un indicateur THEN le bilan SHALL **reprendre cet historique** pour l'indicateur correspondant.
+4. WHEN un bilan affiche un indicateur suivi THEN le système SHALL pouvoir présenter son historique sous forme de **tableau et/ou de graphique** au sein du bilan.
+5. WHEN un bilan est exporté en PDF THEN l'historique d'un indicateur suivi (tableau et/ou graphique) SHALL pouvoir être **inclus dans le PDF**.
+6. The visualisation agrégée transverse au traitement et les prises de valeur **hors bilan** SHALL relever de la Phase 6 (hors scope de cette spec).
+
+### Requirement 10 — Export PDF du bilan
+
+**User story:** En tant que kiné, je veux exporter un bilan en PDF soigné, afin de le transmettre via mes outils sécurisés.
+
+#### Acceptance Criteria
+
+1. WHEN le kiné exporte un bilan THEN le PDF SHALL contenir, dans l'ordre : **en-tête praticien** (informations + signature issues des Paramètres), **texte libre optionnel**, **informations patient**, puis le **contenu du bilan**.
+2. WHEN le kiné prépare l'export THEN le système SHALL permettre de saisir un **texte libre** inséré après l'en-tête praticien et avant la signature.
+3. The mise en page du PDF SHALL être **standard** (non personnalisable en v1), dictée par la structure sections/blocs/tableaux du bilan.
+4. WHEN le PDF est généré THEN chaque type de champ SHALL avoir un **rendu défini et fidèle** (ex. échelle → valeur + repère coloré ; score → valeur + interprétation colorée + commentaire ; body chart → image de fond + calque d'annotation **aplatis** ; cases/radios → éléments cochés ; indicateur suivi → tableau et/ou graphique).
+5. WHEN le PDF est généré THEN il SHALL **exclure** les champs **désactivés**, les champs **invisibles à l'export PDF**, et les champs **vidéo**.
+6. WHEN le PDF est généré THEN le système SHALL l'**enregistrer localement** et permettre de l'**ouvrir** avec l'application système (`open_filex`), **sans** proposer de partage via `share_plus` (les canaux de partage génériques ne sont pas adaptés aux données de santé ; l'envoi se fait via l'outil MSSanté du praticien).
+7. IF les informations praticien obligatoires sont absentes THEN le système SHALL le signaler avant/pendant l'export (en-tête incomplet).
+
+### Requirement 11 — Sécurité et cohérence des données (esprit HDS)
+
+**User story:** En tant que responsable des données de santé, je veux que les bilans et leurs médias restent protégés, afin de respecter la confidentialité.
+
+#### Acceptance Criteria
+
+1. The médias d'un bilan (photos, vidéos, fonds body chart, calques d'annotation) SHALL être stockés **chiffrés** (`.enc`) comme les autres médias de l'application.
+2. The données structurées des bilans, templates et scores SHALL résider dans la **base chiffrée** (SQLCipher).
+3. WHEN un PDF est exporté THEN le système SHALL traiter le fichier de sortie comme **sortant du périmètre chiffré** : l'emplacement d'écriture et le nettoyage éventuel des fichiers temporaires SHALL être définis en conception, en minimisant la persistance de données de santé en clair.
+4. WHEN un bilan réalisé est un snapshot THEN il SHALL rester **cohérent et autonome** (structure + valeurs + définitions de scores + fonds figés), indépendamment des modifications ultérieures des librairies.
+
+---
+
+## Prérequis techniques identifiés (à traiter en design)
+
+- **Modèle de données** : distinguer clairement les tables de **librairie** (templates, scores, fonds — structure vive) des tables de **bilan réalisé** (snapshot figé). Choisir la représentation du snapshot (structure sérialisée vs tables dédiées) en tenant compte de la synchronisation (Phase 2) et de la requêtabilité de l'historique (Requirement 9).
+- **Moteur de formules** de score : parseur + évaluateur sûr pour `+ - * / MOD IF MIN MAX` et références de sous-champs, avec gestion d'erreurs (syntaxe, référence inconnue, division par zéro). Sous-composant non trivial, à concevoir isolément (« common »).
+- **Identité** : toutes les entités (templates, scores, fonds, bilans, sections, champs, points d'historique) doivent porter un **uuid** stable (cohérence avec la synchronisation Phase 2).
+- **Rendu PDF par type** : bibliothèque `pdf`/`printing` déjà présente ; définir un moteur de rendu par type de champ. Graphiques d'historique à générer (image/vectoriel) pour inclusion PDF.
+- **Body chart** : capture d'annotation multicouche (fond + calque), réutilisation possible du package `signature` ou d'un canvas dédié, calque conservé séparément et aplati pour le PDF.
+- **Export/import de templates** : **fichier dédié non chiffré** (partage communautaire), incluant le template et ses dépendances (scores + fonds images). Aucune donnée patient. Format **distinct** et indépendant du `.ksdata` (Phase 4, chiffré). Prévoir le versionnement du format et la résolution de dépendances/conflits à l'import.
+- **Navigation** : nouvel item « Base Bilan » (3 librairies) ; onglet **Bilans** du traitement à implémenter (liste + création + réalisation).

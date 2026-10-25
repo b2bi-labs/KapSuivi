@@ -1,0 +1,165 @@
+# Synchronisation — Requirements
+
+## Introduction
+
+Cette fonctionnalité permet de synchroniser les données d'une **instance** KapSuivi (base SQLite chiffrée + clé + dossier média) entre deux appareils sur un **même réseau local**, sans backend ni cloud, dans le respect de l'esprit HDS (données de santé chiffrées, aucune fuite en clair).
+
+La synchronisation suit une topologie **hub-and-spoke** : un appareil joue le rôle de **hub** (fait autorité pour le transport et l'arbitrage de session), les autres sont des **spokes**. Un spoke est appairé à **un seul** hub ; un hub peut servir **plusieurs** spokes. Dans le cas de deux appareils seulement, l'un est hub et l'autre spoke (P2P de fait).
+
+La résolution de conflits repose sur un **CRDT léger de type LWW-Register par champ**, avec une **horloge logique hybride (HLC)** et des **tombstones** pour les suppressions, garantissant la **convergence** des répliques quel que soit l'ordre d'application des changements.
+
+### Portée (scope)
+
+- **Dans le scope** : synchronisation d'une instance unique (une base, une clé, un dossier média) entre un hub et un ou plusieurs spokes ; appairage sécurisé ; transport chiffré et authentifié ; synchronisation des données structurées **et** des fichiers médias ; déclenchement manuel avec retour d'état.
+- **Hors scope (autres specs)** : le mode multi-utilisateur (plusieurs instances isolées, hub Windows gérant N instances en parallèle) ; la synchronisation automatique en arrière-plan ; la sauvegarde/restauration (`.ksbak`).
+
+### Glossaire
+
+- **Instance** : un jeu de données isolé = une base SQLite chiffrée + sa clé + son dossier média `.enc`.
+- **Hub** : appareil qui héberge la session de synchronisation et arbitre le transport. Priorité au poste Windows s'il existe.
+- **Spoke** : appareil appairé à un hub, qui s'y synchronise.
+- **HLC (Hybrid Logical Clock)** : horloge logique combinant temps physique et compteur logique, robuste à la dérive des horloges des appareils.
+- **Tombstone** : marqueur de suppression conservé pour propager une suppression sans la « ressusciter » lors d'une sync ultérieure.
+- **LWW-Register par champ** : chaque champ d'un enregistrement porte sa propre estampille HLC ; au conflit, la valeur à l'estampille la plus récente l'emporte, champ par champ.
+
+---
+
+## Requirements
+
+### Requirement 1 — Appairage sécurisé d'un spoke avec un hub
+
+**User story:** En tant que kinésithérapeute, je veux appairer une tablette (spoke) avec un hub de façon sécurisée, afin d'établir une relation de confiance persistante sans ressaisir de secret à chaque synchronisation.
+
+#### Acceptance Criteria
+
+1. WHEN l'utilisateur lance l'appairage sur le hub THEN le système SHALL générer un **code éphémère à 6 chiffres**, l'afficher, et ouvrir une fenêtre d'appairage.
+2. WHEN la fenêtre d'appairage est ouverte THEN le code SHALL expirer automatiquement après un délai court (cible : 2 minutes) et devenir invalide.
+3. WHEN un appairage réussit avec un code THEN ce code SHALL être invalidé immédiatement (usage unique).
+4. WHEN un spoke soumet un code incorrect THEN le système SHALL incrémenter un compteur d'échecs ET, au-delà d'un seuil (cible : 5 tentatives), fermer la fenêtre d'appairage.
+5. WHEN l'utilisateur saisit le code valide sur le spoke THEN le hub et le spoke SHALL échanger des certificats et établir une **clé/identité de confiance persistante** propre à cette paire hub↔spoke.
+6. WHEN l'échange de certificats a lieu THEN le code à 6 chiffres SHALL servir à **authentifier les certificats échangés** (confirmation d'empreinte), de sorte qu'un intercepteur réseau ne puisse pas s'insérer (anti-MITM).
+7. WHEN l'appairage est terminé avec succès THEN les identités de confiance (certificats/clés) SHALL être stockées dans le secure storage de chaque appareil et réutilisées pour les synchronisations suivantes sans redemander le code.
+8. WHEN un spoke est déjà appairé à un hub AND tente de s'appairer à un autre hub THEN le système SHALL refuser OU exiger une confirmation explicite de rupture de l'appairage existant (un spoke = un seul hub).
+9. WHEN l'utilisateur consulte les appareils appairés THEN le système SHALL permettre de **révoquer** un appairage (supprimer l'identité de confiance).
+
+### Requirement 2 — Transport chiffré et authentifié
+
+**User story:** En tant que responsable des données de santé, je veux que tout échange de synchronisation soit chiffré et authentifié mutuellement, afin qu'aucune donnée ne circule en clair et qu'aucun appareil non autorisé ne puisse se synchroniser.
+
+#### Acceptance Criteria
+
+1. WHEN une session de synchronisation s'établit entre un hub et un spoke appairés THEN la liaison SHALL utiliser **TLS mutuel (mTLS)** : les deux parties présentent et vérifient un certificat (certificats échangés/épinglés lors de l'appairage).
+2. IF un appareil présente un certificat non reconnu (non appairé) THEN le système SHALL refuser la connexion.
+3. WHILE des données transitent THEN elles SHALL rester chiffrées de bout en bout sur la liaison (aucune donnée de santé en clair sur le réseau).
+4. WHEN une session de synchronisation se termine ou échoue THEN aucune donnée de santé en clair ne SHALL subsister sur disque en dehors des bases/médias chiffrés légitimes (fichiers temporaires nettoyés).
+5. The hub (serveur) SHALL **exiger** le certificat du spoke (authentification cliente obligatoire) et rejeter toute connexion sans certificat valide épinglé.
+
+### Requirement 3 — Découverte des appareils sur le réseau local
+
+**User story:** En tant qu'utilisateur, je veux voir les appareils appairés disponibles sur mon réseau local, afin de lancer une synchronisation sans configuration manuelle d'adresse.
+
+#### Acceptance Criteria
+
+1. WHEN un appareil est configuré en **hub** THEN il SHALL publier un service de synchronisation sur le réseau local via **mDNS/DNS-SD** (type de service dédié, ex. `_kapsuivi-sync._tcp`), annonçant son port et des métadonnées (identifiant d'instance, version de protocole).
+2. WHEN l'utilisateur ouvre l'écran de synchronisation sur un **spoke** THEN le système SHALL découvrir automatiquement, via mDNS/DNS-SD, les hubs appairés joignables sur le réseau local.
+3. WHEN un appareil appairé est découvert THEN le système SHALL l'afficher comme disponible pour la synchronisation.
+4. IF aucun appareil appairé n'est joignable THEN le système SHALL l'indiquer clairement (aucun appareil disponible).
+5. IF la découverte mDNS est indisponible (multicast bloqué, isolation réseau, pare-feu) THEN le système SHALL le signaler sans bloquer l'application ET proposer un **repli par saisie manuelle d'adresse** (IP/nom d'hôte) pour joindre un appareil appairé.
+6. WHEN un appareil est joint par saisie manuelle THEN l'authentification mutuelle (Requirement 2) SHALL rester obligatoire (le repli manuel ne contourne jamais la vérification d'identité).
+
+### Requirement 4 — Déclenchement manuel et retour d'état
+
+**User story:** En tant qu'utilisateur, je veux déclencher manuellement une synchronisation et voir son état, afin de garder le contrôle sur le moment et de savoir si mes données sont à jour.
+
+#### Acceptance Criteria
+
+1. WHEN l'utilisateur est dans l'application THEN un **bouton de synchronisation** SHALL être présent en bas du navigation rail, **aussi bien sur le hub que sur le spoke**.
+2. WHEN l'utilisateur active le bouton **depuis un spoke** THEN le système SHALL ouvrir la connexion vers son hub ET démarrer la synchronisation (toujours possible si le hub écoute).
+3. WHEN l'utilisateur active le bouton **depuis le hub** THEN le système SHALL démarrer la synchronisation avec les spokes **actuellement joignables** (application active et à l'écoute) ; les spokes non joignables sont ignorés.
+4. IF l'utilisateur active le bouton depuis le hub AND aucun spoke n'est joignable THEN le système SHALL l'indiquer clairement (aucun appareil disponible) sans erreur.
+5. WHILE une synchronisation est en cours THEN le bouton SHALL afficher l'état **« en cours »**.
+6. WHEN une synchronisation se termine avec succès THEN le système SHALL afficher l'état **« réussie »** ET enregistrer/afficher l'horodatage de la **dernière synchronisation réussie**.
+7. WHEN une synchronisation échoue THEN le système SHALL afficher l'état **« échec »** avec une indication exploitable, sans altérer les données locales de façon incohérente.
+8. WHEN aucune synchronisation n'a encore eu lieu THEN le système SHALL l'indiquer (jamais synchronisé).
+9. The synchronisation SHALL être déclenchée uniquement manuellement à ce stade (pas de synchronisation automatique en arrière-plan).
+
+> **Note technique (contrainte physique)** : quel que soit l'initiateur (hub ou spoke), c'est **toujours le spoke qui ouvre la connexion TCP** vers le hub (serveur). Le hub ne peut donc synchroniser qu'avec les spokes dont l'application est active au moment du déclenchement — une tablette en arrière-plan n'écoute pas. Cette limite est assumée en v1 manuelle (les deux appareils sont présents et actifs lors d'une synchronisation volontaire).
+
+### Requirement 5 — Synchronisation des données structurées (CRDT par champ)
+
+**User story:** En tant que kinésithérapeute travaillant sur plusieurs appareils, je veux que les modifications faites sur chaque appareil fusionnent sans perte lorsque je synchronise, afin de ne jamais perdre une saisie.
+
+#### Acceptance Criteria
+
+1. WHEN un enregistrement est modifié THEN chaque **champ** modifié SHALL recevoir une estampille **HLC** et un identifiant d'appareil d'origine.
+2. WHEN deux appareils ont modifié des **champs différents** du même enregistrement THEN la synchronisation SHALL **conserver les deux modifications** (fusion champ par champ).
+3. WHEN deux appareils ont modifié le **même champ** du même enregistrement THEN la valeur portant l'estampille **HLC la plus récente** SHALL l'emporter, l'autre étant écrasée de façon déterministe.
+4. WHEN les mêmes changements sont appliqués dans des ordres différents sur deux répliques THEN les deux répliques SHALL **converger vers le même état** (commutativité, idempotence).
+5. WHEN un enregistrement est créé sur un appareil THEN il SHALL être identifié par son **uuid** (jamais par la clé auto-incrémentée locale) pour éviter les collisions d'identité entre appareils.
+6. WHEN un enregistrement est supprimé THEN la suppression SHALL être représentée par un **tombstone** horodaté (HLC), propagé à la synchronisation, de sorte qu'un enregistrement supprimé ne réapparaisse pas.
+7. WHEN un tombstone et une modification concurrente du même enregistrement existent THEN la résolution SHALL être déterministe et identique sur toutes les répliques.
+8. The synchronisation SHALL couvrir toutes les entités métier de l'instance (patients, traitements, tags et leurs liaisons).
+
+### Requirement 6 — Synchronisation des fichiers médias
+
+**User story:** En tant que kinésithérapeute, je veux que les photos (avatars, et à terme médias de bilans) se synchronisent aussi, afin que la fiche d'un patient soit identique sur tous mes appareils.
+
+#### Acceptance Criteria
+
+1. WHEN un enregistrement référence un fichier média (`.enc`) absent localement THEN la synchronisation SHALL transférer ce fichier depuis l'appareil qui le possède.
+2. WHEN un fichier média est transféré THEN il SHALL rester **chiffré** pendant le transport et au repos (jamais écrit en clair sur disque).
+3. WHEN le même média logique diffère entre deux appareils THEN la résolution SHALL se faire **par fichier** (LWW par fichier via son estampille), le fichier entier gagnant ou perdant (pas de fusion partielle de binaire).
+4. WHEN un enregistrement portant un média est supprimé (tombstone) THEN le fichier média associé SHALL être supprimé de façon cohérente après propagation.
+5. IF le transfert d'un média échoue THEN la synchronisation des données structurées SHALL rester cohérente ET le média manquant SHALL pouvoir être retransféré à une synchronisation ultérieure.
+
+### Requirement 7 — Fiabilité, atomicité et reprise
+
+**User story:** En tant qu'utilisateur, je veux qu'une synchronisation interrompue ne corrompe jamais mes données, afin de pouvoir relancer sans risque.
+
+#### Acceptance Criteria
+
+1. WHEN une synchronisation est interrompue (réseau coupé, app fermée, erreur) THEN les données locales SHALL rester dans un état **cohérent** (pas de corruption, pas d'enregistrement à moitié écrit).
+2. WHEN une synchronisation est relancée après interruption THEN le système SHALL reprendre correctement et **converger** sans dupliquer ni perdre de données.
+3. WHEN des changements sont appliqués localement THEN ils SHALL l'être de façon **transactionnelle** (tout ou rien par lot cohérent).
+4. WHEN la même synchronisation est rejouée (changements déjà appliqués) THEN l'opération SHALL être **idempotente** (aucun effet en double).
+5. WHEN une incompatibilité de version de protocole/schéma est détectée entre deux appareils THEN le système SHALL refuser la synchronisation avec un message clair plutôt que de risquer une corruption.
+
+### Requirement 8 — Rôles hub / spoke
+
+**User story:** En tant qu'utilisateur configurant mon cabinet, je veux désigner le rôle de chaque appareil, afin d'avoir une topologie stable et prévisible.
+
+#### Acceptance Criteria
+
+1. WHEN l'instance est configurée THEN le système SHALL permettre de désigner l'appareil comme **hub** ou **spoke**.
+2. IF un poste Windows est présent dans l'installation THEN il SHALL être proposé en priorité comme hub.
+3. WHEN deux appareils seulement sont appairés THEN l'un SHALL être hub et l'autre spoke (synchronisation directe entre les deux).
+4. WHEN un spoke se synchronise THEN il SHALL le faire **uniquement avec son hub** (jamais directement avec un autre spoke).
+5. WHEN plusieurs spokes sont appairés au même hub THEN chacun SHALL se synchroniser indépendamment avec le hub, qui fait autorité pour l'arbitrage de session.
+6. The **hub** SHALL tenir le rôle de **serveur réseau** (publication mDNS + écoute des connexions entrantes) ; le **spoke** SHALL tenir le rôle de **client** (ouverture des connexions sortantes). Ce partage des rôles réseau est **indépendant de l'initiateur** du déclenchement (hub ou spoke).
+
+### Requirement 9 — Isolation et confidentialité des instances
+
+**User story:** En tant que responsable des données de santé, je veux que la synchronisation reste cloisonnée à une instance, afin qu'aucune donnée d'une instance ne fuite vers une autre.
+
+#### Acceptance Criteria
+
+1. WHEN une synchronisation a lieu THEN elle SHALL concerner **une seule instance** (une base + sa clé + ses médias) et ne jamais mélanger les données de deux instances.
+2. WHEN un appareil héberge plusieurs instances (cas hub Windows multi-utilisateur, hors scope implémentation ici) THEN la conception SHALL rester compatible avec une synchronisation **par instance indépendante** (pas d'hypothèse d'une base unique globale).
+3. WHEN des identités de confiance sont stockées THEN elles SHALL être associées à l'instance concernée, sans permettre à un spoke d'une instance d'accéder aux données d'une autre.
+
+---
+
+## Prérequis techniques identifiés
+
+- Les tables actuelles utilisent des **clés primaires auto-incrémentées** (`id`), incompatibles avec une identité stable multi-appareils. La synchronisation DOIT s'appuyer sur les colonnes **`uuid`** déjà présentes (patients, traitements, tags).
+- Le schéma devra être étendu pour porter les **métadonnées CRDT** : estampilles HLC par champ (ou journal d'opérations), identifiant d'appareil d'origine, et table de **tombstones**.
+
+### Pistes techniques (à valider en design, pas des engagements)
+
+- **Transport mTLS** : réalisable en **`dart:io` natif**, sans dépendance externe.
+  - Hub (serveur) : `HttpServer.bindSecure(..., requestClientCertificate: true)` ou `SecureServerSocket`, avec `SecurityContext.setTrustedCertificates(...)` pour n'accepter que les spokes appairés.
+  - Spoke (client) : `HttpClient` / `SecureSocket` avec `SecurityContext` (certificat client) + `badCertificateCallback` pour **épingler** le certificat du hub appairé.
+- **Génération des certificats d'identité** (clé + X.509 auto-signé par appareil, à l'appairage) : pas d'API haut niveau dans `dart:io`. Candidats : **`pointycastle`** (déjà présent) ou `basic_utils`. **Point le moins trivial, à prototyper.**
+- **Découverte réseau** : **mDNS/DNS-SD**. Candidat : package **`nsd`** (publication + découverte, couvre Windows + Android). `multicast_dns` seul ne publie pas. Prévoir le **repli par adresse manuelle** si le multicast est bloqué.
+- **Anti-MITM à l'appairage** : logique applicative (confirmation d'empreinte de certificat dérivée du code à 6 chiffres), par-dessus le transport.
+- **Risque principal** à lever par prototype : génération de certificats X.509 et comportement du **serveur mTLS sur les deux plateformes (Windows + Android)**.

@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/database/app_database.dart';
+import 'core/router/app_router.dart';
+import 'core/security/encryption_service.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
+
+final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialise la base de données avant de lancer l'app
+  final encryption = EncryptionService();
+  final db = await openAppDatabase(encryption);
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        // Injecte la DB dans le provider global
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+      child: const KapSuiviApp(),
+    ),
+  );
+}
+
+class KapSuiviApp extends ConsumerWidget {
+  const KapSuiviApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeModeProvider);
+
+    return Listener(
+      onPointerDown: (_) {
+        ref.read(authNotifierProvider.notifier).updateActivity();
+      },
+      child: MaterialApp.router(
+        title: 'KapSuivi',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('fr'),
+        Locale('en'),
+      ],
+      locale: const Locale('fr'),
+      routerConfig: router,
+      ),
+    );
+  }
+}

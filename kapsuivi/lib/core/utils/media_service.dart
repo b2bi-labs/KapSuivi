@@ -1,0 +1,253 @@
+import 'dart:io';
+import 'dart:io' show File, Platform;
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import '../constants/app_constants.dart';
+import '../security/encryption_service.dart';
+
+/// Action choisie dans le sélecteur de média.
+enum MediaPickerAction { camera, gallery, delete, cancelled }
+
+class MediaPickerResult {
+  const MediaPickerResult(this.action);
+  final MediaPickerAction action;
+}
+
+/// Service de gestion des fichiers médias chiffrés (avatars, images/vidéos de
+/// bilans, etc.). Tous les fichiers sont chiffrés au repos en AES-256-GCM via
+/// [EncryptionService], avec l'extension `.enc`.
+///
+/// Pensé pour être générique : [saveEncrypted] / [readDecrypted] fonctionnent
+/// pour n'importe quel type de média (photo, vidéo courte...).
+class MediaService {
+  MediaService(this._encryption);
+
+  final EncryptionService _encryption;
+  static final _picker = ImagePicker();
+
+  // ── Primitives génériques (chiffrement AES-256-GCM) ───────────────────────
+
+  /// Chiffre [bytes] et les écrit dans `media/<relativePath>.enc`.
+  /// Retourne le chemin absolu du fichier chiffré.
+  Future<String> saveEncrypted(Uint8List bytes, String relativePath) async {
+    final key = await _dbKey();
+    final encrypted = _encryption.encryptBytes(bytes, key);
+    final dest = await _mediaFile('$relativePath.enc');
+    await dest.parent.create(recursive: true);
+    await dest.writeAsBytes(encrypted, flush: true);
+    return dest.path;
+  }
+
+  /// Lit et déchiffre le fichier chiffré situé à [absolutePath].
+  /// Retourne null si le fichier n'existe pas.
+  Future<Uint8List?> readDecrypted(String absolutePath) async {
+    final file = File(absolutePath);
+    if (!await file.exists()) return null;
+    final encrypted = await file.readAsBytes();
+    if (encrypted.length < 12 + 16) {
+      throw const FormatException('Fichier média chiffré invalide.');
+    }
+    final key = await _dbKey();
+    return _encryption.decryptBytes(encrypted, key);
+  }
+
+  /// Déchiffre un média vers un fichier temporaire en clair (utile pour la
+  /// lecture vidéo qui exige un chemin de fichier). L'appelant DOIT supprimer
+  /// ce fichier après usage.
+  Future<File?> _decryptToTempFile(String absolutePath,
+      {required String extension}) async {
+    final bytes = await readDecrypted(absolutePath);
+    if (bytes == null) return null;
+    final tmpDir = await getTemporaryDirectory();
+    final tmp = File(p.join(
+      tmpDir.path,
+      'media_${DateTime.now().microsecondsSinceEpoch}.$extension',
+    ));
+    await tmp.writeAsBytes(bytes, flush: true);
+    return tmp;
+  }
+
+  /// Exécute [action] avec un fichier temporaire déchiffré, puis le supprime
+  /// systématiquement, même si la lecture vidéo échoue.
+  Future<T?> withDecryptedTempFile<T>(
+    String absolutePath, {
+    required String extension,
+    required Future<T> Function(File file) action,
+  }) async {
+    final temp = await _decryptToTempFile(
+      absolutePath,
+      extension: extension,
+    );
+    if (temp == null) return null;
+    try {
+      return await action(temp);
+    } finally {
+      try {
+        await temp.delete();
+      } catch (_) {
+        // Le nettoyage sera repris par le système au prochain cycle temporaire.
+      }
+    }
+  }
+
+  Future<void> deleteMedia(String absolutePath) async {
+    final file = File(absolutePath);
+    if (await file.exists()) await file.delete();
+  }
+
+  // ── Avatars ──────────────────────────────────────────────────────────────
+
+  /// Capture/sélectionne une image, la chiffre et la sauvegarde.
+  /// Retourne le chemin du fichier chiffré, ou null si annulé.
+  Future<String?> pickAndSaveAvatar({
+    required String patientUuid,
+    required ImageSource source,
+  }) async {
+    // Sur desktop, la caméra n'existe pas : on retombe toujours sur le
+    // sélecteur de fichiers (galerie).
+    final effectiveSource = isDesktop ? ImageSource.gallery : source;
+    final picked = await _picker.pickImage(
+      source: effectiveSource,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+    );
+    if (picked == null) return null;
+
+    final bytes = await File(picked.path).readAsBytes();
+    return saveEncrypted(bytes, p.join('avatars', patientUuid));
+  }
+
+  /// Charge et déchiffre l'avatar d'un patient pour affichage.
+  Future<Uint8List?> loadAvatar(String? avatarPath) async {
+    if (avatarPath == null) return null;
+    return readDecrypted(avatarPath);
+  }
+
+  // ── Signature praticien ───────────────────────────────────────────────────
+
+  /// Enregistre une image de signature (bytes PNG, p. ex. issue d'un dessin)
+  /// chiffrée. Retourne le chemin du fichier chiffré.
+  Future<String> saveSignatureBytes(Uint8List bytes) {
+    return saveEncrypted(bytes, p.join('signatures', 'praticien'));
+  }
+
+  /// Sélectionne une image de signature via le sélecteur de fichiers, la
+  /// chiffre et la sauvegarde. Retourne le chemin chiffré, ou null si annulé.
+  Future<String?> pickAndSaveSignature() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 90,
+    );
+    if (picked == null) return null;
+    final bytes = await File(picked.path).readAsBytes();
+    return saveSignatureBytes(bytes);
+  }
+
+  /// Charge et déchiffre l'image de signature pour affichage.
+  Future<Uint8List?> loadSignature(String? signaturePath) async {
+    if (signaturePath == null) return null;
+    return readDecrypted(signaturePath);
+  }
+
+  // ── Internes ───────────────────────────────────────────────────────────
+
+  Future<Uint8List> _dbKey() async {
+    final key = await _encryption.getOrCreateDbKey();
+    return Uint8List.fromList(key);
+  }
+
+  Future<File> _mediaFile(String relativePath) async {
+    // Dossier de support de l'application (non visible/synchronisé),
+    // cohérent avec l'emplacement de la base de données.
+    final base = await getApplicationSupportDirectory();
+    return File(p.join(base.path, AppConstants.mediaDir, relativePath));
+  }
+
+  // ── Sélecteur de source (UI) ─────────────────────────────────────────────
+
+  /// Affiche un bottom sheet pour choisir caméra, galerie ou suppression.
+  /// L'annulation et la suppression sont volontairement distinctes.
+  static Future<MediaPickerResult> showSourcePicker(
+      BuildContext context) async {
+    final result = await showModalBottomSheet<MediaPickerAction>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Sur desktop (Windows/macOS/Linux), image_picker n'offre pas de
+            // caméra : « prendre une photo » ouvrirait juste un sélecteur de
+            // fichiers. On ne propose donc qu'une entrée « Choisir une image ».
+            if (isDesktop)
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: const Text('Choisir une image'),
+                onTap: () =>
+                    Navigator.pop(sheetContext, MediaPickerAction.gallery),
+              )
+            else ...[
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Prendre une photo'),
+                onTap: () =>
+                    Navigator.pop(sheetContext, MediaPickerAction.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choisir depuis la galerie'),
+                onTap: () =>
+                    Navigator.pop(sheetContext, MediaPickerAction.gallery),
+              ),
+            ],
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: const Text('Supprimer la photo',
+                  style: TextStyle(color: Colors.red)),
+              onTap: () => Navigator.pop(
+                  sheetContext, MediaPickerAction.delete),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    return MediaPickerResult(result ?? MediaPickerAction.cancelled);
+  }
+
+  /// True sur les plateformes desktop, où image_picker n'a pas de caméra
+  /// native et où `ImageSource.camera` se comporte comme un sélecteur de
+  /// fichiers.
+  static bool get isDesktop =>
+      !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+}
+
+// ── Providers ────────────────────────────────────────────────────────────────
+
+final mediaServiceProvider = Provider<MediaService>((ref) {
+  return MediaService(ref.watch(encryptionServiceProvider));
+});
+
+/// Charge et déchiffre un avatar à partir de son chemin chiffré.
+final avatarBytesProvider =
+    FutureProvider.family<Uint8List?, String?>((ref, avatarPath) {
+  return ref.watch(mediaServiceProvider).loadAvatar(avatarPath);
+});

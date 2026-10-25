@@ -1,0 +1,77 @@
+# Stack technique & outillage
+
+## Stack
+
+| Composant | Choix | Notes |
+|---|---|---|
+| Framework | Flutter (Dart) | Android + iOS + Windows |
+| Base de données | Drift + sqlite3 3.x (SQLCipher) | Base chiffrée AES-256 au repos |
+| Moteur SQLite | sqlite3 ^3.0.0, variante SQLCipher via `hooks` | plus de sqlite3_flutter_libs / sqlcipher_flutter_libs |
+| Stockage médias | Fichiers `.enc` chiffrés dans `media/` | sous le dossier **Application Support** (voir ci-dessous) |
+| Chiffrement médias/export | AES-256-GCM (PointyCastle) | via `MediaService.saveEncrypted/readDecrypted` |
+| Clé base | 256 bits aléatoire en secure storage | appliquée via `PRAGMA key` à l'ouverture |
+| Stockage clés | flutter_secure_storage | Keystore Android / Secure Enclave iOS |
+
+## Emplacement du stockage local
+
+- **Base de données** et **médias** sont stockés dans le dossier **Application Support** (`getApplicationSupportDirectory`), privé et non synchronisé.
+- **Ne pas utiliser `getApplicationDocumentsDirectory`** : sur Windows il pointe vers `Documents`, dossier visible et potentiellement synchronisé (OneDrive) — inadapté à des données de santé.
+- La DB est passée dans `openAppDatabase` via `DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory)` ; les médias via `MediaService._mediaFile`.
+| Auth | PIN 6 chiffres + biométrie | local_auth |
+| State management | Riverpod | Providers + StreamProviders réactifs |
+| Navigation | go_router | ShellRoute + guards auth |
+| PDF | pdf + printing | — |
+| Partage | share_plus | — |
+| Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
+| Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
+| i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
+| Multi-utilisateur + sync locale | À implémenter (Phase 2) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
+
+## Règles d'outillage
+
+> **Ne JAMAIS appeler `dart` directement.** Toujours passer par `flutter` :
+> `flutter pub get`, `flutter pub run <outil>`, `flutter test`, etc.
+> `dart run` ne voit pas le SDK Flutter dans ce projet et échoue avec
+> « flutter_test from sdk which doesn't exist ».
+
+> **build_runner** fonctionne avec drift 2.34 + drift_dev 2.34 + analyzer 8.13
+> (support du dot-shorthand Dart 3.13). Génération :
+> ```
+> flutter pub run build_runner build --delete-conflicting-outputs
+> ```
+> `app_database.g.dart` est **généré automatiquement** — ne pas l'éditer à la main.
+> Erreur `build_runner_core introuvable` après changement de versions :
+> supprimer `.dart_tool/` puis `flutter pub get`.
+> Les getters métier (`nomComplet`, `initiales`, `estActif`) sont dans des
+> **extensions** au bas de `app_database.dart` (hors du `.g.dart` régénéré).
+
+## Plateformes cibles
+
+- **Prioritaire** : tablette Android (portrait + paysage)
+- **Secondaire** : smartphone Android, iOS, Windows
+
+### Android
+- `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+)
+- NDK 28.2.13676358 (code natif SQLite/SQLCipher)
+
+### Windows
+- **Prérequis build** : le composant **C++ ATL** de Visual Studio Build Tools est requis (`flutter_secure_storage_windows` inclut `atlstr.h`). Sans lui, le build échoue sur `error C1083: 'atlstr.h'`. L'ajouter via Visual Studio Installer → composant « C++ ATL ».
+- **SQLCipher** compile et s'ouvre correctement sur Windows (DB chiffrée fonctionnelle).
+- **Limitations plugins desktop** :
+  - `image_picker` : **pas de caméra native**. `ImageSource.camera` se comporte comme un sélecteur de fichiers. `MediaService` masque donc « Prendre une photo » sur desktop et force la galerie (voir `design.md`).
+  - `local_auth` : s'appuie sur Windows Hello ; indisponible si Hello n'est pas configuré (le PIN reste le fallback).
+  - `video_compress` : **aucun support Windows**. À conditionner par plateforme avant toute utilisation (Phase 5, capture vidéo de bilans), sinon risque de casse build/runtime.
+
+### Layout responsive (shell)
+- Tablette (≥ 600 px) : NavigationRail latéral + contenu
+- Smartphone (< 600 px) : NavigationBar bas + navigation en pile
+
+## Décisions techniques notables
+
+| Décision | Raison |
+|---|---|
+| Drift plutôt qu'Isar | Isar 3.x incompatible avec analyzer récent (Dart 3.13+) |
+| drift 2.34 + analyzer 8.13 | Débloque build_runner (dot-shorthand) ; getters métier en extensions |
+| compileSdk 36 sur tous les sous-projets | flutter_plugin_android_lifecycle requiert API 36 |
+| SQLCipher via hooks (sqlite3 3.x) | Chiffrement DB sans libs dédiées (devenues inutiles/EOL) |
+| NDK 28.2.13676358 | Code natif SQLite/SQLCipher |

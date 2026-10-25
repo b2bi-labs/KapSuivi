@@ -1,0 +1,102 @@
+name: kapsuivi
+description: "KapSuivi — Application de suivi de patients en kinésithérapie."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+# Active la variante SQLCipher du moteur SQLite embarqué (sqlite3 3.x).
+# La base est ainsi chiffrée au repos (AES-256) — esprit HDS.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # UI
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+
+  # State management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.2
+
+  # Base de données (chiffrée via SQLCipher — esprit HDS)
+  # - drift : ORM (code Dart-only)
+  # - drift_flutter : helper d'ouverture driftDatabase()
+  # - sqlite3 3.x : embarque SQLite/SQLCipher via hooks (voir section `hooks`
+  #   plus bas qui active la variante SQLCipher). sqlite3_flutter_libs et
+  #   sqlcipher_flutter_libs ne sont plus nécessaires avec sqlite3 3.x.
+  drift: ^2.34.0
+  drift_flutter: ^0.3.1
+  sqlite3: ^3.0.0
+
+  path: ^1.9.1
+  path_provider: ^2.1.4
+  flutter_secure_storage: ^9.2.2
+  pointycastle: ^3.9.1
+  crypto: ^3.0.5
+
+  # Authentification biométrique
+  local_auth: ^2.3.0
+
+  # Médias
+  image_picker: ^1.1.2
+  video_compress: ^3.1.2
+  cached_network_image: ^3.4.1
+
+  # PDF
+  pdf: ^3.11.1
+  printing: ^5.13.1
+
+  # Partage & fichiers
+  share_plus: ^10.1.2
+  file_picker: ^8.1.4
+  open_filex: ^4.5.1
+
+  # Utilitaires
+  intl: ^0.20.3
+  uuid: ^4.5.1
+  equatable: ^2.0.7
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+  logger: ^2.5.0
+  permission_handler: ^11.3.1
+  signature: ^6.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.34.0
+  build_runner: ^2.16.2
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/icon-kapsuivi.png"
+  min_sdk_android: 26
+  # Icône adaptative Android : fond teal de la marque + logo complet au premier plan
+  adaptive_icon_background: "#005F73"
+  adaptive_icon_foreground: "assets/icons/icon-kapsuivi.png"
+  remove_alpha_ios: true
+  windows:
+    generate: true
+    image_path: "assets/icons/icon-kapsuivi.png"
+    icon_size: 48
+
+flutter:
+  uses-material-design: true
+  generate: true  # active flutter_localizations
+  assets:
+    - assets/icons/icon-kapsuivi.png

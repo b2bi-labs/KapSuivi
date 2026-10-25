@@ -1,0 +1,31 @@
+{
+  "@@locale": "fr",
+  "appName": "KapSuivi",
+  "patients": "Patients",
+  "newPatient": "Nouveau patient",
+  "noPatients": "Aucun patient enregistré",
+  "noPatientsHint": "Appuyez sur + pour ajouter votre premier patient",
+  "search": "Rechercher...",
+  "settings": "Paramètres",
+  "documents": "Documents",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "birthDate": "Date de naissance",
+  "required": "Champ obligatoire",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "delete": "Supprimer",
+  "edit": "Modifier",
+  "pinSetupTitle": "Créez votre code PIN",
+  "pinConfirmTitle": "Confirmez votre code PIN",
+  "pinLockTitle": "Entrez votre code PIN",
+  "pinMismatch": "Les codes PIN ne correspondent pas. Recommencez.",
+  "pinIncorrect": "PIN incorrect. {remaining} tentative(s) restante(s).",
+  "@pinIncorrect": {
+    "placeholders": {
+      "remaining": { "type": "int" }
+    }
+  },
+  "accountLocked": "Compte verrouillé. Contactez le support.",
+  "unlockWithBiometrics": "Déverrouiller avec la biométrie"
+}

@@ -1,0 +1,104 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/auth/presentation/screens/pin_setup_screen.dart';
+import '../../features/auth/presentation/screens/lock_screen.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/shell/presentation/app_shell.dart';
+import '../../features/patients/presentation/screens/patients_screen.dart';
+import '../../features/patients/presentation/screens/patient_detail_screen.dart';
+import '../../features/traitements/presentation/screens/traitement_detail_screen.dart';
+import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/settings/presentation/screens/tags_settings_screen.dart';
+import '../../features/settings/presentation/screens/praticien_settings_screen.dart';
+
+// Routes nommées
+class AppRoutes {
+  static const pinSetup = '/pin-setup';
+  static const lock = '/lock';
+  static const patients = '/patients';
+  static const patientDetail = '/patients/:id';
+  static const documents = '/documents';
+  static const settings = '/settings';
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final authNotifier = ref.watch(authNotifierProvider.notifier);
+
+  return GoRouter(
+    initialLocation: AppRoutes.lock,
+    refreshListenable: authNotifier,
+    redirect: (context, state) async {
+      final authState = ref.read(authNotifierProvider);
+      final hasPinSet = await ref.read(hasPinSetProvider.future);
+
+      // Premier lancement : configurer le PIN
+      if (!hasPinSet) {
+        return AppRoutes.pinSetup;
+      }
+
+      // Non authentifié → écran de verrouillage
+      if (!authState.isAuthenticated) {
+        if (state.matchedLocation == AppRoutes.pinSetup) return null;
+        return AppRoutes.lock;
+      }
+
+      // Authentifié sur lock/setup → patients
+      if (state.matchedLocation == AppRoutes.lock ||
+          state.matchedLocation == AppRoutes.pinSetup) {
+        return AppRoutes.patients;
+      }
+
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.pinSetup,
+        builder: (context, state) => const PinSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.lock,
+        builder: (context, state) => const LockScreen(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => AppShell(child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.patients,
+            builder: (context, state) => const PatientsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => PatientDetailScreen(
+                  patientId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.settings,
+            builder: (context, state) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'tags',
+                builder: (context, state) => const TagsSettingsScreen(),
+              ),
+              GoRoute(
+                path: 'praticien',
+                builder: (context, state) =>
+                    const PraticienSettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      // Détail traitement HORS du ShellRoute → plein écran, rail masqué
+      GoRoute(
+        path: '/patients/:id/traitements/:traitementId',
+        builder: (context, state) => TraitementDetailScreen(
+          traitementId: state.pathParameters['traitementId']!,
+          patientId: state.pathParameters['id']!,
+        ),
+      ),
+    ],
+  );
+});
