@@ -207,7 +207,18 @@ Template / Bilan
 
 - **Modèle de données** : distinguer clairement les tables de **librairie** (templates, scores, fonds — structure vive) des tables de **bilan réalisé** (snapshot figé). Choisir la représentation du snapshot (structure sérialisée vs tables dédiées) en tenant compte de la synchronisation (Phase 2) et de la requêtabilité de l'historique (Requirement 9).
 - **Moteur de formules** de score : parseur + évaluateur sûr pour `+ - * / MOD IF MIN MAX` et références de sous-champs, avec gestion d'erreurs (syntaxe, référence inconnue, division par zéro). Sous-composant non trivial, à concevoir isolément (« common »).
-- **Identité** : toutes les entités (templates, scores, fonds, bilans, sections, champs, points d'historique) doivent porter un **uuid** stable (cohérence avec la synchronisation Phase 2).
+- **Identité & tables « sync-ready »** : toutes les nouvelles tables du Bilan
+  DOIVENT respecter la convention **sync-ready** (steering `.kiro/steering/sync-ready.md`,
+  dérivée de `.kiro/specs/synchronisation/requirements.md`). Concrètement, chaque
+  entité (templates, scores, fonds, bilans réalisés, sections, blocs, champs,
+  points d'historique d'indicateur, tags de bilan et leurs liaisons) SHALL porter
+  un **`uuid` stable** (UUID v4, UNIQUE) servant d'identité métier et de clé de
+  référence — **jamais** l'`id` auto-incrémenté — ET un couple
+  **`dateCreation` / `dateMiseAJour`**. Les métadonnées CRDT fines (HLC par champ,
+  device_id, tombstones) ne sont **pas** implémentées dans cette phase mais la
+  conception du schéma NE DOIT PAS en empêcher l'ajout additif ultérieur (Phase 2).
+  Objectif : éviter toute migration + backfill douloureux sur des tables de bilan
+  déjà remplies lorsque la synchronisation sera ajoutée.
 - **Rendu PDF par type** : bibliothèque `pdf`/`printing` déjà présente ; définir un moteur de rendu par type de champ. Graphiques d'historique à générer (image/vectoriel) pour inclusion PDF.
 - **Body chart** : capture d'annotation multicouche (fond + calque), réutilisation possible du package `signature` ou d'un canvas dédié, calque conservé séparément et aplati pour le PDF.
 - **Export/import de templates** : **fichier dédié non chiffré** (partage communautaire), incluant le template et ses dépendances (scores + fonds images). Aucune donnée patient. Format **distinct** et indépendant du `.ksdata` (Phase 4, chiffré). Prévoir le versionnement du format et la résolution de dépendances/conflits à l'import.

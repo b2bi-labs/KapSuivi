@@ -50,6 +50,23 @@ lib/
 - **Getters métier** (`nomComplet`, `initiales`, `estActif`) en extensions dans `app_database.dart`, jamais dans le `.g.dart`.
 - Le **détail traitement** est hors ShellRoute (plein écran, rail principal masqué) et rappelle le nom du patient.
 
+## Convention « sync-ready » (obligatoire pour toute nouvelle table)
+
+Toute table créée dans la base DOIT être **sync-ready** dès sa création, même si
+la synchronisation (Phase 2) n'est pas encore implémentée. En résumé :
+
+- **`uuid TEXT NOT NULL UNIQUE`** (UUID v4) sur chaque table ; l'`id`
+  auto-incrémenté reste local et ne sert **jamais** d'identité métier ni de clé
+  de référence inter-appareils (les relations synchronisables référencent l'`uuid`).
+- **`dateCreation` + `dateMiseAJour`** (mise à jour à chaque save).
+- Ne rien figer qui empêche l'ajout futur des métadonnées CRDT (HLC par champ,
+  device_id, tombstones) — **ces métadonnées ne s'implémentent PAS maintenant**.
+
+Détail complet, justification et checklist : **`.kiro/steering/sync-ready.md`**
+(dérivé de `.kiro/specs/synchronisation/requirements.md`). Les tables
+`patients`, `traitements` et `traitement_tags` ci-dessous sont déjà conformes et
+servent de référence.
+
 ## Modèle — Patient (table `patients`)
 
 Champs organisés en 3 blocs métier (Administratif / Données de santé / Mode de vie).
