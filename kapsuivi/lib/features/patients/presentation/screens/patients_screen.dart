@@ -7,6 +7,7 @@ import '../../../../core/utils/date_input_formatter.dart';
 import '../../../../core/utils/ins_validator.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../widgets/gender_selector.dart';
 import '../../data/repositories/patient_repository.dart';
@@ -142,9 +143,12 @@ class _PatientCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final dateFormatter = DateFormat('dd/MM/yyyy');
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+    return AppCard(
+      onTap: () => context.go('/patients/${patient.id}'),
       child: ListTile(
+        // Laisse l'InkWell d'AppCard décider du curseur (sinon le ListTile
+        // sans onTap impose le curseur basique et masque le « main »).
+        mouseCursor: MouseCursor.defer,
         leading: _AvatarThumb(patient: patient),
         title: Text(
           patient.nomAffichage,
@@ -156,71 +160,6 @@ class _PatientCard extends ConsumerWidget {
           style: theme.textTheme.bodySmall,
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.go('/patients/${patient.id}'),
-        onLongPress: () => _showPatientMenu(context, ref),
-      ),
-    );
-  }
-
-  void _showPatientMenu(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Modifier'),
-              onTap: () {
-                Navigator.pop(context);
-                // TODO: ouvrir édition
-              },
-            ),
-            ListTile(
-              leading:
-                  const Icon(Icons.archive_outlined, color: Colors.orange),
-              title: const Text('Archiver'),
-              onTap: () async {
-                Navigator.pop(context);
-                await ref
-                    .read(patientRepositoryProvider)
-                    .archive(patient.id);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('Supprimer',
-                  style: TextStyle(color: Colors.red)),
-              onTap: () async {
-                Navigator.pop(context);
-                final confirm = await showAdaptiveDialog<bool>(
-                  context: context,
-                  builder: (_) => AlertDialog.adaptive(
-                    title: const Text('Supprimer le patient ?'),
-                    content: Text(
-                        'Cette action supprimera définitivement ${patient.nomComplet} et tous ses documents.'),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Annuler')),
-                      FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: Colors.red),
-                          child: const Text('Supprimer')),
-                    ],
-                  ),
-                );
-                if (confirm == true) {
-                  await ref
-                      .read(patientRepositoryProvider)
-                      .delete(patient.id);
-                }
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../../core/utils/date_input_formatter.dart';
@@ -412,15 +413,11 @@ class _TraitementCard extends StatelessWidget {
     final fmt = DateFormat('dd/MM/yyyy');
     final theme = Theme.of(context);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () =>
-            context.push('/patients/${t.patientId}/traitements/${t.id}'),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+    return AppCard(
+      onTap: () =>
+          context.push('/patients/${t.patientId}/traitements/${t.id}'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -496,8 +493,6 @@ class _TraitementCard extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-        ),
       ),
     );
   }
