@@ -157,20 +157,20 @@ bilan                             ← INSTANCE (agencement figé vs template)
 bilan_valeurs                     ← valeur saisie dans un bilan
   uuid, bilanUuid (FK → bilan.uuid), ligneeUuid
   UNIQUE (bilanUuid, ligneeUuid)
-  valeur                          (scalaire OU JSON pour composites : voir §8)
+  typeValeur, valeurNum (REAL NULL), valeurData (TEXT/JSON NULL)   ← voir §8.1
   dateCreation, dateMiseAJour
 
 suivi_valeurs                     ← prise de valeur hors bilan (R9.6, Phase 2c)
   uuid, sessionSuiviUuid (FK → session_suivi.uuid), ligneeUuid
   UNIQUE (sessionSuiviUuid, ligneeUuid)
-  valeur, date
+  typeValeur, valeurNum (REAL NULL), valeurData (TEXT/JSON NULL), date   ← voir §8.1
   dateCreation, dateMiseAJour
 
 v_valeurs_indicateur (VUE)        ← source unique de lecture pour le suivi
-  SELECT b.traitementUuid, v.ligneeUuid, v.valeur, b.date, 'bilan'  AS origine
+  SELECT b.traitementUuid, v.ligneeUuid, v.valeurNum, b.date, 'bilan'  AS origine
     FROM bilan_valeurs v JOIN bilan b ON b.uuid = v.bilanUuid
   UNION ALL
-  SELECT s.traitementUuid, v.ligneeUuid, v.valeur, v.date, 'suivi'  AS origine
+  SELECT s.traitementUuid, v.ligneeUuid, v.valeurNum, v.date, 'suivi'  AS origine
     FROM suivi_valeurs v JOIN session_suivi s ON s.uuid = v.sessionSuiviUuid
 
 bilan_tags + bilan_tag_liens      ← librairie de tags DISTINCTE (R7.8),
@@ -182,10 +182,11 @@ bilan_tags + bilan_tag_liens      ← librairie de tags DISTINCTE (R7.8),
 Affichée si `traitement_champs_bilan.suivi = true` pour la lignée :
 
 ```sql
-SELECT date, valeur
+SELECT date, valeurNum
 FROM v_valeurs_indicateur
 WHERE traitementUuid = :traitement
   AND ligneeUuid     = :lignee
+  AND valeurNum IS NOT NULL
 ORDER BY date;
 ```
 
@@ -214,6 +215,39 @@ Une ligne de valeur = **une valeur par champ et par source** (bilan ou session) 
   choisi/surchargé à la réalisation — §9.4) **et** l'**annotation vectorielle**
   (tracés en coordonnées **normalisées** 0–1, chiffrée avec la base). Aplatissement
   fond + annotation au moment du PDF (R10.4).
+
+### 8.1 Stockage physique d'une valeur hétérogène (option hybride)
+
+Une valeur peut être un nombre, un texte, une sélection, une liste ou un objet
+complexe (score, body chart). On sépare **ce qui doit être requêtable** (le
+numérique, seul besoin réel : le suivi) du **reste** (lu toujours en bloc) :
+
+```
+(colonnes communes à bilan_valeurs et suivi_valeurs)
+  typeValeur  TEXT        ← discriminant : 'num' | 'texte' | 'bool' | 'liste' | 'score' | 'bodychart' | ...
+  valeurNum   REAL  NULL  ← projection REQUÊTABLE des valeurs CHIFFRÉES (mesure, échelle, résultat de score)
+  valeurData  TEXT  NULL  ← JSON pour tout le reste (texte, listes, score complet, body chart...)
+```
+
+Règles :
+- **Mesure / échelle** → `valeurNum` renseignée ; `valeurData` null.
+- **Texte / liste / cases** → `valeurData` (JSON) ; `valeurNum` null.
+- **Score** → `valeurData = { saisie, resultat, commentaire }` **ET**
+  `valeurNum = resultat` (**duplication assumée** : miroir requêtable du résultat ;
+  source de vérité = `valeurData`, `valeurNum` recalculé/réécrit à chaque saisie).
+- **Body chart** → `valeurData = { fondUuid, annotation:{ traces:[...] } }` ; `valeurNum` null.
+
+Pourquoi : le **suivi (R9) ne porte que sur des valeurs chiffrées** (R6.6), donc
+une **unique** colonne `valeurNum` couvre 100 % des besoins de courbe/agrégat ; le
+reste n'est jamais filtré en SQL (toujours relu en bloc pour réafficher le champ)
+→ JSON. La vue `v_valeurs_indicateur` expose **`valeurNum`** (pas le blob).
+
+Invariants :
+- `typeValeur` doit rester cohérent avec le type du champ dans
+  `traitement_champs_bilan` (source de vérité du type) — `typeValeur` est une
+  **commodité de lecture** (quelle colonne lire sans jointure).
+- Le **résultat d'un score** est réécrit dans `valeurNum` à chaque modification de
+  la saisie (produit par le moteur de formules).
 
 ## 9. Librairie — templates, scores, fonds de body chart
 
@@ -309,4 +343,5 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 9. Nommage : la table des champs est **`traitement_champs_bilan`** (contient tous les champs, pas seulement les indicateurs).
 10. **Librairie** : templates en **JSON** ; **scores** et **fonds** en tables dédiées (entités partagées) ; **fonds non chiffrés** (schémas génériques) ; **annotation vectorielle** dans la valeur (chiffrée par la base).
 11. **Gel asymétrique** : score figé au **niveau lignée** (copié à l'instanciation, conservé à la copie — limitation assumée) ; body chart (fond + annotation) figé au **niveau bilan** (fond surchargeable à la réalisation).
+12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées — seul besoin du suivi) + `valeurData` (JSON pour le reste) ; résultat de score **dupliqué** dans `valeurNum`.
 ```
