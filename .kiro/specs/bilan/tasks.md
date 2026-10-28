@@ -1,0 +1,49 @@
+# Bilan — Plan de tâches (Phase 2a)
+
+> Séquence d'implémentation de la **Phase 2a** (Bilan + export PDF), établie après
+> figement du modèle de données. Références :
+> - Exigences : `.kiro/specs/bilan/requirements.md`
+> - Modèle de données : `.kiro/specs/bilan/design.md`
+> - Convention tables : `.kiro/steering/sync-ready.md`
+>
+> Les Phases **2b** (suivi & indicateurs dans le bilan) et **2c** (onglet Suivi /
+> Mémo / indicateurs transverses) viennent après (cf. `.kiro/steering/product.md`).
+
+## Ordre des tâches
+
+L'ordre suit les **dépendances** : fonds et scores sont des dépendances des
+templates ; le template est la dépendance de la réalisation ; la copie suppose la
+réalisation ; l'export rend ce qui existe.
+
+| # | Tâche | Dépend de | Requirements | Tables / composants |
+|---|---|---|---|---|
+| **1** | **Tables Drift** — toutes les tables du modèle + la vue | — | §design complet | `template`, `score`, `fond_body_chart`, `traitement_champs_bilan`, `bilan`, `bilan_valeurs`, `suivi_valeurs`, vue `v_valeurs_indicateur`, `bilan_tags` + `bilan_tag_liens` |
+| **2** | **Moteur de formules de score** (common) — parseur + évaluateur `+ - * / MOD IF MIN MAX`, références de sous-champs, gestion d'erreurs (syntaxe, référence inconnue, division par zéro) | 1 (ou autonome) | R4.2, R4.3, R4.9 | composant isolé « common », testable seul |
+| **3** | **Navigation « Base Bilan » + onglet Bilans** (coquilles) | 1 | R1.1, R7.9 | item de nav (3 librairies), onglet Bilans du traitement |
+| **4** | **Librairie de fonds de body chart** (CRUD, prédéfinis, import NON chiffré) | 1, 3 | R5.1, R5.2 | `fond_body_chart` |
+| **5** | **Librairie de scores** (CRUD : sous-champs valués, formule via #2, plages d'interprétation) | 1, 2, 3 | R4.1, R4.4–R4.7 | `score` |
+| **6** | **Librairie + éditeur de templates** (sections → blocs classique/tableau → 11 types de champs, dont score→#5 et body chart→#4 ; défauts des 4 attributs) | 1, 3, 4, 5 | R1.2–R1.10, R2, R3, R6.1–R6.2 | `template` (JSON) + réfs `scoreUuid`/`fondUuid` |
+| **7** | **Réalisation d'un bilan** (instanciation depuis template → snapshot ; saisie par type ; statut ; tags ; attributs désactivé/invisible PDF par bilan) | 6 | R7, R3 (saisie), R6.3–R6.4, R4.8/R5.4 (gel) | `bilan`, `traitement_champs_bilan`, `bilan_valeurs`, `bilan_tags`/`_liens` |
+| **8** | **Enrichissement live + « Copier le bilan »** (import de section → nouvelles lignées ; copie → lignées conservées) | 7 | R8 | `bilan`, `traitement_champs_bilan`, `bilan_valeurs` |
+| **9** | **Export PDF** (en-tête praticien + texte libre + patient + rendu par type ; body chart aplati ; `open_filex`, sans `share_plus`) | 7 (8 utile) | R10, R11.3 | moteur de rendu PDF par type |
+
+## Notes transverses
+
+- **sync-ready** : chaque table créée en #1 porte `uuid` + `dateCreation` +
+  `dateMiseAJour` ; l'`id` auto-incrémenté reste PK technique locale (cf. steering).
+- **Deux uuid** par champ (`bilanUuid` + `ligneeUuid`) ; `ligneeUuid` généré à
+  l'instanciation-template (initiale ou enrichissement), conservé à la copie
+  (continuité généalogique — §2/§8 du design).
+- **Gel asymétrique** : score figé au niveau lignée (`definitionScoreFigee`) ;
+  body chart (fond + annotation vectorielle) au niveau bilan (§9.4 du design).
+- **Valeurs** : `typeValeur` + `valeurNum` (REAL, requêtable) + `valeurData` (JSON) ;
+  résultat de score dupliqué dans `valeurNum` (§8.1 du design).
+- **Invariants d'intégrité** des FK logiques en JSON (agencement, réfs score/fond) :
+  création atomique + pas de suppression orpheline + comptage de références pour
+  les fonds (§3.1 et §9.3 du design).
+- **Plateformes** : vidéo (`video_compress`) non supportée sur Windows ; caméra
+  non native sur desktop → conditionner par plateforme (cf. `tech.md`).
+
+## Phase 2a — statut
+
+Plan validé, implémentation **non démarrée**. Prochaine tâche à lancer : **#1 Tables Drift**.
