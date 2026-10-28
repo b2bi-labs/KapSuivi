@@ -1,168 +1,218 @@
 # Bilan — Design (modèle de données)
 
 > Ce document fige les décisions de **modèle de données** de la fonction Bilan,
-> en complément de `requirements.md`. Il se concentre sur l'**identité des
-> entités**, le **stockage des valeurs** et le **suivi des indicateurs**.
-> Toutes les tables décrites ici respectent la convention **sync-ready**
-> (`.kiro/steering/sync-ready.md`).
+> en complément de `requirements.md`. Il couvre l'**identité des entités**, la
+> **structure** (snapshot), le **stockage des valeurs** et le **suivi des
+> indicateurs**. Toutes les tables respectent la convention **sync-ready**
+> (`.kiro/steering/sync-ready.md`) : `uuid` métier + `dateCreation` +
+> `dateMiseAJour`, l'`id` auto-incrémenté restant PK technique locale.
 >
-> Statut : décisions validées. Reste ouvert (non tranché dans ce document) :
-> la représentation interne de la **structure du snapshot** (JSON sérialisé vs
-> tables dédiées) — voir §6.
+> Statut : **modèle validé** (décisions issues de la conception Phase 2a/2b).
 
 ## 1. Problème central : figer vs requêter
 
 Un **bilan réalisé** est un **snapshot figé** vis-à-vis de son template
 (R7.1, R11.4) : modifier un template/score/fond n'affecte pas les bilans déjà
-réalisés. Un snapshot est donc idéal pour **figer et réafficher**, mais opaque
-pour **interroger** une valeur dans le temps.
+réalisés. Un snapshot est idéal pour **figer et réafficher**, mais opaque pour
+**interroger** une valeur dans le temps.
 
-Or le **suivi d'indicateurs** (R9) exige l'inverse : retrouver, trier et agréger
-les valeurs d'un même indicateur **à travers les bilans** d'un traitement
-(tableau, graphique). R9.1 l'impose explicitement : historisation **requêtable**,
-« **pas uniquement dans le snapshot figé** ».
+Le **suivi d'indicateurs** (R9) exige l'inverse : retrouver/trier/agréger les
+valeurs d'un même indicateur **à travers les bilans** d'un traitement. R9.1
+l'impose : historisation **requêtable**, « **pas uniquement dans le snapshot
+figé** ». R9.6 ajoute les **prises de valeur hors bilan** (onglet Suivi,
+Phase 2c).
 
-**Décision :** on **sépare la structure (figée) des valeurs (requêtables)**.
-Le snapshot décrit la structure du bilan ; les valeurs vivent dans une table
-dédiée requêtable. Le suivi n'est alors qu'un filtre/agrégat sur les valeurs.
+**Décision :** on sépare **structure** (figée) et **valeurs** (requêtables), et
+on adopte un **modèle hybride** pour la structure (voir §3).
 
 ## 2. Identité des entités — DEUX uuid
 
-Chaque **champ** d'un bilan réalisé porte **deux** identifiants, aux rôles
-orthogonaux (il n'y a **pas** de troisième `champUuid` : supprimé car redondant) :
+Chaque **champ** d'un bilan porte deux identifiants aux rôles orthogonaux (il
+n'y a **pas** de troisième `champUuid` : abandonné car redondant) :
 
-| Identifiant | Porté par | Commun à… | Rôle |
-|---|---|---|---|
-| **`bilanUuid`** | le bilan réalisé | tous les champs/valeurs de **ce** bilan | « dans quel bilan ? » (regroupe) |
-| **`ligneeUuid`** | chaque champ | les copies successives du **même** champ, de bilan en bilan | « quel champ / quel indicateur ? » (identifie + relie dans le temps) |
+| Identifiant | Commun à… | Rôle |
+|---|---|---|
+| **`bilanUuid`** | tous les champs/valeurs de **ce** bilan | « dans quel bilan ? » (regroupe) |
+| **`ligneeUuid`** | les copies successives du **même** champ, de bilan en bilan | « quel champ / quel indicateur ? » (identifie + relie dans le temps) |
 
-Une **valeur** est donc localisée **sans ambiguïté** par le couple
-**`(bilanUuid, ligneeUuid)`**.
-
-### 2.1 Règle de génération des uuid
+### 2.1 Règle de génération des `ligneeUuid`
 
 | Moment de création du champ | `ligneeUuid` |
 |---|---|
-| **Instanciation depuis un template** — bilan complet initial **OU** import d'une section en enrichissement live (R8.1) | **généré (neuf)** |
-| **Copie de bilan** — intermédiaire / final (R8.4) | **conservé** (recopié du bilan source) |
+| **Instanciation depuis template** — bilan initial complet **OU** import d'une section en enrichissement (R8.1) | **généré (neuf)** |
+| **Copie de bilan** (intermédiaire/final, R8.4) | **conservé** (recopié du bilan source) |
 
 Conséquences :
-- Importer **deux fois la même section** dans un bilan produit **deux lignées
-  distinctes** → pas de collision, et deux indicateurs distincts (comportement
-  voulu : ce sont bien deux champs).
-- La **continuité du suivi est généalogique** : deux bilans ne partagent un
-  indicateur que s'ils descendent l'un de l'autre par « Copier le bilan ».
-  Deux bilans créés **indépendamment** depuis le même template ont des lignées
-  **différentes** pour le même champ → ils ne sont **pas** dans la même courbe.
-  C'est une **règle d'usage** à exposer au kiné (pour chaîner un suivi : copier
-  le bilan précédent).
+- Importer **deux fois la même section** → deux lignées distinctes (pas de
+  collision ; deux champs distincts = comportement voulu).
+- **Continuité du suivi = généalogique** : deux bilans ne partagent un
+  indicateur que s'ils descendent l'un de l'autre par « Copier le bilan ». Deux
+  bilans créés **indépendamment** depuis le même template ont des lignées
+  différentes → pas la même courbe. **Règle d'usage** à exposer au kiné : pour
+  chaîner un suivi, copier le bilan précédent.
 
-## 3. Granularité des valeurs — « un champ = une lignée = une valeur »
+## 3. Structure — modèle HYBRIDE (définition en table + agencement figé en JSON)
 
-**Règle :** une ligne de `bilan_valeurs` = **une valeur par champ et par bilan**.
-Il n'existe donc jamais deux valeurs pour le même `(bilanUuid, ligneeUuid)`
-→ ce couple est une clé **UNIQUE**.
+La structure est scindée en deux responsabilités :
 
-Déclinaison par type :
-- **Tableau** = pure **mise en forme** (nb lignes/colonnes, en-têtes). **Chaque
-  case est un champ à part entière**, avec sa **propre lignée** et sa propre
-  ligne de valeur. Un tableau 2×3 = 6 champs = 6 lignées = 6 valeurs.
-  Un tableau « suivi » suit donc **chaque case** comme un indicateur indépendant.
-- **Cases à cocher multiples** = **un seul champ** ; les choix sont **sérialisés**
-  (JSON/liste) dans **une** valeur.
-- **Score** = **un seul champ** ; sous-champs + définition figée **sérialisés** ;
-  la **valeur chiffrée résultante** est exposée comme donnée de premier niveau
-  (c'est elle qui est suivie).
+- **Définition des champs** → **table** `traitement_champs_bilan` (niveau
+  traitement, voir §4). Contient **tous** les champs connus du traitement, pas
+  seulement les indicateurs suivis.
+- **Agencement figé** → **JSON** dans `bilan.agencementSnapshot` : ordre des
+  sections, blocs et mise en forme tableau, et **liste ordonnée des `ligneeUuid`**
+  composant le bilan (références), avec les attributs **par bilan** (voir §6).
 
-Les champs composites (cases multiples, score) n'étant pas filtrables en SQL pur
-(sous-valeurs sérialisées) est **acceptable** : seuls les champs à **valeur
-chiffrée unique** (mesure, score) sont éligibles au suivi (R6.6).
+La définition d'un champ (libellé, type, unité, params de rendu) est **immuable**
+par construction : aucune fonctionnalité ne permet de l'altérer dans un bilan
+réalisé (R7.6/7.7 portent sur les **valeurs** ; R8.1 **ajoute** des champs). Elle
+est donc **constante sur toute la lignée** → stockée **une seule fois** par
+lignée, sans qu'il soit nécessaire de la figer par bilan. Seul l'**agencement**
+est figé par bilan (le template, lui, peut évoluer — R1.4/1.5).
 
-## 4. Suivi & Mémo — la source de vérité est le TRAITEMENT (Lecture B)
+### 3.1 Intégrité du JSON (FK logique) — deux invariants
 
-Les attributs **`suivi`** et **`mémo`** (deux des quatre attributs de champ,
-R6.1) ne sont **pas** stockés comme état propre du bilan/snapshot. Leur **source
-de vérité unique** est une table au **niveau du traitement**.
+Les `ligneeUuid` cités dans l'agencement sont des **références** vers
+`traitement_champs_bilan`. Comme elles vivent dans du JSON, la base ne garantit
+pas l'intégrité : elle est assurée **en code** par deux invariants.
 
-- La **valeur par défaut** de ces attributs est héritée du **template** à
-  l'instanciation et matérialisée au niveau traitement via le `ligneeUuid`.
+1. **Création atomique** : à l'instanciation/enrichissement d'un bilan, les
+   lignes `traitement_champs_bilan` manquantes sont créées **dans la même
+   transaction** que l'écriture de l'agencement. Jamais d'agencement citant une
+   lignée non enregistrée.
+2. **Pas de suppression orpheline** : une ligne `traitement_champs_bilan` n'est
+   supprimable que si **aucun** agencement de bilan ne la cite (cohérent avec le
+   snapshot figé).
+
+> Alternative écartée : sortir l'agencement en tables (`bilan_section` /
+> `bilan_bloc` / `bilan_element`) donnerait une FK déclarative, mais au prix de
+> 3 tables + jointures récursives pour afficher un bilan (lu/écrit en bloc et
+> figé). Le gain (FK) est remplacé par les 2 invariants ci-dessus, moins coûteux.
+
+## 4. Suivi & Mémo — niveau TRAITEMENT (Lecture B)
+
+Les attributs **`suivi`** et **`mémo`** ne sont **pas** des états du bilan : leur
+**source de vérité unique** est `traitement_champs_bilan` (une ligne par lignée),
+donc ils valent pour **toute la lignée** dans le traitement.
+
+- Valeur **par défaut** héritée du template à l'instanciation.
 - L'**interface** pour (dé)activer suivi/mémo est présentée **dans la réalisation
-  du bilan**, mais l'écriture se fait dans la table niveau-traitement (façade).
-- `suivi`/`mémo` valent pour **toute la lignée** dans le traitement, pas par
-  bilan isolé.
+  du bilan** (façade) ; l'écriture se fait dans `traitement_champs_bilan`.
+- Un « **indicateur suivi** » n'est pas une entité : c'est le **filtre**
+  `suivi = true` sur `traitement_champs_bilan`.
 
-### 4.1 Toutes les valeurs sont stockées ; le flag déclenche l'affichage
+### 4.1 Toutes les valeurs stockées ; le flag déclenche l'affichage
 
-**Toutes** les valeurs (à valeur chiffrée : mesure, score) sont stockées dans
-`bilan_valeurs` et requêtables, **indépendamment** du flag `suivi`.
-Activer `suivi` ne conditionne **que l'affichage/agrégation** : la courbe est
-reconstituée **rétroactivement** à partir des valeurs déjà présentes de la
-lignée. Désactiver `suivi` **arrête l'affichage** mais **ne supprime jamais** les
-valeurs (réactivable sans perte).
+Toutes les valeurs (à valeur chiffrée : mesure, score) sont stockées et
+requêtables, **indépendamment** de `suivi`. Activer `suivi` ne conditionne que
+l'**affichage/agrégation** : la courbe est reconstituée **rétroactivement** à
+partir des valeurs déjà présentes de la lignée. Désactiver **arrête l'affichage**
+mais **ne supprime jamais** de valeur (réactivable sans perte).
 
-## 5. Schéma des tables (logique)
+## 5. Valeurs — modèle relationnel (1b) + vue d'union
 
-> Toutes les tables : `uuid` (PK métier), `dateCreation`, `dateMiseAJour`
-> (sync-ready). L'`id` auto-incrémenté reste PK technique locale uniquement.
+Deux tables distinctes, à **vraies FK** (intégrité garantie par la base) :
+
+- `bilan_valeurs` → FK vers `bilan` (valeur saisie dans un bilan)
+- `suivi_valeurs` → FK vers `session_suivi` (prise de valeur hors bilan, R9.6)
+
+Les deux partagent le `ligneeUuid`. Le **traitement n'est PAS stocké** sur la
+valeur (il est **dérivable** par la provenance : `bilan.traitementUuid` ou
+`session_suivi.traitementUuid`) — évite une redondance / un double chemin.
+
+Le reste du code lit une **vue** `v_valeurs_indicateur` (`UNION ALL`) qui réexpose
+`traitementUuid` par jointure, de sorte que les courbes/tableaux ont une **source
+unique**. `UNION ALL` (pas `UNION`) : les deux sources sont disjointes par nature,
+aucune déduplication nécessaire. Coût négligeable à l'échelle d'un traitement
+(centaines de lignes), avec index sur les FK.
+
+## 6. Placement des 4 attributs de champ (R6.1)
+
+| Attribut | Niveau | Emplacement | Raison |
+|---|---|---|---|
+| `suivi` | **traitement** (toute la lignée) | `traitement_champs_bilan` | Lecture B (§4) |
+| `mémo` | **traitement** (toute la lignée) | `traitement_champs_bilan` | idem, mutualisé |
+| `désactivé` | **bilan** (par instance) | agencement JSON du bilan | R6.3 : replié/grisé **à la réalisation**, par bilan |
+| `invisible PDF` | **bilan** (par instance) | agencement JSON du bilan | R6.4 : exclu du PDF, par bilan |
+
+## 7. Schéma des tables (logique)
 
 ```
-bilan                                 ← INSTANCE (snapshot figé vs template)
-  uuid                                  (= bilanUuid)
-  traitementUuid (FK → traitements.uuid)
-  templateSourceUuid                    (traçabilité ; pas un lien vivant)
-  titre, date, statut                   (R7.2–7.5)
-  structureSnapshot                     (structure figée ; voir §6)
+traitement_champs_bilan           ← définition de TOUS les champs du traitement
+  uuid, traitementUuid (FK → traitements.uuid)
+  ligneeUuid        UNIQUE (traitementUuid, ligneeUuid)
+  libelle, type, unite, paramsRendu   ← hérités à la création, IMMUABLES
+  suivi (bool), memo (bool)           ← source de vérité (Lecture B, §4)
   dateCreation, dateMiseAJour
 
-bilan_valeurs                         ← REQUÊTABLE (toutes les valeurs)
-  uuid
-  bilanUuid  (FK → bilan.uuid)
-  ligneeUuid
-  UNIQUE (bilanUuid, ligneeUuid)        ← règle « 1 champ = 1 lignée = 1 valeur »
-  valeur                                (scalaire OU JSON pour composites)
+bilan                             ← INSTANCE (agencement figé vs template)
+  uuid, traitementUuid (FK), templateSourceUuid, titre, date, statut
+  agencementSnapshot (JSON)       ← sections/blocs/mise en forme + liste ordonnée
+                                    de { ligneeUuid, desactive, invisiblePdf }
   dateCreation, dateMiseAJour
 
-traitement_indicateurs                ← SOURCE DE VÉRITÉ des flags suivi/mémo (B)
-  uuid
-  traitementUuid (FK → traitements.uuid)
-  ligneeUuid                            (clé de rapprochement avec bilan_valeurs)
-  libelle, unite                        (repris du champ d'origine, R9.2)
-  suivi (bool)                          (état courant, niveau traitement)
-  memo  (bool)
+bilan_valeurs                     ← valeur saisie dans un bilan
+  uuid, bilanUuid (FK → bilan.uuid), ligneeUuid
+  UNIQUE (bilanUuid, ligneeUuid)
+  valeur                          (scalaire OU JSON pour composites : voir §8)
   dateCreation, dateMiseAJour
 
-bilan_tags + bilan_tag_liens          ← librairie de tags DISTINCTE (R7.8),
-                                         même patron que traitement_tags/_liens
+suivi_valeurs                     ← prise de valeur hors bilan (R9.6, Phase 2c)
+  uuid, sessionSuiviUuid (FK → session_suivi.uuid), ligneeUuid
+  UNIQUE (sessionSuiviUuid, ligneeUuid)
+  valeur, date
+  dateCreation, dateMiseAJour
+
+v_valeurs_indicateur (VUE)        ← source unique de lecture pour le suivi
+  SELECT b.traitementUuid, v.ligneeUuid, v.valeur, b.date, 'bilan'  AS origine
+    FROM bilan_valeurs v JOIN bilan b ON b.uuid = v.bilanUuid
+  UNION ALL
+  SELECT s.traitementUuid, v.ligneeUuid, v.valeur, v.date, 'suivi'  AS origine
+    FROM suivi_valeurs v JOIN session_suivi s ON s.uuid = v.sessionSuiviUuid
+
+bilan_tags + bilan_tag_liens      ← librairie de tags DISTINCTE (R7.8),
+                                    même patron que traitement_tags/_liens
 ```
 
-### 5.1 Requête de suivi (courbe d'un indicateur sur un traitement)
+### 7.1 Requête de suivi (courbe d'un indicateur sur un traitement)
 
-Affichée si `traitement_indicateurs.suivi = true` pour la lignée :
+Affichée si `traitement_champs_bilan.suivi = true` pour la lignée :
 
 ```sql
-SELECT b.date, v.valeur
-FROM bilan_valeurs v
-JOIN bilan b ON b.uuid = v.bilanUuid
-WHERE b.traitementUuid = :traitement
-  AND v.ligneeUuid    = :lignee
-ORDER BY b.date;
+SELECT date, valeur
+FROM v_valeurs_indicateur
+WHERE traitementUuid = :traitement
+  AND ligneeUuid     = :lignee
+ORDER BY date;
 ```
 
-## 6. Point encore ouvert — représentation de `structureSnapshot`
+### 7.2 Réaffichage isolé d'un champ (onglet Suivi, Phase 2c)
 
-Deux options à trancher (hors de ce document) :
-- **JSON sérialisé** : simple, mais structure semi-opaque ; certains attributs
-  structurels ne sont pas filtrables en SQL sans désérialisation.
-- **Tables dédiées** (sections / blocs / champs) : plus lourd, mais tout devient
-  requêtable et plus naturellement sync-ready.
+L'onglet Suivi réaffiche un champ sans reconstruire un bilan : il lit sa
+**définition** dans `traitement_champs_bilan` (par `ligneeUuid`) pour afficher le
+bon widget, puis insère une nouvelle valeur dans `suivi_valeurs`. La définition
+étant immuable et unique par lignée, aucune ambiguïté de version.
 
-Ce choix interagit avec §3 (les **cases de tableau sont des champs** à part
-entière avec lignée) et devra être cohérent avec la génération des `ligneeUuid`.
+## 8. Granularité des valeurs — « un champ = une lignée = une valeur »
 
-## 7. Traçabilité des décisions (résumé)
+Une ligne de valeur = **une valeur par champ et par source** (bilan ou session) :
+- **Tableau** = pure mise en forme ; **chaque case est un champ** (sa propre
+  lignée, sa propre valeur). Un tableau « suivi » suit chaque case comme un
+  indicateur indépendant.
+- **Cases à cocher multiples** = un seul champ ; choix **sérialisés** (JSON) dans
+  une valeur.
+- **Score** = un seul champ ; sous-champs + définition figée **sérialisés** ; la
+  **valeur chiffrée résultante** est exposée comme donnée de premier niveau (c'est
+  elle qui est suivie — R6.6 réserve le suivi aux valeurs chiffrées).
 
-1. **Séparation structure (figée) / valeurs (requêtables)** — résout figer vs requêter (R9).
-2. **Deux uuid** : `bilanUuid` (instance) + `ligneeUuid` (champ + lignée) ; `champUuid` supprimé (redondant).
-3. **Génération des lignées** : neuves à l'instanciation-template (initiale ou enrichissement), **conservées** à la copie → continuité **généalogique** du suivi.
-4. **Granularité** : 1 champ = 1 lignée = 1 valeur/bilan ; **case de tableau = champ** ; composites (cases multiples, score) **sérialisés** ; valeur chiffrée du score exposée pour le suivi.
-5. **Suivi/Mémo = niveau traitement (Lecture B)** : source de vérité unique ; UI dans la réalisation ; toutes les valeurs stockées ; le flag **déclenche l'affichage** (rétroactif, sans perte).
+## 9. Traçabilité des décisions
+
+1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
+2. **Deux uuid** : `bilanUuid` + `ligneeUuid` ; `champUuid` abandonné (redondant).
+3. Lignée **générée** à l'instanciation-template (initiale/enrichissement), **conservée** à la copie → continuité **généalogique**.
+4. Granularité **1 champ = 1 lignée = 1 valeur** ; **case de tableau = champ** ; composites **sérialisés** ; valeur chiffrée du score exposée.
+5. **Structure hybride** : définition en table `traitement_champs_bilan` (immuable, par lignée) + **agencement figé en JSON** (références `ligneeUuid` + 2 invariants d'intégrité).
+6. **Suivi/Mémo = niveau traitement** (Lecture B) ; toutes les valeurs stockées ; le flag **déclenche l'affichage** rétroactif.
+7. **Valeurs en 1b** (tables `bilan_valeurs` / `suivi_valeurs` à vraies FK) + **vue `UNION ALL`** `v_valeurs_indicateur` ; `traitementUuid` **non stocké** sur les valeurs (dérivable par provenance).
+8. **Attributs** : `suivi`/`mémo` → traitement ; `désactivé`/`invisible PDF` → bilan (agencement JSON).
+9. Nommage : la table des champs est **`traitement_champs_bilan`** (contient tous les champs, pas seulement les indicateurs).
+```
