@@ -35,6 +35,19 @@ Les onglets internes (fiche patient : Traitements/Infos ; fiche traitement : Mé
 
 > Ce widget remplace l'ancienne approche NavigationBar/NavigationRail pour la navigation interne entre sections d'une même page.
 
+### Onglets de fonctionnalités non encore implémentées
+
+Les 4 onglets de la fiche traitement (**Mémo**, **Bilans**, **Suivi**, **Exercices**)
+sont **tous affichés en permanence**, dans cet ordre, quel que soit l'avancement
+des phases. Un onglet dont la fonctionnalité n'est pas encore implémentée
+**reste simplement vide** (contenu non renseigné), comme actuellement.
+
+- Ne **pas** masquer ni désactiver un onglet au motif que sa phase n'est pas
+  encore livrée. L'affichage des 4 onglets est volontairement stable.
+- Au fil des phases, seul le **contenu** de l'onglet concerné est rempli :
+  **Bilans** en Phase 2a/2b, **Mémo** et **Suivi** en Phase 2c, **Exercices**
+  en Phase 4.
+
 ## Icônes
 
 - Material standard : **outline** si non sélectionné, **plein** si sélectionné.
