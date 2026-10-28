@@ -46,4 +46,30 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
-Plan validé, implémentation **non démarrée**. Prochaine tâche à lancer : **#1 Tables Drift**.
+- [x] **#2 Moteur de formules de score** (common) — `lib/core/common/formula/`.
+  - Pipeline lexer → parser (descente récursive) → AST → évaluateur, façade
+    `FormulaEngine` (`compile` / `check` / `evaluate` / `evaluateCompiled`).
+  - Grammaire : `+ - * / MOD`, comparaisons `= != <> < <= > >=`, logique
+    `AND OR NOT`, `IF(cond, a, b)` ternaire (court-circuit), `MIN`/`MAX` (≥2).
+    Littéraux numériques (booléen = 0/1) ; identifiants de sous-champs locaux au
+    score. Comparateurs + logique inclus pour rendre `IF` exploitable (validé).
+  - Erreurs sans plantage (R4.9) : `FormulaErrorKind.syntax` / `unknownReference`
+    / `evaluation` (division & MOD par zéro, NaN/infini), transportées dans
+    `FormulaResult` / `FormulaCheck`.
+  - Vérifié : `flutter analyze` propre + `test/formula_engine_test.dart` (20 cas).
+
+- [x] **#1 Tables Drift** — toutes les tables du Bilan + la vue `v_valeurs_indicateur`.
+  - Modèles sous `lib/features/bilan/data/models/` : `template.dart`, `score.dart`,
+    `fond_body_chart.dart`, `bilan.dart` (`TraitementChampsBilan`, `Bilans`,
+    `BilanValeurs`), `session_suivi.dart` (`SessionsSuivi`, `SuiviValeurs`),
+    `bilan_tag.dart` (`BilanTags`, `BilanTagLiens`).
+  - Câblage `core/database/app_database.dart` : `schemaVersion` 1 → **2**,
+    migration `onUpgrade` (createTable par table) + vue en SQL brut (`UNION ALL`,
+    non exprimable via l'API de vues Dart), `PRAGMA foreign_keys = ON` en
+    `beforeOpen`.
+  - **FK par `uuid`** sur toutes les tables (y compris `bilan_tag_liens`) ;
+    `id` auto-incrémenté conservé comme PK locale (cohérence avec l'existant).
+  - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
+    (tables créées, vue interrogeable, FK uuid appliquées).
+
+Prochaine tâche à lancer : **#3 Navigation « Base Bilan » + onglet Bilans** (coquilles).

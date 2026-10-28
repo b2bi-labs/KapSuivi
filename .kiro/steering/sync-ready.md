@@ -34,9 +34,21 @@ qui l'empêche.
 - La clé auto-incrémentée `id INTEGER` reste la **PK technique locale** (jointures,
   perfs), mais ne SHALL **jamais** servir d'**identité métier** ni de **clé de
   référence destinée à converger entre appareils**.
-- **Les relations entre entités synchronisables SHALL se faire via `uuid`**, pas
+- **Toute relation entre tables (clé étrangère) SHALL se faire via `uuid`**, pas
   via l'`id` auto-incrémenté (deux appareils attribuent des `id` différents à la
-  même entité → collision). Cf. spec sync, Requirement 5.5.
+  même entité → le lien pointerait vers la mauvaise ligne après sync). Cf. spec
+  sync, Requirement 5.5 et 5.8.
+  - Concrètement : une colonne de FK se nomme `<entité>Uuid` et référence la
+    colonne `uuid` de la table cible (ex. `traitementUuid`, `bilanUuid`,
+    `tagUuid`), **jamais** `<entité>Id` vers un `id`.
+  - **Il n'y a pas d'exception « liaison purement locale »** dans le périmètre
+    métier : dès qu'une table porte des données métier, elle sera synchronisée,
+    donc ses FK sont en `uuid`. Une FK par `id` ne serait justifiée que pour une
+    table **jamais synchronisée** (cache, journal d'UI, préférence propre à
+    l'appareil) — on n'en a aucune à ce jour.
+  - L'`id` entier reste la **PK technique interne** de chaque table (perf `rowid`
+    SQLite). On peut l'utiliser pour un `references()` Drift **interne** à une
+    table, mais on ne le **porte jamais** comme clé dans une autre table.
 
 ### 2. Horodatage de dernière modification (OBLIGATOIRE)
 
@@ -65,12 +77,29 @@ qui l'empêche.
 
 - [ ] `uuid TEXT NOT NULL UNIQUE` (UUID v4 généré à l'insertion)
 - [ ] L'`id` auto-incrémenté n'est utilisé que localement, jamais comme identité métier
-- [ ] Les relations « synchronisables » référencent l'`uuid`, pas l'`id`
+- [ ] **Toutes les FK référencent l'`uuid` de la table cible** (colonne `<entité>Uuid`), jamais l'`id`
 - [ ] `dateCreation` + `dateMiseAJour` (cette dernière mise à jour à chaque save)
 - [ ] Aucune contrainte de schéma n'empêche l'ajout futur de métadonnées CRDT / tombstones
 
-## Tables de référence (déjà conformes)
+## Tables de référence (points 1-2) et dette technique sur les FK
 
-Les tables existantes respectent déjà les points 1 et 2 — à prendre comme
-modèle : `patients`, `traitements`, `traitement_tags` (voir `structure.md`).
-Chacune porte `uuid` (UNIQUE) + `dateMiseAJour`.
+Les tables existantes respectent déjà les points 1 et 2 (`uuid` UNIQUE +
+`dateCreation`/`dateMiseAJour`) : `patients`, `traitements`, `traitement_tags`.
+
+⚠️ **Mais elles ne respectent pas encore la règle « FK par `uuid` »** : leurs
+liens sont encore exprimés par `id` auto-incrémenté et devront être repris avant
+la synchronisation (Phase 3). À retravailler :
+
+- `traitements.patientId` (`int` → `patients.id`) → doit devenir `patientUuid`
+  (`text` → `patients.uuid`).
+- `traitement_tag_liens` (`traitementId` + `tagId` par `id`) → doit devenir
+  `traitementUuid` + `tagUuid` par `uuid` (R5.8 cite explicitement « tags et
+  leurs liaisons »).
+
+Cette reprise implique une migration de schéma + backfill des colonnes `uuid`
+dans les liens existants. Elle est **hors scope tant que la Phase 3 n'est pas
+lancée**, mais doit être faite avant toute synchronisation réelle, sinon les
+liens pointeront vers de mauvaises lignes entre appareils.
+
+> Les **nouvelles** tables (Bilan et au-delà) appliquent la règle « FK par
+> `uuid` » dès leur création — pas de dette créée à partir de maintenant.

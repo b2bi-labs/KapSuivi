@@ -2961,6 +2961,5181 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
   }
 }
 
+class $TemplatesTable extends Templates
+    with TableInfo<$TemplatesTable, Template> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _preLivreMeta = const VerificationMeta(
+    'preLivre',
+  );
+  @override
+  late final GeneratedColumn<bool> preLivre = GeneratedColumn<bool>(
+    'pre_livre',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pre_livre" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _structureMeta = const VerificationMeta(
+    'structure',
+  );
+  @override
+  late final GeneratedColumn<String> structure = GeneratedColumn<String>(
+    'structure',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    nom,
+    preLivre,
+    structure,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Template> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('pre_livre')) {
+      context.handle(
+        _preLivreMeta,
+        preLivre.isAcceptableOrUnknown(data['pre_livre']!, _preLivreMeta),
+      );
+    }
+    if (data.containsKey('structure')) {
+      context.handle(
+        _structureMeta,
+        structure.isAcceptableOrUnknown(data['structure']!, _structureMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_structureMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Template map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Template(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      preLivre: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pre_livre'],
+      )!,
+      structure: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}structure'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $TemplatesTable createAlias(String alias) {
+    return $TemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class Template extends DataClass implements Insertable<Template> {
+  final int id;
+  final String uuid;
+  final String nom;
+
+  /// Vrai pour les templates **pré-livrés** avec l'application (R1.3).
+  final bool preLivre;
+
+  /// Structure complète du template, sérialisée en JSON :
+  /// sections → blocs (classique | tableau) → champs typés + paramètres,
+  /// valeurs PAR DÉFAUT des 4 attributs, références `scoreUuid` / `fondUuid`.
+  final String structure;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const Template({
+    required this.id,
+    required this.uuid,
+    required this.nom,
+    required this.preLivre,
+    required this.structure,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['nom'] = Variable<String>(nom);
+    map['pre_livre'] = Variable<bool>(preLivre);
+    map['structure'] = Variable<String>(structure);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  TemplatesCompanion toCompanion(bool nullToAbsent) {
+    return TemplatesCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      nom: Value(nom),
+      preLivre: Value(preLivre),
+      structure: Value(structure),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory Template.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Template(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      nom: serializer.fromJson<String>(json['nom']),
+      preLivre: serializer.fromJson<bool>(json['preLivre']),
+      structure: serializer.fromJson<String>(json['structure']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'nom': serializer.toJson<String>(nom),
+      'preLivre': serializer.toJson<bool>(preLivre),
+      'structure': serializer.toJson<String>(structure),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  Template copyWith({
+    int? id,
+    String? uuid,
+    String? nom,
+    bool? preLivre,
+    String? structure,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => Template(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    nom: nom ?? this.nom,
+    preLivre: preLivre ?? this.preLivre,
+    structure: structure ?? this.structure,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  Template copyWithCompanion(TemplatesCompanion data) {
+    return Template(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      preLivre: data.preLivre.present ? data.preLivre.value : this.preLivre,
+      structure: data.structure.present ? data.structure.value : this.structure,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Template(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('preLivre: $preLivre, ')
+          ..write('structure: $structure, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    nom,
+    preLivre,
+    structure,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Template &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.nom == this.nom &&
+          other.preLivre == this.preLivre &&
+          other.structure == this.structure &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class TemplatesCompanion extends UpdateCompanion<Template> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> nom;
+  final Value<bool> preLivre;
+  final Value<String> structure;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const TemplatesCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.preLivre = const Value.absent(),
+    this.structure = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  TemplatesCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String nom,
+    this.preLivre = const Value.absent(),
+    required String structure,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       nom = Value(nom),
+       structure = Value(structure),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<Template> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? nom,
+    Expression<bool>? preLivre,
+    Expression<String>? structure,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (nom != null) 'nom': nom,
+      if (preLivre != null) 'pre_livre': preLivre,
+      if (structure != null) 'structure': structure,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  TemplatesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? nom,
+    Value<bool>? preLivre,
+    Value<String>? structure,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return TemplatesCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      nom: nom ?? this.nom,
+      preLivre: preLivre ?? this.preLivre,
+      structure: structure ?? this.structure,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (preLivre.present) {
+      map['pre_livre'] = Variable<bool>(preLivre.value);
+    }
+    if (structure.present) {
+      map['structure'] = Variable<String>(structure.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('preLivre: $preLivre, ')
+          ..write('structure: $structure, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScoresTable extends Scores with TableInfo<$ScoresTable, Score> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScoresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _definitionMeta = const VerificationMeta(
+    'definition',
+  );
+  @override
+  late final GeneratedColumn<String> definition = GeneratedColumn<String>(
+    'definition',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    nom,
+    definition,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scores';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Score> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('definition')) {
+      context.handle(
+        _definitionMeta,
+        definition.isAcceptableOrUnknown(data['definition']!, _definitionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_definitionMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Score map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Score(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      definition: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}definition'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $ScoresTable createAlias(String alias) {
+    return $ScoresTable(attachedDatabase, alias);
+  }
+}
+
+class Score extends DataClass implements Insertable<Score> {
+  final int id;
+  final String uuid;
+  final String nom;
+
+  /// Définition complète du score (sous-champs valués + formule + plages
+  /// d'interprétation), sérialisée en JSON.
+  final String definition;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const Score({
+    required this.id,
+    required this.uuid,
+    required this.nom,
+    required this.definition,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['nom'] = Variable<String>(nom);
+    map['definition'] = Variable<String>(definition);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  ScoresCompanion toCompanion(bool nullToAbsent) {
+    return ScoresCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      nom: Value(nom),
+      definition: Value(definition),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory Score.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Score(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      nom: serializer.fromJson<String>(json['nom']),
+      definition: serializer.fromJson<String>(json['definition']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'nom': serializer.toJson<String>(nom),
+      'definition': serializer.toJson<String>(definition),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  Score copyWith({
+    int? id,
+    String? uuid,
+    String? nom,
+    String? definition,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => Score(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    nom: nom ?? this.nom,
+    definition: definition ?? this.definition,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  Score copyWithCompanion(ScoresCompanion data) {
+    return Score(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      definition: data.definition.present
+          ? data.definition.value
+          : this.definition,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Score(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('definition: $definition, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, uuid, nom, definition, dateCreation, dateMiseAJour);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Score &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.nom == this.nom &&
+          other.definition == this.definition &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class ScoresCompanion extends UpdateCompanion<Score> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> nom;
+  final Value<String> definition;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const ScoresCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.definition = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  ScoresCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String nom,
+    required String definition,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       nom = Value(nom),
+       definition = Value(definition),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<Score> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? nom,
+    Expression<String>? definition,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (nom != null) 'nom': nom,
+      if (definition != null) 'definition': definition,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  ScoresCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? nom,
+    Value<String>? definition,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return ScoresCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      nom: nom ?? this.nom,
+      definition: definition ?? this.definition,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (definition.present) {
+      map['definition'] = Variable<String>(definition.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScoresCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('definition: $definition, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FondsBodyChartTable extends FondsBodyChart
+    with TableInfo<$FondsBodyChartTable, FondsBodyChartData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FondsBodyChartTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _origineMeta = const VerificationMeta(
+    'origine',
+  );
+  @override
+  late final GeneratedColumn<String> origine = GeneratedColumn<String>(
+    'origine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _masqueMeta = const VerificationMeta('masque');
+  @override
+  late final GeneratedColumn<bool> masque = GeneratedColumn<bool>(
+    'masque',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("masque" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    nom,
+    origine,
+    imagePath,
+    masque,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fonds_body_chart';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FondsBodyChartData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('origine')) {
+      context.handle(
+        _origineMeta,
+        origine.isAcceptableOrUnknown(data['origine']!, _origineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_origineMeta);
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imagePathMeta);
+    }
+    if (data.containsKey('masque')) {
+      context.handle(
+        _masqueMeta,
+        masque.isAcceptableOrUnknown(data['masque']!, _masqueMeta),
+      );
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FondsBodyChartData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FondsBodyChartData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      origine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origine'],
+      )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      )!,
+      masque: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}masque'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $FondsBodyChartTable createAlias(String alias) {
+    return $FondsBodyChartTable(attachedDatabase, alias);
+  }
+}
+
+class FondsBodyChartData extends DataClass
+    implements Insertable<FondsBodyChartData> {
+  final int id;
+  final String uuid;
+  final String nom;
+
+  /// Origine du fond : 'predefini' (asset packagé) | 'importe' (fichier copié).
+  final String origine;
+
+  /// Chemin vers l'image NON chiffrée : asset packagé (prédéfini) ou fichier
+  /// importé (schéma générique, aucune donnée patient).
+  final String imagePath;
+
+  /// Masquage logique : retiré du picker (R5.3) sans suppression du fichier tant
+  /// qu'il est référencé. La suppression physique relève du comptage de refs.
+  final bool masque;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const FondsBodyChartData({
+    required this.id,
+    required this.uuid,
+    required this.nom,
+    required this.origine,
+    required this.imagePath,
+    required this.masque,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['nom'] = Variable<String>(nom);
+    map['origine'] = Variable<String>(origine);
+    map['image_path'] = Variable<String>(imagePath);
+    map['masque'] = Variable<bool>(masque);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  FondsBodyChartCompanion toCompanion(bool nullToAbsent) {
+    return FondsBodyChartCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      nom: Value(nom),
+      origine: Value(origine),
+      imagePath: Value(imagePath),
+      masque: Value(masque),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory FondsBodyChartData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FondsBodyChartData(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      nom: serializer.fromJson<String>(json['nom']),
+      origine: serializer.fromJson<String>(json['origine']),
+      imagePath: serializer.fromJson<String>(json['imagePath']),
+      masque: serializer.fromJson<bool>(json['masque']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'nom': serializer.toJson<String>(nom),
+      'origine': serializer.toJson<String>(origine),
+      'imagePath': serializer.toJson<String>(imagePath),
+      'masque': serializer.toJson<bool>(masque),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  FondsBodyChartData copyWith({
+    int? id,
+    String? uuid,
+    String? nom,
+    String? origine,
+    String? imagePath,
+    bool? masque,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => FondsBodyChartData(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    nom: nom ?? this.nom,
+    origine: origine ?? this.origine,
+    imagePath: imagePath ?? this.imagePath,
+    masque: masque ?? this.masque,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  FondsBodyChartData copyWithCompanion(FondsBodyChartCompanion data) {
+    return FondsBodyChartData(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      origine: data.origine.present ? data.origine.value : this.origine,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      masque: data.masque.present ? data.masque.value : this.masque,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FondsBodyChartData(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('origine: $origine, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('masque: $masque, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    nom,
+    origine,
+    imagePath,
+    masque,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FondsBodyChartData &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.nom == this.nom &&
+          other.origine == this.origine &&
+          other.imagePath == this.imagePath &&
+          other.masque == this.masque &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class FondsBodyChartCompanion extends UpdateCompanion<FondsBodyChartData> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> nom;
+  final Value<String> origine;
+  final Value<String> imagePath;
+  final Value<bool> masque;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const FondsBodyChartCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.origine = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.masque = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  FondsBodyChartCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String nom,
+    required String origine,
+    required String imagePath,
+    this.masque = const Value.absent(),
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       nom = Value(nom),
+       origine = Value(origine),
+       imagePath = Value(imagePath),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<FondsBodyChartData> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? nom,
+    Expression<String>? origine,
+    Expression<String>? imagePath,
+    Expression<bool>? masque,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (nom != null) 'nom': nom,
+      if (origine != null) 'origine': origine,
+      if (imagePath != null) 'image_path': imagePath,
+      if (masque != null) 'masque': masque,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  FondsBodyChartCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? nom,
+    Value<String>? origine,
+    Value<String>? imagePath,
+    Value<bool>? masque,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return FondsBodyChartCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      nom: nom ?? this.nom,
+      origine: origine ?? this.origine,
+      imagePath: imagePath ?? this.imagePath,
+      masque: masque ?? this.masque,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (origine.present) {
+      map['origine'] = Variable<String>(origine.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (masque.present) {
+      map['masque'] = Variable<bool>(masque.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FondsBodyChartCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('origine: $origine, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('masque: $masque, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TraitementChampsBilanTable extends TraitementChampsBilan
+    with TableInfo<$TraitementChampsBilanTable, TraitementChampsBilanData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TraitementChampsBilanTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
+  );
+  @override
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _ligneeUuidMeta = const VerificationMeta(
+    'ligneeUuid',
+  );
+  @override
+  late final GeneratedColumn<String> ligneeUuid = GeneratedColumn<String>(
+    'lignee_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libelleMeta = const VerificationMeta(
+    'libelle',
+  );
+  @override
+  late final GeneratedColumn<String> libelle = GeneratedColumn<String>(
+    'libelle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uniteMeta = const VerificationMeta('unite');
+  @override
+  late final GeneratedColumn<String> unite = GeneratedColumn<String>(
+    'unite',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paramsRenduMeta = const VerificationMeta(
+    'paramsRendu',
+  );
+  @override
+  late final GeneratedColumn<String> paramsRendu = GeneratedColumn<String>(
+    'params_rendu',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _suiviMeta = const VerificationMeta('suivi');
+  @override
+  late final GeneratedColumn<bool> suivi = GeneratedColumn<bool>(
+    'suivi',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("suivi" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _memoMeta = const VerificationMeta('memo');
+  @override
+  late final GeneratedColumn<bool> memo = GeneratedColumn<bool>(
+    'memo',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("memo" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _scoreUuidMeta = const VerificationMeta(
+    'scoreUuid',
+  );
+  @override
+  late final GeneratedColumn<String> scoreUuid = GeneratedColumn<String>(
+    'score_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _definitionScoreFigeeMeta =
+      const VerificationMeta('definitionScoreFigee');
+  @override
+  late final GeneratedColumn<String> definitionScoreFigee =
+      GeneratedColumn<String>(
+        'definition_score_figee',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    traitementUuid,
+    ligneeUuid,
+    libelle,
+    type,
+    unite,
+    paramsRendu,
+    suivi,
+    memo,
+    scoreUuid,
+    definitionScoreFigee,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'traitement_champs_bilan';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TraitementChampsBilanData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('traitement_uuid')) {
+      context.handle(
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_traitementUuidMeta);
+    }
+    if (data.containsKey('lignee_uuid')) {
+      context.handle(
+        _ligneeUuidMeta,
+        ligneeUuid.isAcceptableOrUnknown(data['lignee_uuid']!, _ligneeUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ligneeUuidMeta);
+    }
+    if (data.containsKey('libelle')) {
+      context.handle(
+        _libelleMeta,
+        libelle.isAcceptableOrUnknown(data['libelle']!, _libelleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_libelleMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('unite')) {
+      context.handle(
+        _uniteMeta,
+        unite.isAcceptableOrUnknown(data['unite']!, _uniteMeta),
+      );
+    }
+    if (data.containsKey('params_rendu')) {
+      context.handle(
+        _paramsRenduMeta,
+        paramsRendu.isAcceptableOrUnknown(
+          data['params_rendu']!,
+          _paramsRenduMeta,
+        ),
+      );
+    }
+    if (data.containsKey('suivi')) {
+      context.handle(
+        _suiviMeta,
+        suivi.isAcceptableOrUnknown(data['suivi']!, _suiviMeta),
+      );
+    }
+    if (data.containsKey('memo')) {
+      context.handle(
+        _memoMeta,
+        memo.isAcceptableOrUnknown(data['memo']!, _memoMeta),
+      );
+    }
+    if (data.containsKey('score_uuid')) {
+      context.handle(
+        _scoreUuidMeta,
+        scoreUuid.isAcceptableOrUnknown(data['score_uuid']!, _scoreUuidMeta),
+      );
+    }
+    if (data.containsKey('definition_score_figee')) {
+      context.handle(
+        _definitionScoreFigeeMeta,
+        definitionScoreFigee.isAcceptableOrUnknown(
+          data['definition_score_figee']!,
+          _definitionScoreFigeeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {traitementUuid, ligneeUuid},
+  ];
+  @override
+  TraitementChampsBilanData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TraitementChampsBilanData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
+      )!,
+      ligneeUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lignee_uuid'],
+      )!,
+      libelle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}libelle'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      unite: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unite'],
+      ),
+      paramsRendu: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}params_rendu'],
+      ),
+      suivi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}suivi'],
+      )!,
+      memo: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}memo'],
+      )!,
+      scoreUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}score_uuid'],
+      ),
+      definitionScoreFigee: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}definition_score_figee'],
+      ),
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $TraitementChampsBilanTable createAlias(String alias) {
+    return $TraitementChampsBilanTable(attachedDatabase, alias);
+  }
+}
+
+class TraitementChampsBilanData extends DataClass
+    implements Insertable<TraitementChampsBilanData> {
+  final int id;
+  final String uuid;
+
+  /// Traitement propriétaire (FK par uuid → `traitements.uuid`).
+  final String traitementUuid;
+
+  /// Identité de **lignée** du champ : commune aux copies successives du même
+  /// champ de bilan en bilan (continuité généalogique du suivi — design §2).
+  /// Générée à l'instanciation-template, conservée à la copie.
+  final String ligneeUuid;
+
+  /// Libellé affiché du champ (hérité du template à la création, immuable).
+  final String libelle;
+
+  /// Type de champ (texte_court, texte_long, mesure, photo, video, cases,
+  /// radio, liste, echelle, body_chart, score). Source de vérité du type.
+  final String type;
+
+  /// Unité fixée (pour les mesures), null sinon.
+  final String? unite;
+
+  /// Paramètres de rendu spécifiques au type (JSON) : options de liste, bornes
+  /// et seuils d'échelle, cases/radios, etc. Immuable (hérité du template).
+  final String? paramsRendu;
+
+  /// Attribut **suivi** (niveau traitement) : déclenche l'affichage/agrégation
+  /// rétroactif de l'historique. N'applicable qu'aux valeurs chiffrées (R6.6).
+  final bool suivi;
+
+  /// Attribut **mémo** (niveau traitement) : épinglage pour l'onglet Mémo
+  /// (Phase 2c ; ici seule la métadonnée est posée — R6.5).
+  final bool memo;
+
+  /// Si `type = 'score'` : uuid du score d'origine en librairie (traçabilité).
+  final String? scoreUuid;
+
+  /// Si `type = 'score'` : copie **figée** de la définition du score à la
+  /// naissance de la lignée (JSON), héritée par copie — gel au niveau lignée
+  /// (design §9.4). Null pour les autres types.
+  final String? definitionScoreFigee;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const TraitementChampsBilanData({
+    required this.id,
+    required this.uuid,
+    required this.traitementUuid,
+    required this.ligneeUuid,
+    required this.libelle,
+    required this.type,
+    this.unite,
+    this.paramsRendu,
+    required this.suivi,
+    required this.memo,
+    this.scoreUuid,
+    this.definitionScoreFigee,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    map['lignee_uuid'] = Variable<String>(ligneeUuid);
+    map['libelle'] = Variable<String>(libelle);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || unite != null) {
+      map['unite'] = Variable<String>(unite);
+    }
+    if (!nullToAbsent || paramsRendu != null) {
+      map['params_rendu'] = Variable<String>(paramsRendu);
+    }
+    map['suivi'] = Variable<bool>(suivi);
+    map['memo'] = Variable<bool>(memo);
+    if (!nullToAbsent || scoreUuid != null) {
+      map['score_uuid'] = Variable<String>(scoreUuid);
+    }
+    if (!nullToAbsent || definitionScoreFigee != null) {
+      map['definition_score_figee'] = Variable<String>(definitionScoreFigee);
+    }
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  TraitementChampsBilanCompanion toCompanion(bool nullToAbsent) {
+    return TraitementChampsBilanCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      traitementUuid: Value(traitementUuid),
+      ligneeUuid: Value(ligneeUuid),
+      libelle: Value(libelle),
+      type: Value(type),
+      unite: unite == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unite),
+      paramsRendu: paramsRendu == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paramsRendu),
+      suivi: Value(suivi),
+      memo: Value(memo),
+      scoreUuid: scoreUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreUuid),
+      definitionScoreFigee: definitionScoreFigee == null && nullToAbsent
+          ? const Value.absent()
+          : Value(definitionScoreFigee),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory TraitementChampsBilanData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TraitementChampsBilanData(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      ligneeUuid: serializer.fromJson<String>(json['ligneeUuid']),
+      libelle: serializer.fromJson<String>(json['libelle']),
+      type: serializer.fromJson<String>(json['type']),
+      unite: serializer.fromJson<String?>(json['unite']),
+      paramsRendu: serializer.fromJson<String?>(json['paramsRendu']),
+      suivi: serializer.fromJson<bool>(json['suivi']),
+      memo: serializer.fromJson<bool>(json['memo']),
+      scoreUuid: serializer.fromJson<String?>(json['scoreUuid']),
+      definitionScoreFigee: serializer.fromJson<String?>(
+        json['definitionScoreFigee'],
+      ),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'ligneeUuid': serializer.toJson<String>(ligneeUuid),
+      'libelle': serializer.toJson<String>(libelle),
+      'type': serializer.toJson<String>(type),
+      'unite': serializer.toJson<String?>(unite),
+      'paramsRendu': serializer.toJson<String?>(paramsRendu),
+      'suivi': serializer.toJson<bool>(suivi),
+      'memo': serializer.toJson<bool>(memo),
+      'scoreUuid': serializer.toJson<String?>(scoreUuid),
+      'definitionScoreFigee': serializer.toJson<String?>(definitionScoreFigee),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  TraitementChampsBilanData copyWith({
+    int? id,
+    String? uuid,
+    String? traitementUuid,
+    String? ligneeUuid,
+    String? libelle,
+    String? type,
+    Value<String?> unite = const Value.absent(),
+    Value<String?> paramsRendu = const Value.absent(),
+    bool? suivi,
+    bool? memo,
+    Value<String?> scoreUuid = const Value.absent(),
+    Value<String?> definitionScoreFigee = const Value.absent(),
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => TraitementChampsBilanData(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    traitementUuid: traitementUuid ?? this.traitementUuid,
+    ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+    libelle: libelle ?? this.libelle,
+    type: type ?? this.type,
+    unite: unite.present ? unite.value : this.unite,
+    paramsRendu: paramsRendu.present ? paramsRendu.value : this.paramsRendu,
+    suivi: suivi ?? this.suivi,
+    memo: memo ?? this.memo,
+    scoreUuid: scoreUuid.present ? scoreUuid.value : this.scoreUuid,
+    definitionScoreFigee: definitionScoreFigee.present
+        ? definitionScoreFigee.value
+        : this.definitionScoreFigee,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  TraitementChampsBilanData copyWithCompanion(
+    TraitementChampsBilanCompanion data,
+  ) {
+    return TraitementChampsBilanData(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      ligneeUuid: data.ligneeUuid.present
+          ? data.ligneeUuid.value
+          : this.ligneeUuid,
+      libelle: data.libelle.present ? data.libelle.value : this.libelle,
+      type: data.type.present ? data.type.value : this.type,
+      unite: data.unite.present ? data.unite.value : this.unite,
+      paramsRendu: data.paramsRendu.present
+          ? data.paramsRendu.value
+          : this.paramsRendu,
+      suivi: data.suivi.present ? data.suivi.value : this.suivi,
+      memo: data.memo.present ? data.memo.value : this.memo,
+      scoreUuid: data.scoreUuid.present ? data.scoreUuid.value : this.scoreUuid,
+      definitionScoreFigee: data.definitionScoreFigee.present
+          ? data.definitionScoreFigee.value
+          : this.definitionScoreFigee,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TraitementChampsBilanData(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('libelle: $libelle, ')
+          ..write('type: $type, ')
+          ..write('unite: $unite, ')
+          ..write('paramsRendu: $paramsRendu, ')
+          ..write('suivi: $suivi, ')
+          ..write('memo: $memo, ')
+          ..write('scoreUuid: $scoreUuid, ')
+          ..write('definitionScoreFigee: $definitionScoreFigee, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    traitementUuid,
+    ligneeUuid,
+    libelle,
+    type,
+    unite,
+    paramsRendu,
+    suivi,
+    memo,
+    scoreUuid,
+    definitionScoreFigee,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TraitementChampsBilanData &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.traitementUuid == this.traitementUuid &&
+          other.ligneeUuid == this.ligneeUuid &&
+          other.libelle == this.libelle &&
+          other.type == this.type &&
+          other.unite == this.unite &&
+          other.paramsRendu == this.paramsRendu &&
+          other.suivi == this.suivi &&
+          other.memo == this.memo &&
+          other.scoreUuid == this.scoreUuid &&
+          other.definitionScoreFigee == this.definitionScoreFigee &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class TraitementChampsBilanCompanion
+    extends UpdateCompanion<TraitementChampsBilanData> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> traitementUuid;
+  final Value<String> ligneeUuid;
+  final Value<String> libelle;
+  final Value<String> type;
+  final Value<String?> unite;
+  final Value<String?> paramsRendu;
+  final Value<bool> suivi;
+  final Value<bool> memo;
+  final Value<String?> scoreUuid;
+  final Value<String?> definitionScoreFigee;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const TraitementChampsBilanCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.ligneeUuid = const Value.absent(),
+    this.libelle = const Value.absent(),
+    this.type = const Value.absent(),
+    this.unite = const Value.absent(),
+    this.paramsRendu = const Value.absent(),
+    this.suivi = const Value.absent(),
+    this.memo = const Value.absent(),
+    this.scoreUuid = const Value.absent(),
+    this.definitionScoreFigee = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  TraitementChampsBilanCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String traitementUuid,
+    required String ligneeUuid,
+    required String libelle,
+    required String type,
+    this.unite = const Value.absent(),
+    this.paramsRendu = const Value.absent(),
+    this.suivi = const Value.absent(),
+    this.memo = const Value.absent(),
+    this.scoreUuid = const Value.absent(),
+    this.definitionScoreFigee = const Value.absent(),
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       traitementUuid = Value(traitementUuid),
+       ligneeUuid = Value(ligneeUuid),
+       libelle = Value(libelle),
+       type = Value(type),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<TraitementChampsBilanData> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? traitementUuid,
+    Expression<String>? ligneeUuid,
+    Expression<String>? libelle,
+    Expression<String>? type,
+    Expression<String>? unite,
+    Expression<String>? paramsRendu,
+    Expression<bool>? suivi,
+    Expression<bool>? memo,
+    Expression<String>? scoreUuid,
+    Expression<String>? definitionScoreFigee,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (ligneeUuid != null) 'lignee_uuid': ligneeUuid,
+      if (libelle != null) 'libelle': libelle,
+      if (type != null) 'type': type,
+      if (unite != null) 'unite': unite,
+      if (paramsRendu != null) 'params_rendu': paramsRendu,
+      if (suivi != null) 'suivi': suivi,
+      if (memo != null) 'memo': memo,
+      if (scoreUuid != null) 'score_uuid': scoreUuid,
+      if (definitionScoreFigee != null)
+        'definition_score_figee': definitionScoreFigee,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  TraitementChampsBilanCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? traitementUuid,
+    Value<String>? ligneeUuid,
+    Value<String>? libelle,
+    Value<String>? type,
+    Value<String?>? unite,
+    Value<String?>? paramsRendu,
+    Value<bool>? suivi,
+    Value<bool>? memo,
+    Value<String?>? scoreUuid,
+    Value<String?>? definitionScoreFigee,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return TraitementChampsBilanCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+      libelle: libelle ?? this.libelle,
+      type: type ?? this.type,
+      unite: unite ?? this.unite,
+      paramsRendu: paramsRendu ?? this.paramsRendu,
+      suivi: suivi ?? this.suivi,
+      memo: memo ?? this.memo,
+      scoreUuid: scoreUuid ?? this.scoreUuid,
+      definitionScoreFigee: definitionScoreFigee ?? this.definitionScoreFigee,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
+    }
+    if (ligneeUuid.present) {
+      map['lignee_uuid'] = Variable<String>(ligneeUuid.value);
+    }
+    if (libelle.present) {
+      map['libelle'] = Variable<String>(libelle.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (unite.present) {
+      map['unite'] = Variable<String>(unite.value);
+    }
+    if (paramsRendu.present) {
+      map['params_rendu'] = Variable<String>(paramsRendu.value);
+    }
+    if (suivi.present) {
+      map['suivi'] = Variable<bool>(suivi.value);
+    }
+    if (memo.present) {
+      map['memo'] = Variable<bool>(memo.value);
+    }
+    if (scoreUuid.present) {
+      map['score_uuid'] = Variable<String>(scoreUuid.value);
+    }
+    if (definitionScoreFigee.present) {
+      map['definition_score_figee'] = Variable<String>(
+        definitionScoreFigee.value,
+      );
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TraitementChampsBilanCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('libelle: $libelle, ')
+          ..write('type: $type, ')
+          ..write('unite: $unite, ')
+          ..write('paramsRendu: $paramsRendu, ')
+          ..write('suivi: $suivi, ')
+          ..write('memo: $memo, ')
+          ..write('scoreUuid: $scoreUuid, ')
+          ..write('definitionScoreFigee: $definitionScoreFigee, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BilansTable extends Bilans with TableInfo<$BilansTable, Bilan> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BilansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
+  );
+  @override
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _templateSourceUuidMeta =
+      const VerificationMeta('templateSourceUuid');
+  @override
+  late final GeneratedColumn<String> templateSourceUuid =
+      GeneratedColumn<String>(
+        'template_source_uuid',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _titreMeta = const VerificationMeta('titre');
+  @override
+  late final GeneratedColumn<String> titre = GeneratedColumn<String>(
+    'titre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statutMeta = const VerificationMeta('statut');
+  @override
+  late final GeneratedColumn<String> statut = GeneratedColumn<String>(
+    'statut',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('a_completer'),
+  );
+  static const VerificationMeta _agencementSnapshotMeta =
+      const VerificationMeta('agencementSnapshot');
+  @override
+  late final GeneratedColumn<String> agencementSnapshot =
+      GeneratedColumn<String>(
+        'agencement_snapshot',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    traitementUuid,
+    templateSourceUuid,
+    titre,
+    date,
+    statut,
+    agencementSnapshot,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bilans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Bilan> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('traitement_uuid')) {
+      context.handle(
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_traitementUuidMeta);
+    }
+    if (data.containsKey('template_source_uuid')) {
+      context.handle(
+        _templateSourceUuidMeta,
+        templateSourceUuid.isAcceptableOrUnknown(
+          data['template_source_uuid']!,
+          _templateSourceUuidMeta,
+        ),
+      );
+    }
+    if (data.containsKey('titre')) {
+      context.handle(
+        _titreMeta,
+        titre.isAcceptableOrUnknown(data['titre']!, _titreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titreMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('statut')) {
+      context.handle(
+        _statutMeta,
+        statut.isAcceptableOrUnknown(data['statut']!, _statutMeta),
+      );
+    }
+    if (data.containsKey('agencement_snapshot')) {
+      context.handle(
+        _agencementSnapshotMeta,
+        agencementSnapshot.isAcceptableOrUnknown(
+          data['agencement_snapshot']!,
+          _agencementSnapshotMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_agencementSnapshotMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Bilan map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Bilan(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
+      )!,
+      templateSourceUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_source_uuid'],
+      ),
+      titre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titre'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      statut: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}statut'],
+      )!,
+      agencementSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}agencement_snapshot'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $BilansTable createAlias(String alias) {
+    return $BilansTable(attachedDatabase, alias);
+  }
+}
+
+class Bilan extends DataClass implements Insertable<Bilan> {
+  final int id;
+  final String uuid;
+
+  /// Traitement propriétaire (FK par uuid → `traitements.uuid`).
+  final String traitementUuid;
+
+  /// Template d'origine (traçabilité ; non FK dure car le template peut être
+  /// supprimé sans affecter le bilan — snapshot figé, R1.5).
+  final String? templateSourceUuid;
+  final String titre;
+
+  /// Date du bilan (par défaut le jour de création, modifiable — R7.3).
+  final DateTime date;
+
+  /// Statut manuel : 'a_completer' | 'a_finaliser' | 'a_envoyer' | 'a_jour'
+  /// (R7.4/7.5). Aucune transition automatique en v1.
+  final String statut;
+
+  /// Agencement figé (JSON) : sections → blocs (classique|tableau) + liste
+  /// ordonnée de { ligneeUuid, desactive, invisiblePdf }.
+  final String agencementSnapshot;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const Bilan({
+    required this.id,
+    required this.uuid,
+    required this.traitementUuid,
+    this.templateSourceUuid,
+    required this.titre,
+    required this.date,
+    required this.statut,
+    required this.agencementSnapshot,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    if (!nullToAbsent || templateSourceUuid != null) {
+      map['template_source_uuid'] = Variable<String>(templateSourceUuid);
+    }
+    map['titre'] = Variable<String>(titre);
+    map['date'] = Variable<DateTime>(date);
+    map['statut'] = Variable<String>(statut);
+    map['agencement_snapshot'] = Variable<String>(agencementSnapshot);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  BilansCompanion toCompanion(bool nullToAbsent) {
+    return BilansCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      traitementUuid: Value(traitementUuid),
+      templateSourceUuid: templateSourceUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateSourceUuid),
+      titre: Value(titre),
+      date: Value(date),
+      statut: Value(statut),
+      agencementSnapshot: Value(agencementSnapshot),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory Bilan.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Bilan(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      templateSourceUuid: serializer.fromJson<String?>(
+        json['templateSourceUuid'],
+      ),
+      titre: serializer.fromJson<String>(json['titre']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      statut: serializer.fromJson<String>(json['statut']),
+      agencementSnapshot: serializer.fromJson<String>(
+        json['agencementSnapshot'],
+      ),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'templateSourceUuid': serializer.toJson<String?>(templateSourceUuid),
+      'titre': serializer.toJson<String>(titre),
+      'date': serializer.toJson<DateTime>(date),
+      'statut': serializer.toJson<String>(statut),
+      'agencementSnapshot': serializer.toJson<String>(agencementSnapshot),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  Bilan copyWith({
+    int? id,
+    String? uuid,
+    String? traitementUuid,
+    Value<String?> templateSourceUuid = const Value.absent(),
+    String? titre,
+    DateTime? date,
+    String? statut,
+    String? agencementSnapshot,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => Bilan(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    traitementUuid: traitementUuid ?? this.traitementUuid,
+    templateSourceUuid: templateSourceUuid.present
+        ? templateSourceUuid.value
+        : this.templateSourceUuid,
+    titre: titre ?? this.titre,
+    date: date ?? this.date,
+    statut: statut ?? this.statut,
+    agencementSnapshot: agencementSnapshot ?? this.agencementSnapshot,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  Bilan copyWithCompanion(BilansCompanion data) {
+    return Bilan(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      templateSourceUuid: data.templateSourceUuid.present
+          ? data.templateSourceUuid.value
+          : this.templateSourceUuid,
+      titre: data.titre.present ? data.titre.value : this.titre,
+      date: data.date.present ? data.date.value : this.date,
+      statut: data.statut.present ? data.statut.value : this.statut,
+      agencementSnapshot: data.agencementSnapshot.present
+          ? data.agencementSnapshot.value
+          : this.agencementSnapshot,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Bilan(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('templateSourceUuid: $templateSourceUuid, ')
+          ..write('titre: $titre, ')
+          ..write('date: $date, ')
+          ..write('statut: $statut, ')
+          ..write('agencementSnapshot: $agencementSnapshot, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    traitementUuid,
+    templateSourceUuid,
+    titre,
+    date,
+    statut,
+    agencementSnapshot,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Bilan &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.traitementUuid == this.traitementUuid &&
+          other.templateSourceUuid == this.templateSourceUuid &&
+          other.titre == this.titre &&
+          other.date == this.date &&
+          other.statut == this.statut &&
+          other.agencementSnapshot == this.agencementSnapshot &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class BilansCompanion extends UpdateCompanion<Bilan> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> traitementUuid;
+  final Value<String?> templateSourceUuid;
+  final Value<String> titre;
+  final Value<DateTime> date;
+  final Value<String> statut;
+  final Value<String> agencementSnapshot;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const BilansCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.templateSourceUuid = const Value.absent(),
+    this.titre = const Value.absent(),
+    this.date = const Value.absent(),
+    this.statut = const Value.absent(),
+    this.agencementSnapshot = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  BilansCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String traitementUuid,
+    this.templateSourceUuid = const Value.absent(),
+    required String titre,
+    required DateTime date,
+    this.statut = const Value.absent(),
+    required String agencementSnapshot,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       traitementUuid = Value(traitementUuid),
+       titre = Value(titre),
+       date = Value(date),
+       agencementSnapshot = Value(agencementSnapshot),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<Bilan> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? traitementUuid,
+    Expression<String>? templateSourceUuid,
+    Expression<String>? titre,
+    Expression<DateTime>? date,
+    Expression<String>? statut,
+    Expression<String>? agencementSnapshot,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (templateSourceUuid != null)
+        'template_source_uuid': templateSourceUuid,
+      if (titre != null) 'titre': titre,
+      if (date != null) 'date': date,
+      if (statut != null) 'statut': statut,
+      if (agencementSnapshot != null) 'agencement_snapshot': agencementSnapshot,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  BilansCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? traitementUuid,
+    Value<String?>? templateSourceUuid,
+    Value<String>? titre,
+    Value<DateTime>? date,
+    Value<String>? statut,
+    Value<String>? agencementSnapshot,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return BilansCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      templateSourceUuid: templateSourceUuid ?? this.templateSourceUuid,
+      titre: titre ?? this.titre,
+      date: date ?? this.date,
+      statut: statut ?? this.statut,
+      agencementSnapshot: agencementSnapshot ?? this.agencementSnapshot,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
+    }
+    if (templateSourceUuid.present) {
+      map['template_source_uuid'] = Variable<String>(templateSourceUuid.value);
+    }
+    if (titre.present) {
+      map['titre'] = Variable<String>(titre.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (statut.present) {
+      map['statut'] = Variable<String>(statut.value);
+    }
+    if (agencementSnapshot.present) {
+      map['agencement_snapshot'] = Variable<String>(agencementSnapshot.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilansCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('templateSourceUuid: $templateSourceUuid, ')
+          ..write('titre: $titre, ')
+          ..write('date: $date, ')
+          ..write('statut: $statut, ')
+          ..write('agencementSnapshot: $agencementSnapshot, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BilanValeursTable extends BilanValeurs
+    with TableInfo<$BilanValeursTable, BilanValeur> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BilanValeursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _bilanUuidMeta = const VerificationMeta(
+    'bilanUuid',
+  );
+  @override
+  late final GeneratedColumn<String> bilanUuid = GeneratedColumn<String>(
+    'bilan_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bilans (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _ligneeUuidMeta = const VerificationMeta(
+    'ligneeUuid',
+  );
+  @override
+  late final GeneratedColumn<String> ligneeUuid = GeneratedColumn<String>(
+    'lignee_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeValeurMeta = const VerificationMeta(
+    'typeValeur',
+  );
+  @override
+  late final GeneratedColumn<String> typeValeur = GeneratedColumn<String>(
+    'type_valeur',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valeurNumMeta = const VerificationMeta(
+    'valeurNum',
+  );
+  @override
+  late final GeneratedColumn<double> valeurNum = GeneratedColumn<double>(
+    'valeur_num',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _valeurDataMeta = const VerificationMeta(
+    'valeurData',
+  );
+  @override
+  late final GeneratedColumn<String> valeurData = GeneratedColumn<String>(
+    'valeur_data',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    bilanUuid,
+    ligneeUuid,
+    typeValeur,
+    valeurNum,
+    valeurData,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bilan_valeurs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BilanValeur> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('bilan_uuid')) {
+      context.handle(
+        _bilanUuidMeta,
+        bilanUuid.isAcceptableOrUnknown(data['bilan_uuid']!, _bilanUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bilanUuidMeta);
+    }
+    if (data.containsKey('lignee_uuid')) {
+      context.handle(
+        _ligneeUuidMeta,
+        ligneeUuid.isAcceptableOrUnknown(data['lignee_uuid']!, _ligneeUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ligneeUuidMeta);
+    }
+    if (data.containsKey('type_valeur')) {
+      context.handle(
+        _typeValeurMeta,
+        typeValeur.isAcceptableOrUnknown(data['type_valeur']!, _typeValeurMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeValeurMeta);
+    }
+    if (data.containsKey('valeur_num')) {
+      context.handle(
+        _valeurNumMeta,
+        valeurNum.isAcceptableOrUnknown(data['valeur_num']!, _valeurNumMeta),
+      );
+    }
+    if (data.containsKey('valeur_data')) {
+      context.handle(
+        _valeurDataMeta,
+        valeurData.isAcceptableOrUnknown(data['valeur_data']!, _valeurDataMeta),
+      );
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {bilanUuid, ligneeUuid},
+  ];
+  @override
+  BilanValeur map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BilanValeur(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      bilanUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bilan_uuid'],
+      )!,
+      ligneeUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lignee_uuid'],
+      )!,
+      typeValeur: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_valeur'],
+      )!,
+      valeurNum: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}valeur_num'],
+      ),
+      valeurData: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}valeur_data'],
+      ),
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $BilanValeursTable createAlias(String alias) {
+    return $BilanValeursTable(attachedDatabase, alias);
+  }
+}
+
+class BilanValeur extends DataClass implements Insertable<BilanValeur> {
+  final int id;
+  final String uuid;
+
+  /// Bilan propriétaire (FK par uuid → `bilans.uuid`).
+  final String bilanUuid;
+
+  /// Lignée du champ valué (FK logique → `traitementChampsBilan.ligneeUuid`).
+  final String ligneeUuid;
+  final String typeValeur;
+  final double? valeurNum;
+  final String? valeurData;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const BilanValeur({
+    required this.id,
+    required this.uuid,
+    required this.bilanUuid,
+    required this.ligneeUuid,
+    required this.typeValeur,
+    this.valeurNum,
+    this.valeurData,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['bilan_uuid'] = Variable<String>(bilanUuid);
+    map['lignee_uuid'] = Variable<String>(ligneeUuid);
+    map['type_valeur'] = Variable<String>(typeValeur);
+    if (!nullToAbsent || valeurNum != null) {
+      map['valeur_num'] = Variable<double>(valeurNum);
+    }
+    if (!nullToAbsent || valeurData != null) {
+      map['valeur_data'] = Variable<String>(valeurData);
+    }
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  BilanValeursCompanion toCompanion(bool nullToAbsent) {
+    return BilanValeursCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      bilanUuid: Value(bilanUuid),
+      ligneeUuid: Value(ligneeUuid),
+      typeValeur: Value(typeValeur),
+      valeurNum: valeurNum == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valeurNum),
+      valeurData: valeurData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valeurData),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory BilanValeur.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BilanValeur(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      bilanUuid: serializer.fromJson<String>(json['bilanUuid']),
+      ligneeUuid: serializer.fromJson<String>(json['ligneeUuid']),
+      typeValeur: serializer.fromJson<String>(json['typeValeur']),
+      valeurNum: serializer.fromJson<double?>(json['valeurNum']),
+      valeurData: serializer.fromJson<String?>(json['valeurData']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'bilanUuid': serializer.toJson<String>(bilanUuid),
+      'ligneeUuid': serializer.toJson<String>(ligneeUuid),
+      'typeValeur': serializer.toJson<String>(typeValeur),
+      'valeurNum': serializer.toJson<double?>(valeurNum),
+      'valeurData': serializer.toJson<String?>(valeurData),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  BilanValeur copyWith({
+    int? id,
+    String? uuid,
+    String? bilanUuid,
+    String? ligneeUuid,
+    String? typeValeur,
+    Value<double?> valeurNum = const Value.absent(),
+    Value<String?> valeurData = const Value.absent(),
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => BilanValeur(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    bilanUuid: bilanUuid ?? this.bilanUuid,
+    ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+    typeValeur: typeValeur ?? this.typeValeur,
+    valeurNum: valeurNum.present ? valeurNum.value : this.valeurNum,
+    valeurData: valeurData.present ? valeurData.value : this.valeurData,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  BilanValeur copyWithCompanion(BilanValeursCompanion data) {
+    return BilanValeur(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      bilanUuid: data.bilanUuid.present ? data.bilanUuid.value : this.bilanUuid,
+      ligneeUuid: data.ligneeUuid.present
+          ? data.ligneeUuid.value
+          : this.ligneeUuid,
+      typeValeur: data.typeValeur.present
+          ? data.typeValeur.value
+          : this.typeValeur,
+      valeurNum: data.valeurNum.present ? data.valeurNum.value : this.valeurNum,
+      valeurData: data.valeurData.present
+          ? data.valeurData.value
+          : this.valeurData,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanValeur(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('bilanUuid: $bilanUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('typeValeur: $typeValeur, ')
+          ..write('valeurNum: $valeurNum, ')
+          ..write('valeurData: $valeurData, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    bilanUuid,
+    ligneeUuid,
+    typeValeur,
+    valeurNum,
+    valeurData,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BilanValeur &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.bilanUuid == this.bilanUuid &&
+          other.ligneeUuid == this.ligneeUuid &&
+          other.typeValeur == this.typeValeur &&
+          other.valeurNum == this.valeurNum &&
+          other.valeurData == this.valeurData &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class BilanValeursCompanion extends UpdateCompanion<BilanValeur> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> bilanUuid;
+  final Value<String> ligneeUuid;
+  final Value<String> typeValeur;
+  final Value<double?> valeurNum;
+  final Value<String?> valeurData;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const BilanValeursCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.bilanUuid = const Value.absent(),
+    this.ligneeUuid = const Value.absent(),
+    this.typeValeur = const Value.absent(),
+    this.valeurNum = const Value.absent(),
+    this.valeurData = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  BilanValeursCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String bilanUuid,
+    required String ligneeUuid,
+    required String typeValeur,
+    this.valeurNum = const Value.absent(),
+    this.valeurData = const Value.absent(),
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       bilanUuid = Value(bilanUuid),
+       ligneeUuid = Value(ligneeUuid),
+       typeValeur = Value(typeValeur),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<BilanValeur> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? bilanUuid,
+    Expression<String>? ligneeUuid,
+    Expression<String>? typeValeur,
+    Expression<double>? valeurNum,
+    Expression<String>? valeurData,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (bilanUuid != null) 'bilan_uuid': bilanUuid,
+      if (ligneeUuid != null) 'lignee_uuid': ligneeUuid,
+      if (typeValeur != null) 'type_valeur': typeValeur,
+      if (valeurNum != null) 'valeur_num': valeurNum,
+      if (valeurData != null) 'valeur_data': valeurData,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  BilanValeursCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? bilanUuid,
+    Value<String>? ligneeUuid,
+    Value<String>? typeValeur,
+    Value<double?>? valeurNum,
+    Value<String?>? valeurData,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return BilanValeursCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      bilanUuid: bilanUuid ?? this.bilanUuid,
+      ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+      typeValeur: typeValeur ?? this.typeValeur,
+      valeurNum: valeurNum ?? this.valeurNum,
+      valeurData: valeurData ?? this.valeurData,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (bilanUuid.present) {
+      map['bilan_uuid'] = Variable<String>(bilanUuid.value);
+    }
+    if (ligneeUuid.present) {
+      map['lignee_uuid'] = Variable<String>(ligneeUuid.value);
+    }
+    if (typeValeur.present) {
+      map['type_valeur'] = Variable<String>(typeValeur.value);
+    }
+    if (valeurNum.present) {
+      map['valeur_num'] = Variable<double>(valeurNum.value);
+    }
+    if (valeurData.present) {
+      map['valeur_data'] = Variable<String>(valeurData.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanValeursCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('bilanUuid: $bilanUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('typeValeur: $typeValeur, ')
+          ..write('valeurNum: $valeurNum, ')
+          ..write('valeurData: $valeurData, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SessionsSuiviTable extends SessionsSuivi
+    with TableInfo<$SessionsSuiviTable, SessionsSuiviData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionsSuiviTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
+  );
+  @override
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dateSuiviMeta = const VerificationMeta(
+    'dateSuivi',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateSuivi = GeneratedColumn<DateTime>(
+    'date_suivi',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    traitementUuid,
+    dateSuivi,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sessions_suivi';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionsSuiviData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('traitement_uuid')) {
+      context.handle(
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_traitementUuidMeta);
+    }
+    if (data.containsKey('date_suivi')) {
+      context.handle(
+        _dateSuiviMeta,
+        dateSuivi.isAcceptableOrUnknown(data['date_suivi']!, _dateSuiviMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateSuiviMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SessionsSuiviData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionsSuiviData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
+      )!,
+      dateSuivi: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_suivi'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $SessionsSuiviTable createAlias(String alias) {
+    return $SessionsSuiviTable(attachedDatabase, alias);
+  }
+}
+
+class SessionsSuiviData extends DataClass
+    implements Insertable<SessionsSuiviData> {
+  final int id;
+  final String uuid;
+
+  /// Traitement propriétaire (FK par uuid → `traitements.uuid`).
+  final String traitementUuid;
+
+  /// Date de la prise de valeurs.
+  final DateTime dateSuivi;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const SessionsSuiviData({
+    required this.id,
+    required this.uuid,
+    required this.traitementUuid,
+    required this.dateSuivi,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    map['date_suivi'] = Variable<DateTime>(dateSuivi);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  SessionsSuiviCompanion toCompanion(bool nullToAbsent) {
+    return SessionsSuiviCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      traitementUuid: Value(traitementUuid),
+      dateSuivi: Value(dateSuivi),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory SessionsSuiviData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionsSuiviData(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      dateSuivi: serializer.fromJson<DateTime>(json['dateSuivi']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'dateSuivi': serializer.toJson<DateTime>(dateSuivi),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  SessionsSuiviData copyWith({
+    int? id,
+    String? uuid,
+    String? traitementUuid,
+    DateTime? dateSuivi,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => SessionsSuiviData(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    traitementUuid: traitementUuid ?? this.traitementUuid,
+    dateSuivi: dateSuivi ?? this.dateSuivi,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  SessionsSuiviData copyWithCompanion(SessionsSuiviCompanion data) {
+    return SessionsSuiviData(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      dateSuivi: data.dateSuivi.present ? data.dateSuivi.value : this.dateSuivi,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionsSuiviData(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('dateSuivi: $dateSuivi, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    traitementUuid,
+    dateSuivi,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionsSuiviData &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.traitementUuid == this.traitementUuid &&
+          other.dateSuivi == this.dateSuivi &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class SessionsSuiviCompanion extends UpdateCompanion<SessionsSuiviData> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> traitementUuid;
+  final Value<DateTime> dateSuivi;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const SessionsSuiviCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.dateSuivi = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  SessionsSuiviCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String traitementUuid,
+    required DateTime dateSuivi,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       traitementUuid = Value(traitementUuid),
+       dateSuivi = Value(dateSuivi),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<SessionsSuiviData> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? traitementUuid,
+    Expression<DateTime>? dateSuivi,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (dateSuivi != null) 'date_suivi': dateSuivi,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  SessionsSuiviCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? traitementUuid,
+    Value<DateTime>? dateSuivi,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return SessionsSuiviCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      dateSuivi: dateSuivi ?? this.dateSuivi,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
+    }
+    if (dateSuivi.present) {
+      map['date_suivi'] = Variable<DateTime>(dateSuivi.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionsSuiviCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('dateSuivi: $dateSuivi, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SuiviValeursTable extends SuiviValeurs
+    with TableInfo<$SuiviValeursTable, SuiviValeur> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuiviValeursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _sessionSuiviUuidMeta = const VerificationMeta(
+    'sessionSuiviUuid',
+  );
+  @override
+  late final GeneratedColumn<String> sessionSuiviUuid = GeneratedColumn<String>(
+    'session_suivi_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sessions_suivi (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _ligneeUuidMeta = const VerificationMeta(
+    'ligneeUuid',
+  );
+  @override
+  late final GeneratedColumn<String> ligneeUuid = GeneratedColumn<String>(
+    'lignee_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeValeurMeta = const VerificationMeta(
+    'typeValeur',
+  );
+  @override
+  late final GeneratedColumn<String> typeValeur = GeneratedColumn<String>(
+    'type_valeur',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valeurNumMeta = const VerificationMeta(
+    'valeurNum',
+  );
+  @override
+  late final GeneratedColumn<double> valeurNum = GeneratedColumn<double>(
+    'valeur_num',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _valeurDataMeta = const VerificationMeta(
+    'valeurData',
+  );
+  @override
+  late final GeneratedColumn<String> valeurData = GeneratedColumn<String>(
+    'valeur_data',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    sessionSuiviUuid,
+    ligneeUuid,
+    typeValeur,
+    valeurNum,
+    valeurData,
+    date,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suivi_valeurs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SuiviValeur> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('session_suivi_uuid')) {
+      context.handle(
+        _sessionSuiviUuidMeta,
+        sessionSuiviUuid.isAcceptableOrUnknown(
+          data['session_suivi_uuid']!,
+          _sessionSuiviUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionSuiviUuidMeta);
+    }
+    if (data.containsKey('lignee_uuid')) {
+      context.handle(
+        _ligneeUuidMeta,
+        ligneeUuid.isAcceptableOrUnknown(data['lignee_uuid']!, _ligneeUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ligneeUuidMeta);
+    }
+    if (data.containsKey('type_valeur')) {
+      context.handle(
+        _typeValeurMeta,
+        typeValeur.isAcceptableOrUnknown(data['type_valeur']!, _typeValeurMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeValeurMeta);
+    }
+    if (data.containsKey('valeur_num')) {
+      context.handle(
+        _valeurNumMeta,
+        valeurNum.isAcceptableOrUnknown(data['valeur_num']!, _valeurNumMeta),
+      );
+    }
+    if (data.containsKey('valeur_data')) {
+      context.handle(
+        _valeurDataMeta,
+        valeurData.isAcceptableOrUnknown(data['valeur_data']!, _valeurDataMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {sessionSuiviUuid, ligneeUuid},
+  ];
+  @override
+  SuiviValeur map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuiviValeur(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      sessionSuiviUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_suivi_uuid'],
+      )!,
+      ligneeUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lignee_uuid'],
+      )!,
+      typeValeur: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_valeur'],
+      )!,
+      valeurNum: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}valeur_num'],
+      ),
+      valeurData: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}valeur_data'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $SuiviValeursTable createAlias(String alias) {
+    return $SuiviValeursTable(attachedDatabase, alias);
+  }
+}
+
+class SuiviValeur extends DataClass implements Insertable<SuiviValeur> {
+  final int id;
+  final String uuid;
+
+  /// Session de suivi propriétaire (FK par uuid → `sessions_suivi.uuid`).
+  final String sessionSuiviUuid;
+
+  /// Lignée du champ valué (FK logique → `traitementChampsBilan.ligneeUuid`).
+  final String ligneeUuid;
+  final String typeValeur;
+  final double? valeurNum;
+  final String? valeurData;
+
+  /// Date de la valeur (portée aussi au niveau session ; conservée ici pour
+  /// l'uniformité de lecture via la vue).
+  final DateTime date;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const SuiviValeur({
+    required this.id,
+    required this.uuid,
+    required this.sessionSuiviUuid,
+    required this.ligneeUuid,
+    required this.typeValeur,
+    this.valeurNum,
+    this.valeurData,
+    required this.date,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['session_suivi_uuid'] = Variable<String>(sessionSuiviUuid);
+    map['lignee_uuid'] = Variable<String>(ligneeUuid);
+    map['type_valeur'] = Variable<String>(typeValeur);
+    if (!nullToAbsent || valeurNum != null) {
+      map['valeur_num'] = Variable<double>(valeurNum);
+    }
+    if (!nullToAbsent || valeurData != null) {
+      map['valeur_data'] = Variable<String>(valeurData);
+    }
+    map['date'] = Variable<DateTime>(date);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  SuiviValeursCompanion toCompanion(bool nullToAbsent) {
+    return SuiviValeursCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      sessionSuiviUuid: Value(sessionSuiviUuid),
+      ligneeUuid: Value(ligneeUuid),
+      typeValeur: Value(typeValeur),
+      valeurNum: valeurNum == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valeurNum),
+      valeurData: valeurData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valeurData),
+      date: Value(date),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory SuiviValeur.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuiviValeur(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      sessionSuiviUuid: serializer.fromJson<String>(json['sessionSuiviUuid']),
+      ligneeUuid: serializer.fromJson<String>(json['ligneeUuid']),
+      typeValeur: serializer.fromJson<String>(json['typeValeur']),
+      valeurNum: serializer.fromJson<double?>(json['valeurNum']),
+      valeurData: serializer.fromJson<String?>(json['valeurData']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'sessionSuiviUuid': serializer.toJson<String>(sessionSuiviUuid),
+      'ligneeUuid': serializer.toJson<String>(ligneeUuid),
+      'typeValeur': serializer.toJson<String>(typeValeur),
+      'valeurNum': serializer.toJson<double?>(valeurNum),
+      'valeurData': serializer.toJson<String?>(valeurData),
+      'date': serializer.toJson<DateTime>(date),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  SuiviValeur copyWith({
+    int? id,
+    String? uuid,
+    String? sessionSuiviUuid,
+    String? ligneeUuid,
+    String? typeValeur,
+    Value<double?> valeurNum = const Value.absent(),
+    Value<String?> valeurData = const Value.absent(),
+    DateTime? date,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => SuiviValeur(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    sessionSuiviUuid: sessionSuiviUuid ?? this.sessionSuiviUuid,
+    ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+    typeValeur: typeValeur ?? this.typeValeur,
+    valeurNum: valeurNum.present ? valeurNum.value : this.valeurNum,
+    valeurData: valeurData.present ? valeurData.value : this.valeurData,
+    date: date ?? this.date,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  SuiviValeur copyWithCompanion(SuiviValeursCompanion data) {
+    return SuiviValeur(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      sessionSuiviUuid: data.sessionSuiviUuid.present
+          ? data.sessionSuiviUuid.value
+          : this.sessionSuiviUuid,
+      ligneeUuid: data.ligneeUuid.present
+          ? data.ligneeUuid.value
+          : this.ligneeUuid,
+      typeValeur: data.typeValeur.present
+          ? data.typeValeur.value
+          : this.typeValeur,
+      valeurNum: data.valeurNum.present ? data.valeurNum.value : this.valeurNum,
+      valeurData: data.valeurData.present
+          ? data.valeurData.value
+          : this.valeurData,
+      date: data.date.present ? data.date.value : this.date,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuiviValeur(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('sessionSuiviUuid: $sessionSuiviUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('typeValeur: $typeValeur, ')
+          ..write('valeurNum: $valeurNum, ')
+          ..write('valeurData: $valeurData, ')
+          ..write('date: $date, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    sessionSuiviUuid,
+    ligneeUuid,
+    typeValeur,
+    valeurNum,
+    valeurData,
+    date,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuiviValeur &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.sessionSuiviUuid == this.sessionSuiviUuid &&
+          other.ligneeUuid == this.ligneeUuid &&
+          other.typeValeur == this.typeValeur &&
+          other.valeurNum == this.valeurNum &&
+          other.valeurData == this.valeurData &&
+          other.date == this.date &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class SuiviValeursCompanion extends UpdateCompanion<SuiviValeur> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> sessionSuiviUuid;
+  final Value<String> ligneeUuid;
+  final Value<String> typeValeur;
+  final Value<double?> valeurNum;
+  final Value<String?> valeurData;
+  final Value<DateTime> date;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const SuiviValeursCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.sessionSuiviUuid = const Value.absent(),
+    this.ligneeUuid = const Value.absent(),
+    this.typeValeur = const Value.absent(),
+    this.valeurNum = const Value.absent(),
+    this.valeurData = const Value.absent(),
+    this.date = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  SuiviValeursCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String sessionSuiviUuid,
+    required String ligneeUuid,
+    required String typeValeur,
+    this.valeurNum = const Value.absent(),
+    this.valeurData = const Value.absent(),
+    required DateTime date,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       sessionSuiviUuid = Value(sessionSuiviUuid),
+       ligneeUuid = Value(ligneeUuid),
+       typeValeur = Value(typeValeur),
+       date = Value(date),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<SuiviValeur> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? sessionSuiviUuid,
+    Expression<String>? ligneeUuid,
+    Expression<String>? typeValeur,
+    Expression<double>? valeurNum,
+    Expression<String>? valeurData,
+    Expression<DateTime>? date,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (sessionSuiviUuid != null) 'session_suivi_uuid': sessionSuiviUuid,
+      if (ligneeUuid != null) 'lignee_uuid': ligneeUuid,
+      if (typeValeur != null) 'type_valeur': typeValeur,
+      if (valeurNum != null) 'valeur_num': valeurNum,
+      if (valeurData != null) 'valeur_data': valeurData,
+      if (date != null) 'date': date,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  SuiviValeursCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? sessionSuiviUuid,
+    Value<String>? ligneeUuid,
+    Value<String>? typeValeur,
+    Value<double?>? valeurNum,
+    Value<String?>? valeurData,
+    Value<DateTime>? date,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return SuiviValeursCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      sessionSuiviUuid: sessionSuiviUuid ?? this.sessionSuiviUuid,
+      ligneeUuid: ligneeUuid ?? this.ligneeUuid,
+      typeValeur: typeValeur ?? this.typeValeur,
+      valeurNum: valeurNum ?? this.valeurNum,
+      valeurData: valeurData ?? this.valeurData,
+      date: date ?? this.date,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (sessionSuiviUuid.present) {
+      map['session_suivi_uuid'] = Variable<String>(sessionSuiviUuid.value);
+    }
+    if (ligneeUuid.present) {
+      map['lignee_uuid'] = Variable<String>(ligneeUuid.value);
+    }
+    if (typeValeur.present) {
+      map['type_valeur'] = Variable<String>(typeValeur.value);
+    }
+    if (valeurNum.present) {
+      map['valeur_num'] = Variable<double>(valeurNum.value);
+    }
+    if (valeurData.present) {
+      map['valeur_data'] = Variable<String>(valeurData.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuiviValeursCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('sessionSuiviUuid: $sessionSuiviUuid, ')
+          ..write('ligneeUuid: $ligneeUuid, ')
+          ..write('typeValeur: $typeValeur, ')
+          ..write('valeurNum: $valeurNum, ')
+          ..write('valeurData: $valeurData, ')
+          ..write('date: $date, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BilanTagsTable extends BilanTags
+    with TableInfo<$BilanTagsTable, BilanTag> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BilanTagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _couleurMeta = const VerificationMeta(
+    'couleur',
+  );
+  @override
+  late final GeneratedColumn<int> couleur = GeneratedColumn<int>(
+    'couleur',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    nom,
+    couleur,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bilan_tags';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BilanTag> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('couleur')) {
+      context.handle(
+        _couleurMeta,
+        couleur.isAcceptableOrUnknown(data['couleur']!, _couleurMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_couleurMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BilanTag map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BilanTag(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      couleur: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}couleur'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $BilanTagsTable createAlias(String alias) {
+    return $BilanTagsTable(attachedDatabase, alias);
+  }
+}
+
+class BilanTag extends DataClass implements Insertable<BilanTag> {
+  final int id;
+  final String uuid;
+  final String nom;
+
+  /// Couleur stockée en entier ARGB (ex. 0xFF005F73).
+  final int couleur;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const BilanTag({
+    required this.id,
+    required this.uuid,
+    required this.nom,
+    required this.couleur,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['nom'] = Variable<String>(nom);
+    map['couleur'] = Variable<int>(couleur);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  BilanTagsCompanion toCompanion(bool nullToAbsent) {
+    return BilanTagsCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      nom: Value(nom),
+      couleur: Value(couleur),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory BilanTag.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BilanTag(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      nom: serializer.fromJson<String>(json['nom']),
+      couleur: serializer.fromJson<int>(json['couleur']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'nom': serializer.toJson<String>(nom),
+      'couleur': serializer.toJson<int>(couleur),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  BilanTag copyWith({
+    int? id,
+    String? uuid,
+    String? nom,
+    int? couleur,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => BilanTag(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    nom: nom ?? this.nom,
+    couleur: couleur ?? this.couleur,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  BilanTag copyWithCompanion(BilanTagsCompanion data) {
+    return BilanTag(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      couleur: data.couleur.present ? data.couleur.value : this.couleur,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanTag(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('couleur: $couleur, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, uuid, nom, couleur, dateCreation, dateMiseAJour);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BilanTag &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.nom == this.nom &&
+          other.couleur == this.couleur &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class BilanTagsCompanion extends UpdateCompanion<BilanTag> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> nom;
+  final Value<int> couleur;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const BilanTagsCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.couleur = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  BilanTagsCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String nom,
+    required int couleur,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       nom = Value(nom),
+       couleur = Value(couleur),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<BilanTag> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? nom,
+    Expression<int>? couleur,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (nom != null) 'nom': nom,
+      if (couleur != null) 'couleur': couleur,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  BilanTagsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? nom,
+    Value<int>? couleur,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return BilanTagsCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      nom: nom ?? this.nom,
+      couleur: couleur ?? this.couleur,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (couleur.present) {
+      map['couleur'] = Variable<int>(couleur.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanTagsCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('couleur: $couleur, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BilanTagLiensTable extends BilanTagLiens
+    with TableInfo<$BilanTagLiensTable, BilanTagLien> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BilanTagLiensTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bilanUuidMeta = const VerificationMeta(
+    'bilanUuid',
+  );
+  @override
+  late final GeneratedColumn<String> bilanUuid = GeneratedColumn<String>(
+    'bilan_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bilans (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _tagUuidMeta = const VerificationMeta(
+    'tagUuid',
+  );
+  @override
+  late final GeneratedColumn<String> tagUuid = GeneratedColumn<String>(
+    'tag_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bilan_tags (uuid) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [bilanUuid, tagUuid];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bilan_tag_liens';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BilanTagLien> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('bilan_uuid')) {
+      context.handle(
+        _bilanUuidMeta,
+        bilanUuid.isAcceptableOrUnknown(data['bilan_uuid']!, _bilanUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bilanUuidMeta);
+    }
+    if (data.containsKey('tag_uuid')) {
+      context.handle(
+        _tagUuidMeta,
+        tagUuid.isAcceptableOrUnknown(data['tag_uuid']!, _tagUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tagUuidMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bilanUuid, tagUuid};
+  @override
+  BilanTagLien map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BilanTagLien(
+      bilanUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bilan_uuid'],
+      )!,
+      tagUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_uuid'],
+      )!,
+    );
+  }
+
+  @override
+  $BilanTagLiensTable createAlias(String alias) {
+    return $BilanTagLiensTable(attachedDatabase, alias);
+  }
+}
+
+class BilanTagLien extends DataClass implements Insertable<BilanTagLien> {
+  final String bilanUuid;
+  final String tagUuid;
+  const BilanTagLien({required this.bilanUuid, required this.tagUuid});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['bilan_uuid'] = Variable<String>(bilanUuid);
+    map['tag_uuid'] = Variable<String>(tagUuid);
+    return map;
+  }
+
+  BilanTagLiensCompanion toCompanion(bool nullToAbsent) {
+    return BilanTagLiensCompanion(
+      bilanUuid: Value(bilanUuid),
+      tagUuid: Value(tagUuid),
+    );
+  }
+
+  factory BilanTagLien.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BilanTagLien(
+      bilanUuid: serializer.fromJson<String>(json['bilanUuid']),
+      tagUuid: serializer.fromJson<String>(json['tagUuid']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bilanUuid': serializer.toJson<String>(bilanUuid),
+      'tagUuid': serializer.toJson<String>(tagUuid),
+    };
+  }
+
+  BilanTagLien copyWith({String? bilanUuid, String? tagUuid}) => BilanTagLien(
+    bilanUuid: bilanUuid ?? this.bilanUuid,
+    tagUuid: tagUuid ?? this.tagUuid,
+  );
+  BilanTagLien copyWithCompanion(BilanTagLiensCompanion data) {
+    return BilanTagLien(
+      bilanUuid: data.bilanUuid.present ? data.bilanUuid.value : this.bilanUuid,
+      tagUuid: data.tagUuid.present ? data.tagUuid.value : this.tagUuid,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanTagLien(')
+          ..write('bilanUuid: $bilanUuid, ')
+          ..write('tagUuid: $tagUuid')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bilanUuid, tagUuid);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BilanTagLien &&
+          other.bilanUuid == this.bilanUuid &&
+          other.tagUuid == this.tagUuid);
+}
+
+class BilanTagLiensCompanion extends UpdateCompanion<BilanTagLien> {
+  final Value<String> bilanUuid;
+  final Value<String> tagUuid;
+  final Value<int> rowid;
+  const BilanTagLiensCompanion({
+    this.bilanUuid = const Value.absent(),
+    this.tagUuid = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BilanTagLiensCompanion.insert({
+    required String bilanUuid,
+    required String tagUuid,
+    this.rowid = const Value.absent(),
+  }) : bilanUuid = Value(bilanUuid),
+       tagUuid = Value(tagUuid);
+  static Insertable<BilanTagLien> custom({
+    Expression<String>? bilanUuid,
+    Expression<String>? tagUuid,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bilanUuid != null) 'bilan_uuid': bilanUuid,
+      if (tagUuid != null) 'tag_uuid': tagUuid,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BilanTagLiensCompanion copyWith({
+    Value<String>? bilanUuid,
+    Value<String>? tagUuid,
+    Value<int>? rowid,
+  }) {
+    return BilanTagLiensCompanion(
+      bilanUuid: bilanUuid ?? this.bilanUuid,
+      tagUuid: tagUuid ?? this.tagUuid,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bilanUuid.present) {
+      map['bilan_uuid'] = Variable<String>(bilanUuid.value);
+    }
+    if (tagUuid.present) {
+      map['tag_uuid'] = Variable<String>(tagUuid.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BilanTagLiensCompanion(')
+          ..write('bilanUuid: $bilanUuid, ')
+          ..write('tagUuid: $tagUuid, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2970,6 +8145,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TraitementTagLiensTable traitementTagLiens =
       $TraitementTagLiensTable(this);
   late final $PraticiensTable praticiens = $PraticiensTable(this);
+  late final $TemplatesTable templates = $TemplatesTable(this);
+  late final $ScoresTable scores = $ScoresTable(this);
+  late final $FondsBodyChartTable fondsBodyChart = $FondsBodyChartTable(this);
+  late final $TraitementChampsBilanTable traitementChampsBilan =
+      $TraitementChampsBilanTable(this);
+  late final $BilansTable bilans = $BilansTable(this);
+  late final $BilanValeursTable bilanValeurs = $BilanValeursTable(this);
+  late final $SessionsSuiviTable sessionsSuivi = $SessionsSuiviTable(this);
+  late final $SuiviValeursTable suiviValeurs = $SuiviValeursTable(this);
+  late final $BilanTagsTable bilanTags = $BilanTagsTable(this);
+  late final $BilanTagLiensTable bilanTagLiens = $BilanTagLiensTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2980,6 +8166,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     traitementTags,
     traitementTagLiens,
     praticiens,
+    templates,
+    scores,
+    fondsBodyChart,
+    traitementChampsBilan,
+    bilans,
+    bilanValeurs,
+    sessionsSuivi,
+    suiviValeurs,
+    bilanTags,
+    bilanTagLiens,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3003,6 +8199,55 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('traitement_tag_liens', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'traitements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('traitement_champs_bilan', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'traitements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('bilans', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'bilans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('bilan_valeurs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'traitements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sessions_suivi', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sessions_suivi',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('suivi_valeurs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'bilans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('bilan_tag_liens', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'bilan_tags',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('bilan_tag_liens', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3653,6 +8898,71 @@ final class $$TraitementsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $TraitementChampsBilanTable,
+    List<TraitementChampsBilanData>
+  >
+  _traitementChampsBilanRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.traitementChampsBilan,
+        aliasName:
+            'traitements__uuid__traitement_champs_bilan__traitement_uuid',
+      );
+
+  $$TraitementChampsBilanTableProcessedTableManager
+  get traitementChampsBilanRefs {
+    final manager =
+        $$TraitementChampsBilanTableTableManager(
+          $_db,
+          $_db.traitementChampsBilan,
+        ).filter(
+          (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _traitementChampsBilanRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BilansTable, List<Bilan>> _bilansRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.bilans,
+    aliasName: 'traitements__uuid__bilans__traitement_uuid',
+  );
+
+  $$BilansTableProcessedTableManager get bilansRefs {
+    final manager = $$BilansTableTableManager($_db, $_db.bilans).filter(
+      (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_bilansRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SessionsSuiviTable, List<SessionsSuiviData>>
+  _sessionsSuiviRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.sessionsSuivi,
+    aliasName: 'traitements__uuid__sessions_suivi__traitement_uuid',
+  );
+
+  $$SessionsSuiviTableProcessedTableManager get sessionsSuiviRefs {
+    final manager = $$SessionsSuiviTableTableManager($_db, $_db.sessionsSuivi)
+        .filter(
+          (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_sessionsSuiviRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TraitementsTableFilterComposer
@@ -3743,6 +9053,82 @@ class $$TraitementsTableFilterComposer
           }) => $$TraitementTagLiensTableFilterComposer(
             $db: $db,
             $table: $db.traitementTagLiens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> traitementChampsBilanRefs(
+    Expression<bool> Function($$TraitementChampsBilanTableFilterComposer f) f,
+  ) {
+    final $$TraitementChampsBilanTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.uuid,
+          referencedTable: $db.traitementChampsBilan,
+          getReferencedColumn: (t) => t.traitementUuid,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TraitementChampsBilanTableFilterComposer(
+                $db: $db,
+                $table: $db.traitementChampsBilan,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> bilansRefs(
+    Expression<bool> Function($$BilansTableFilterComposer f) f,
+  ) {
+    final $$BilansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableFilterComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sessionsSuiviRefs(
+    Expression<bool> Function($$SessionsSuiviTableFilterComposer f) f,
+  ) {
+    final $$SessionsSuiviTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.sessionsSuivi,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsSuiviTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionsSuivi,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3913,6 +9299,82 @@ class $$TraitementsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> traitementChampsBilanRefs<T extends Object>(
+    Expression<T> Function($$TraitementChampsBilanTableAnnotationComposer a) f,
+  ) {
+    final $$TraitementChampsBilanTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.uuid,
+          referencedTable: $db.traitementChampsBilan,
+          getReferencedColumn: (t) => t.traitementUuid,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TraitementChampsBilanTableAnnotationComposer(
+                $db: $db,
+                $table: $db.traitementChampsBilan,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> bilansRefs<T extends Object>(
+    Expression<T> Function($$BilansTableAnnotationComposer a) f,
+  ) {
+    final $$BilansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> sessionsSuiviRefs<T extends Object>(
+    Expression<T> Function($$SessionsSuiviTableAnnotationComposer a) f,
+  ) {
+    final $$SessionsSuiviTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.sessionsSuivi,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsSuiviTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessionsSuivi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TraitementsTableTableManager
@@ -3928,7 +9390,13 @@ class $$TraitementsTableTableManager
           $$TraitementsTableUpdateCompanionBuilder,
           (Traitement, $$TraitementsTableReferences),
           Traitement,
-          PrefetchHooks Function({bool patientId, bool traitementTagLiensRefs})
+          PrefetchHooks Function({
+            bool patientId,
+            bool traitementTagLiensRefs,
+            bool traitementChampsBilanRefs,
+            bool bilansRefs,
+            bool sessionsSuiviRefs,
+          })
         > {
   $$TraitementsTableTableManager(_$AppDatabase db, $TraitementsTable table)
     : super(
@@ -3994,11 +9462,20 @@ class $$TraitementsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({patientId = false, traitementTagLiensRefs = false}) {
+              ({
+                patientId = false,
+                traitementTagLiensRefs = false,
+                traitementChampsBilanRefs = false,
+                bilansRefs = false,
+                sessionsSuiviRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (traitementTagLiensRefs) db.traitementTagLiens,
+                    if (traitementChampsBilanRefs) db.traitementChampsBilan,
+                    if (bilansRefs) db.bilans,
+                    if (sessionsSuiviRefs) db.sessionsSuivi,
                   ],
                   addJoins:
                       <
@@ -4053,6 +9530,69 @@ class $$TraitementsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (traitementChampsBilanRefs)
+                        await $_getPrefetchedData<
+                          Traitement,
+                          $TraitementsTable,
+                          TraitementChampsBilanData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TraitementsTableReferences
+                              ._traitementChampsBilanRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TraitementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).traitementChampsBilanRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.traitementUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (bilansRefs)
+                        await $_getPrefetchedData<
+                          Traitement,
+                          $TraitementsTable,
+                          Bilan
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TraitementsTableReferences
+                              ._bilansRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TraitementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bilansRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.traitementUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (sessionsSuiviRefs)
+                        await $_getPrefetchedData<
+                          Traitement,
+                          $TraitementsTable,
+                          SessionsSuiviData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TraitementsTableReferences
+                              ._sessionsSuiviRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TraitementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sessionsSuiviRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.traitementUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4073,7 +9613,13 @@ typedef $$TraitementsTableProcessedTableManager =
       $$TraitementsTableUpdateCompanionBuilder,
       (Traitement, $$TraitementsTableReferences),
       Traitement,
-      PrefetchHooks Function({bool patientId, bool traitementTagLiensRefs})
+      PrefetchHooks Function({
+        bool patientId,
+        bool traitementTagLiensRefs,
+        bool traitementChampsBilanRefs,
+        bool bilansRefs,
+        bool sessionsSuiviRefs,
+      })
     >;
 typedef $$TraitementTagsTableCreateCompanionBuilder =
     TraitementTagsCompanion Function({
@@ -5067,6 +10613,3759 @@ typedef $$PraticiensTableProcessedTableManager =
       Praticien,
       PrefetchHooks Function()
     >;
+typedef $$TemplatesTableCreateCompanionBuilder = TemplatesCompanion Function({
+  Value<int> id,
+  required String uuid,
+  required String nom,
+  Value<bool> preLivre,
+  required String structure,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$TemplatesTableUpdateCompanionBuilder = TemplatesCompanion Function({
+  Value<int> id,
+  Value<String> uuid,
+  Value<String> nom,
+  Value<bool> preLivre,
+  Value<String> structure,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+class $$TemplatesTableFilterComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get preLivre => $composableBuilder(
+    column: $table.preLivre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get structure => $composableBuilder(
+    column: $table.structure,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TemplatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get preLivre => $composableBuilder(
+    column: $table.preLivre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get structure => $composableBuilder(
+    column: $table.structure,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TemplatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<bool> get preLivre =>
+      $composableBuilder(column: $table.preLivre, builder: (column) => column);
+
+  GeneratedColumn<String> get structure =>
+      $composableBuilder(column: $table.structure, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$TemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TemplatesTable,
+          Template,
+          $$TemplatesTableFilterComposer,
+          $$TemplatesTableOrderingComposer,
+          $$TemplatesTableAnnotationComposer,
+          $$TemplatesTableCreateCompanionBuilder,
+          $$TemplatesTableUpdateCompanionBuilder,
+          (Template, BaseReferences<_$AppDatabase, $TemplatesTable, Template>),
+          Template,
+          PrefetchHooks Function()
+        > {
+  $$TemplatesTableTableManager(_$AppDatabase db, $TemplatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TemplatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TemplatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<bool> preLivre = const Value.absent(),
+                Value<String> structure = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => TemplatesCompanion(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                preLivre: preLivre,
+                structure: structure,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String nom,
+                Value<bool> preLivre = const Value.absent(),
+                required String structure,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => TemplatesCompanion.insert(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                preLivre: preLivre,
+                structure: structure,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TemplatesTable, Template>(table),
+                  BaseReferences<_$AppDatabase, $TemplatesTable, Template>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TemplatesTable,
+      Template,
+      $$TemplatesTableFilterComposer,
+      $$TemplatesTableOrderingComposer,
+      $$TemplatesTableAnnotationComposer,
+      $$TemplatesTableCreateCompanionBuilder,
+      $$TemplatesTableUpdateCompanionBuilder,
+      (Template, BaseReferences<_$AppDatabase, $TemplatesTable, Template>),
+      Template,
+      PrefetchHooks Function()
+    >;
+typedef $$ScoresTableCreateCompanionBuilder = ScoresCompanion Function({
+  Value<int> id,
+  required String uuid,
+  required String nom,
+  required String definition,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$ScoresTableUpdateCompanionBuilder = ScoresCompanion Function({
+  Value<int> id,
+  Value<String> uuid,
+  Value<String> nom,
+  Value<String> definition,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+class $$ScoresTableFilterComposer
+    extends Composer<_$AppDatabase, $ScoresTable> {
+  $$ScoresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ScoresTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScoresTable> {
+  $$ScoresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ScoresTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScoresTable> {
+  $$ScoresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get definition => $composableBuilder(
+    column: $table.definition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$ScoresTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScoresTable,
+          Score,
+          $$ScoresTableFilterComposer,
+          $$ScoresTableOrderingComposer,
+          $$ScoresTableAnnotationComposer,
+          $$ScoresTableCreateCompanionBuilder,
+          $$ScoresTableUpdateCompanionBuilder,
+          (Score, BaseReferences<_$AppDatabase, $ScoresTable, Score>),
+          Score,
+          PrefetchHooks Function()
+        > {
+  $$ScoresTableTableManager(_$AppDatabase db, $ScoresTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScoresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ScoresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ScoresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> definition = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => ScoresCompanion(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                definition: definition,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String nom,
+                required String definition,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => ScoresCompanion.insert(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                definition: definition,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScoresTable, Score>(table),
+                  BaseReferences<_$AppDatabase, $ScoresTable, Score>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ScoresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScoresTable,
+      Score,
+      $$ScoresTableFilterComposer,
+      $$ScoresTableOrderingComposer,
+      $$ScoresTableAnnotationComposer,
+      $$ScoresTableCreateCompanionBuilder,
+      $$ScoresTableUpdateCompanionBuilder,
+      (Score, BaseReferences<_$AppDatabase, $ScoresTable, Score>),
+      Score,
+      PrefetchHooks Function()
+    >;
+typedef $$FondsBodyChartTableCreateCompanionBuilder =
+    FondsBodyChartCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String nom,
+      required String origine,
+      required String imagePath,
+      Value<bool> masque,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$FondsBodyChartTableUpdateCompanionBuilder =
+    FondsBodyChartCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> nom,
+      Value<String> origine,
+      Value<String> imagePath,
+      Value<bool> masque,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+class $$FondsBodyChartTableFilterComposer
+    extends Composer<_$AppDatabase, $FondsBodyChartTable> {
+  $$FondsBodyChartTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origine => $composableBuilder(
+    column: $table.origine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get masque => $composableBuilder(
+    column: $table.masque,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FondsBodyChartTableOrderingComposer
+    extends Composer<_$AppDatabase, $FondsBodyChartTable> {
+  $$FondsBodyChartTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origine => $composableBuilder(
+    column: $table.origine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get masque => $composableBuilder(
+    column: $table.masque,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FondsBodyChartTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FondsBodyChartTable> {
+  $$FondsBodyChartTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get origine =>
+      $composableBuilder(column: $table.origine, builder: (column) => column);
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<bool> get masque =>
+      $composableBuilder(column: $table.masque, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$FondsBodyChartTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FondsBodyChartTable,
+          FondsBodyChartData,
+          $$FondsBodyChartTableFilterComposer,
+          $$FondsBodyChartTableOrderingComposer,
+          $$FondsBodyChartTableAnnotationComposer,
+          $$FondsBodyChartTableCreateCompanionBuilder,
+          $$FondsBodyChartTableUpdateCompanionBuilder,
+          (
+            FondsBodyChartData,
+            BaseReferences<
+              _$AppDatabase,
+              $FondsBodyChartTable,
+              FondsBodyChartData
+            >,
+          ),
+          FondsBodyChartData,
+          PrefetchHooks Function()
+        > {
+  $$FondsBodyChartTableTableManager(
+    _$AppDatabase db,
+    $FondsBodyChartTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FondsBodyChartTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FondsBodyChartTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FondsBodyChartTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> origine = const Value.absent(),
+                Value<String> imagePath = const Value.absent(),
+                Value<bool> masque = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => FondsBodyChartCompanion(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                origine: origine,
+                imagePath: imagePath,
+                masque: masque,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String nom,
+                required String origine,
+                required String imagePath,
+                Value<bool> masque = const Value.absent(),
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => FondsBodyChartCompanion.insert(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                origine: origine,
+                imagePath: imagePath,
+                masque: masque,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FondsBodyChartTable, FondsBodyChartData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FondsBodyChartTable,
+                    FondsBodyChartData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FondsBodyChartTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FondsBodyChartTable,
+      FondsBodyChartData,
+      $$FondsBodyChartTableFilterComposer,
+      $$FondsBodyChartTableOrderingComposer,
+      $$FondsBodyChartTableAnnotationComposer,
+      $$FondsBodyChartTableCreateCompanionBuilder,
+      $$FondsBodyChartTableUpdateCompanionBuilder,
+      (
+        FondsBodyChartData,
+        BaseReferences<_$AppDatabase, $FondsBodyChartTable, FondsBodyChartData>,
+      ),
+      FondsBodyChartData,
+      PrefetchHooks Function()
+    >;
+typedef $$TraitementChampsBilanTableCreateCompanionBuilder =
+    TraitementChampsBilanCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String traitementUuid,
+      required String ligneeUuid,
+      required String libelle,
+      required String type,
+      Value<String?> unite,
+      Value<String?> paramsRendu,
+      Value<bool> suivi,
+      Value<bool> memo,
+      Value<String?> scoreUuid,
+      Value<String?> definitionScoreFigee,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$TraitementChampsBilanTableUpdateCompanionBuilder =
+    TraitementChampsBilanCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> traitementUuid,
+      Value<String> ligneeUuid,
+      Value<String> libelle,
+      Value<String> type,
+      Value<String?> unite,
+      Value<String?> paramsRendu,
+      Value<bool> suivi,
+      Value<bool> memo,
+      Value<String?> scoreUuid,
+      Value<String?> definitionScoreFigee,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+final class $$TraitementChampsBilanTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TraitementChampsBilanTable,
+          TraitementChampsBilanData
+        > {
+  $$TraitementChampsBilanTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) =>
+      db.traitements.createAlias(
+        'traitement_champs_bilan__traitement_uuid__traitements__uuid',
+      );
+
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
+
+    final manager = $$TraitementsTableTableManager(
+      $_db,
+      $_db.traitements,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TraitementChampsBilanTableFilterComposer
+    extends Composer<_$AppDatabase, $TraitementChampsBilanTable> {
+  $$TraitementChampsBilanTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libelle => $composableBuilder(
+    column: $table.libelle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unite => $composableBuilder(
+    column: $table.unite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramsRendu => $composableBuilder(
+    column: $table.paramsRendu,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get suivi => $composableBuilder(
+    column: $table.suivi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get memo => $composableBuilder(
+    column: $table.memo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scoreUuid => $composableBuilder(
+    column: $table.scoreUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get definitionScoreFigee => $composableBuilder(
+    column: $table.definitionScoreFigee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TraitementsTableFilterComposer get traitementUuid {
+    final $$TraitementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableFilterComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementChampsBilanTableOrderingComposer
+    extends Composer<_$AppDatabase, $TraitementChampsBilanTable> {
+  $$TraitementChampsBilanTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libelle => $composableBuilder(
+    column: $table.libelle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unite => $composableBuilder(
+    column: $table.unite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramsRendu => $composableBuilder(
+    column: $table.paramsRendu,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get suivi => $composableBuilder(
+    column: $table.suivi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get memo => $composableBuilder(
+    column: $table.memo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scoreUuid => $composableBuilder(
+    column: $table.scoreUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get definitionScoreFigee => $composableBuilder(
+    column: $table.definitionScoreFigee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TraitementsTableOrderingComposer get traitementUuid {
+    final $$TraitementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementChampsBilanTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TraitementChampsBilanTable> {
+  $$TraitementChampsBilanTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get libelle =>
+      $composableBuilder(column: $table.libelle, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get unite =>
+      $composableBuilder(column: $table.unite, builder: (column) => column);
+
+  GeneratedColumn<String> get paramsRendu => $composableBuilder(
+    column: $table.paramsRendu,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get suivi =>
+      $composableBuilder(column: $table.suivi, builder: (column) => column);
+
+  GeneratedColumn<bool> get memo =>
+      $composableBuilder(column: $table.memo, builder: (column) => column);
+
+  GeneratedColumn<String> get scoreUuid =>
+      $composableBuilder(column: $table.scoreUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get definitionScoreFigee => $composableBuilder(
+    column: $table.definitionScoreFigee,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$TraitementsTableAnnotationComposer get traitementUuid {
+    final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementChampsBilanTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TraitementChampsBilanTable,
+          TraitementChampsBilanData,
+          $$TraitementChampsBilanTableFilterComposer,
+          $$TraitementChampsBilanTableOrderingComposer,
+          $$TraitementChampsBilanTableAnnotationComposer,
+          $$TraitementChampsBilanTableCreateCompanionBuilder,
+          $$TraitementChampsBilanTableUpdateCompanionBuilder,
+          (TraitementChampsBilanData, $$TraitementChampsBilanTableReferences),
+          TraitementChampsBilanData,
+          PrefetchHooks Function({bool traitementUuid})
+        > {
+  $$TraitementChampsBilanTableTableManager(
+    _$AppDatabase db,
+    $TraitementChampsBilanTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TraitementChampsBilanTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$TraitementChampsBilanTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TraitementChampsBilanTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<String> ligneeUuid = const Value.absent(),
+                Value<String> libelle = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> unite = const Value.absent(),
+                Value<String?> paramsRendu = const Value.absent(),
+                Value<bool> suivi = const Value.absent(),
+                Value<bool> memo = const Value.absent(),
+                Value<String?> scoreUuid = const Value.absent(),
+                Value<String?> definitionScoreFigee = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => TraitementChampsBilanCompanion(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                ligneeUuid: ligneeUuid,
+                libelle: libelle,
+                type: type,
+                unite: unite,
+                paramsRendu: paramsRendu,
+                suivi: suivi,
+                memo: memo,
+                scoreUuid: scoreUuid,
+                definitionScoreFigee: definitionScoreFigee,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String traitementUuid,
+                required String ligneeUuid,
+                required String libelle,
+                required String type,
+                Value<String?> unite = const Value.absent(),
+                Value<String?> paramsRendu = const Value.absent(),
+                Value<bool> suivi = const Value.absent(),
+                Value<bool> memo = const Value.absent(),
+                Value<String?> scoreUuid = const Value.absent(),
+                Value<String?> definitionScoreFigee = const Value.absent(),
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => TraitementChampsBilanCompanion.insert(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                ligneeUuid: ligneeUuid,
+                libelle: libelle,
+                type: type,
+                unite: unite,
+                paramsRendu: paramsRendu,
+                suivi: suivi,
+                memo: memo,
+                scoreUuid: scoreUuid,
+                definitionScoreFigee: definitionScoreFigee,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $TraitementChampsBilanTable,
+                    TraitementChampsBilanData
+                  >(table),
+                  $$TraitementChampsBilanTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({traitementUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (traitementUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.traitementUuid,
+                        referencedTable: $$TraitementChampsBilanTableReferences
+                            ._traitementUuidTable(db),
+                        referencedColumn: $$TraitementChampsBilanTableReferences
+                            ._traitementUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TraitementChampsBilanTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TraitementChampsBilanTable,
+      TraitementChampsBilanData,
+      $$TraitementChampsBilanTableFilterComposer,
+      $$TraitementChampsBilanTableOrderingComposer,
+      $$TraitementChampsBilanTableAnnotationComposer,
+      $$TraitementChampsBilanTableCreateCompanionBuilder,
+      $$TraitementChampsBilanTableUpdateCompanionBuilder,
+      (TraitementChampsBilanData, $$TraitementChampsBilanTableReferences),
+      TraitementChampsBilanData,
+      PrefetchHooks Function({bool traitementUuid})
+    >;
+typedef $$BilansTableCreateCompanionBuilder = BilansCompanion Function({
+  Value<int> id,
+  required String uuid,
+  required String traitementUuid,
+  Value<String?> templateSourceUuid,
+  required String titre,
+  required DateTime date,
+  Value<String> statut,
+  required String agencementSnapshot,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$BilansTableUpdateCompanionBuilder = BilansCompanion Function({
+  Value<int> id,
+  Value<String> uuid,
+  Value<String> traitementUuid,
+  Value<String?> templateSourceUuid,
+  Value<String> titre,
+  Value<DateTime> date,
+  Value<String> statut,
+  Value<String> agencementSnapshot,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+final class $$BilansTableReferences
+    extends BaseReferences<_$AppDatabase, $BilansTable, Bilan> {
+  $$BilansTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) =>
+      db.traitements.createAlias('bilans__traitement_uuid__traitements__uuid');
+
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
+
+    final manager = $$TraitementsTableTableManager(
+      $_db,
+      $_db.traitements,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$BilanValeursTable, List<BilanValeur>>
+  _bilanValeursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.bilanValeurs,
+    aliasName: 'bilans__uuid__bilan_valeurs__bilan_uuid',
+  );
+
+  $$BilanValeursTableProcessedTableManager get bilanValeursRefs {
+    final manager = $$BilanValeursTableTableManager(
+      $_db,
+      $_db.bilanValeurs,
+    ).filter((f) => f.bilanUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
+
+    final cache = $_typedResult.readTableOrNull(_bilanValeursRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BilanTagLiensTable, List<BilanTagLien>>
+  _bilanTagLiensRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.bilanTagLiens,
+    aliasName: 'bilans__uuid__bilan_tag_liens__bilan_uuid',
+  );
+
+  $$BilanTagLiensTableProcessedTableManager get bilanTagLiensRefs {
+    final manager = $$BilanTagLiensTableTableManager(
+      $_db,
+      $_db.bilanTagLiens,
+    ).filter((f) => f.bilanUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
+
+    final cache = $_typedResult.readTableOrNull(_bilanTagLiensRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$BilansTableFilterComposer
+    extends Composer<_$AppDatabase, $BilansTable> {
+  $$BilansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get templateSourceUuid => $composableBuilder(
+    column: $table.templateSourceUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titre => $composableBuilder(
+    column: $table.titre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statut => $composableBuilder(
+    column: $table.statut,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get agencementSnapshot => $composableBuilder(
+    column: $table.agencementSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TraitementsTableFilterComposer get traitementUuid {
+    final $$TraitementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableFilterComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> bilanValeursRefs(
+    Expression<bool> Function($$BilanValeursTableFilterComposer f) f,
+  ) {
+    final $$BilanValeursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanValeurs,
+      getReferencedColumn: (t) => t.bilanUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanValeursTableFilterComposer(
+            $db: $db,
+            $table: $db.bilanValeurs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> bilanTagLiensRefs(
+    Expression<bool> Function($$BilanTagLiensTableFilterComposer f) f,
+  ) {
+    final $$BilanTagLiensTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanTagLiens,
+      getReferencedColumn: (t) => t.bilanUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagLiensTableFilterComposer(
+            $db: $db,
+            $table: $db.bilanTagLiens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BilansTableOrderingComposer
+    extends Composer<_$AppDatabase, $BilansTable> {
+  $$BilansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get templateSourceUuid => $composableBuilder(
+    column: $table.templateSourceUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titre => $composableBuilder(
+    column: $table.titre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statut => $composableBuilder(
+    column: $table.statut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get agencementSnapshot => $composableBuilder(
+    column: $table.agencementSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TraitementsTableOrderingComposer get traitementUuid {
+    final $$TraitementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BilansTable> {
+  $$BilansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get templateSourceUuid => $composableBuilder(
+    column: $table.templateSourceUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get titre =>
+      $composableBuilder(column: $table.titre, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get statut =>
+      $composableBuilder(column: $table.statut, builder: (column) => column);
+
+  GeneratedColumn<String> get agencementSnapshot => $composableBuilder(
+    column: $table.agencementSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$TraitementsTableAnnotationComposer get traitementUuid {
+    final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> bilanValeursRefs<T extends Object>(
+    Expression<T> Function($$BilanValeursTableAnnotationComposer a) f,
+  ) {
+    final $$BilanValeursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanValeurs,
+      getReferencedColumn: (t) => t.bilanUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanValeursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilanValeurs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> bilanTagLiensRefs<T extends Object>(
+    Expression<T> Function($$BilanTagLiensTableAnnotationComposer a) f,
+  ) {
+    final $$BilanTagLiensTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanTagLiens,
+      getReferencedColumn: (t) => t.bilanUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagLiensTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilanTagLiens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BilansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BilansTable,
+          Bilan,
+          $$BilansTableFilterComposer,
+          $$BilansTableOrderingComposer,
+          $$BilansTableAnnotationComposer,
+          $$BilansTableCreateCompanionBuilder,
+          $$BilansTableUpdateCompanionBuilder,
+          (Bilan, $$BilansTableReferences),
+          Bilan,
+          PrefetchHooks Function({
+            bool traitementUuid,
+            bool bilanValeursRefs,
+            bool bilanTagLiensRefs,
+          })
+        > {
+  $$BilansTableTableManager(_$AppDatabase db, $BilansTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BilansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BilansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BilansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<String?> templateSourceUuid = const Value.absent(),
+                Value<String> titre = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<String> statut = const Value.absent(),
+                Value<String> agencementSnapshot = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => BilansCompanion(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                templateSourceUuid: templateSourceUuid,
+                titre: titre,
+                date: date,
+                statut: statut,
+                agencementSnapshot: agencementSnapshot,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String traitementUuid,
+                Value<String?> templateSourceUuid = const Value.absent(),
+                required String titre,
+                required DateTime date,
+                Value<String> statut = const Value.absent(),
+                required String agencementSnapshot,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => BilansCompanion.insert(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                templateSourceUuid: templateSourceUuid,
+                titre: titre,
+                date: date,
+                statut: statut,
+                agencementSnapshot: agencementSnapshot,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BilansTable, Bilan>(table),
+                  $$BilansTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                traitementUuid = false,
+                bilanValeursRefs = false,
+                bilanTagLiensRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (bilanValeursRefs) db.bilanValeurs,
+                    if (bilanTagLiensRefs) db.bilanTagLiens,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (traitementUuid) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.traitementUuid,
+                            referencedTable: $$BilansTableReferences
+                                ._traitementUuidTable(db),
+                            referencedColumn: $$BilansTableReferences
+                                ._traitementUuidTable(db)
+                                .uuid,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (bilanValeursRefs)
+                        await $_getPrefetchedData<
+                          Bilan,
+                          $BilansTable,
+                          BilanValeur
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BilansTableReferences
+                              ._bilanValeursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BilansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bilanValeursRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.bilanUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (bilanTagLiensRefs)
+                        await $_getPrefetchedData<
+                          Bilan,
+                          $BilansTable,
+                          BilanTagLien
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BilansTableReferences
+                              ._bilanTagLiensRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BilansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bilanTagLiensRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.bilanUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$BilansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BilansTable,
+      Bilan,
+      $$BilansTableFilterComposer,
+      $$BilansTableOrderingComposer,
+      $$BilansTableAnnotationComposer,
+      $$BilansTableCreateCompanionBuilder,
+      $$BilansTableUpdateCompanionBuilder,
+      (Bilan, $$BilansTableReferences),
+      Bilan,
+      PrefetchHooks Function({
+        bool traitementUuid,
+        bool bilanValeursRefs,
+        bool bilanTagLiensRefs,
+      })
+    >;
+typedef $$BilanValeursTableCreateCompanionBuilder =
+    BilanValeursCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String bilanUuid,
+      required String ligneeUuid,
+      required String typeValeur,
+      Value<double?> valeurNum,
+      Value<String?> valeurData,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$BilanValeursTableUpdateCompanionBuilder =
+    BilanValeursCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> bilanUuid,
+      Value<String> ligneeUuid,
+      Value<String> typeValeur,
+      Value<double?> valeurNum,
+      Value<String?> valeurData,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+final class $$BilanValeursTableReferences
+    extends BaseReferences<_$AppDatabase, $BilanValeursTable, BilanValeur> {
+  $$BilanValeursTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BilansTable _bilanUuidTable(_$AppDatabase db) =>
+      db.bilans.createAlias('bilan_valeurs__bilan_uuid__bilans__uuid');
+
+  $$BilansTableProcessedTableManager get bilanUuid {
+    final $_column = $_itemColumn<String>('bilan_uuid')!;
+
+    final manager = $$BilansTableTableManager(
+      $_db,
+      $_db.bilans,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bilanUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BilanValeursTableFilterComposer
+    extends Composer<_$AppDatabase, $BilanValeursTable> {
+  $$BilanValeursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get valeurNum => $composableBuilder(
+    column: $table.valeurNum,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BilansTableFilterComposer get bilanUuid {
+    final $$BilansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableFilterComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanValeursTableOrderingComposer
+    extends Composer<_$AppDatabase, $BilanValeursTable> {
+  $$BilanValeursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get valeurNum => $composableBuilder(
+    column: $table.valeurNum,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BilansTableOrderingComposer get bilanUuid {
+    final $$BilansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableOrderingComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanValeursTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BilanValeursTable> {
+  $$BilanValeursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get valeurNum =>
+      $composableBuilder(column: $table.valeurNum, builder: (column) => column);
+
+  GeneratedColumn<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$BilansTableAnnotationComposer get bilanUuid {
+    final $$BilansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanValeursTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BilanValeursTable,
+          BilanValeur,
+          $$BilanValeursTableFilterComposer,
+          $$BilanValeursTableOrderingComposer,
+          $$BilanValeursTableAnnotationComposer,
+          $$BilanValeursTableCreateCompanionBuilder,
+          $$BilanValeursTableUpdateCompanionBuilder,
+          (BilanValeur, $$BilanValeursTableReferences),
+          BilanValeur,
+          PrefetchHooks Function({bool bilanUuid})
+        > {
+  $$BilanValeursTableTableManager(_$AppDatabase db, $BilanValeursTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BilanValeursTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BilanValeursTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BilanValeursTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> bilanUuid = const Value.absent(),
+                Value<String> ligneeUuid = const Value.absent(),
+                Value<String> typeValeur = const Value.absent(),
+                Value<double?> valeurNum = const Value.absent(),
+                Value<String?> valeurData = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => BilanValeursCompanion(
+                id: id,
+                uuid: uuid,
+                bilanUuid: bilanUuid,
+                ligneeUuid: ligneeUuid,
+                typeValeur: typeValeur,
+                valeurNum: valeurNum,
+                valeurData: valeurData,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String bilanUuid,
+                required String ligneeUuid,
+                required String typeValeur,
+                Value<double?> valeurNum = const Value.absent(),
+                Value<String?> valeurData = const Value.absent(),
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => BilanValeursCompanion.insert(
+                id: id,
+                uuid: uuid,
+                bilanUuid: bilanUuid,
+                ligneeUuid: ligneeUuid,
+                typeValeur: typeValeur,
+                valeurNum: valeurNum,
+                valeurData: valeurData,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BilanValeursTable, BilanValeur>(table),
+                  $$BilanValeursTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bilanUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bilanUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bilanUuid,
+                        referencedTable: $$BilanValeursTableReferences
+                            ._bilanUuidTable(db),
+                        referencedColumn: $$BilanValeursTableReferences
+                            ._bilanUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BilanValeursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BilanValeursTable,
+      BilanValeur,
+      $$BilanValeursTableFilterComposer,
+      $$BilanValeursTableOrderingComposer,
+      $$BilanValeursTableAnnotationComposer,
+      $$BilanValeursTableCreateCompanionBuilder,
+      $$BilanValeursTableUpdateCompanionBuilder,
+      (BilanValeur, $$BilanValeursTableReferences),
+      BilanValeur,
+      PrefetchHooks Function({bool bilanUuid})
+    >;
+typedef $$SessionsSuiviTableCreateCompanionBuilder =
+    SessionsSuiviCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String traitementUuid,
+      required DateTime dateSuivi,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$SessionsSuiviTableUpdateCompanionBuilder =
+    SessionsSuiviCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> traitementUuid,
+      Value<DateTime> dateSuivi,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+final class $$SessionsSuiviTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SessionsSuiviTable, SessionsSuiviData> {
+  $$SessionsSuiviTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) => db
+      .traitements
+      .createAlias('sessions_suivi__traitement_uuid__traitements__uuid');
+
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
+
+    final manager = $$TraitementsTableTableManager(
+      $_db,
+      $_db.traitements,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$SuiviValeursTable, List<SuiviValeur>>
+  _suiviValeursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.suiviValeurs,
+    aliasName: 'sessions_suivi__uuid__suivi_valeurs__session_suivi_uuid',
+  );
+
+  $$SuiviValeursTableProcessedTableManager get suiviValeursRefs {
+    final manager = $$SuiviValeursTableTableManager($_db, $_db.suiviValeurs)
+        .filter(
+          (f) =>
+              f.sessionSuiviUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_suiviValeursRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SessionsSuiviTableFilterComposer
+    extends Composer<_$AppDatabase, $SessionsSuiviTable> {
+  $$SessionsSuiviTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateSuivi => $composableBuilder(
+    column: $table.dateSuivi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TraitementsTableFilterComposer get traitementUuid {
+    final $$TraitementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableFilterComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> suiviValeursRefs(
+    Expression<bool> Function($$SuiviValeursTableFilterComposer f) f,
+  ) {
+    final $$SuiviValeursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.suiviValeurs,
+      getReferencedColumn: (t) => t.sessionSuiviUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuiviValeursTableFilterComposer(
+            $db: $db,
+            $table: $db.suiviValeurs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SessionsSuiviTableOrderingComposer
+    extends Composer<_$AppDatabase, $SessionsSuiviTable> {
+  $$SessionsSuiviTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateSuivi => $composableBuilder(
+    column: $table.dateSuivi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TraitementsTableOrderingComposer get traitementUuid {
+    final $$TraitementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionsSuiviTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SessionsSuiviTable> {
+  $$SessionsSuiviTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateSuivi =>
+      $composableBuilder(column: $table.dateSuivi, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$TraitementsTableAnnotationComposer get traitementUuid {
+    final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> suiviValeursRefs<T extends Object>(
+    Expression<T> Function($$SuiviValeursTableAnnotationComposer a) f,
+  ) {
+    final $$SuiviValeursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.suiviValeurs,
+      getReferencedColumn: (t) => t.sessionSuiviUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuiviValeursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.suiviValeurs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SessionsSuiviTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SessionsSuiviTable,
+          SessionsSuiviData,
+          $$SessionsSuiviTableFilterComposer,
+          $$SessionsSuiviTableOrderingComposer,
+          $$SessionsSuiviTableAnnotationComposer,
+          $$SessionsSuiviTableCreateCompanionBuilder,
+          $$SessionsSuiviTableUpdateCompanionBuilder,
+          (SessionsSuiviData, $$SessionsSuiviTableReferences),
+          SessionsSuiviData,
+          PrefetchHooks Function({bool traitementUuid, bool suiviValeursRefs})
+        > {
+  $$SessionsSuiviTableTableManager(_$AppDatabase db, $SessionsSuiviTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionsSuiviTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionsSuiviTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionsSuiviTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<DateTime> dateSuivi = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => SessionsSuiviCompanion(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                dateSuivi: dateSuivi,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String traitementUuid,
+                required DateTime dateSuivi,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => SessionsSuiviCompanion.insert(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                dateSuivi: dateSuivi,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SessionsSuiviTable, SessionsSuiviData>(table),
+                  $$SessionsSuiviTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({traitementUuid = false, suiviValeursRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (suiviValeursRefs) db.suiviValeurs,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (traitementUuid) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.traitementUuid,
+                            referencedTable: $$SessionsSuiviTableReferences
+                                ._traitementUuidTable(db),
+                            referencedColumn: $$SessionsSuiviTableReferences
+                                ._traitementUuidTable(db)
+                                .uuid,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (suiviValeursRefs)
+                        await $_getPrefetchedData<
+                          SessionsSuiviData,
+                          $SessionsSuiviTable,
+                          SuiviValeur
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionsSuiviTableReferences
+                              ._suiviValeursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionsSuiviTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).suiviValeursRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sessionSuiviUuid == item.uuid,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SessionsSuiviTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SessionsSuiviTable,
+      SessionsSuiviData,
+      $$SessionsSuiviTableFilterComposer,
+      $$SessionsSuiviTableOrderingComposer,
+      $$SessionsSuiviTableAnnotationComposer,
+      $$SessionsSuiviTableCreateCompanionBuilder,
+      $$SessionsSuiviTableUpdateCompanionBuilder,
+      (SessionsSuiviData, $$SessionsSuiviTableReferences),
+      SessionsSuiviData,
+      PrefetchHooks Function({bool traitementUuid, bool suiviValeursRefs})
+    >;
+typedef $$SuiviValeursTableCreateCompanionBuilder =
+    SuiviValeursCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String sessionSuiviUuid,
+      required String ligneeUuid,
+      required String typeValeur,
+      Value<double?> valeurNum,
+      Value<String?> valeurData,
+      required DateTime date,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$SuiviValeursTableUpdateCompanionBuilder =
+    SuiviValeursCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> sessionSuiviUuid,
+      Value<String> ligneeUuid,
+      Value<String> typeValeur,
+      Value<double?> valeurNum,
+      Value<String?> valeurData,
+      Value<DateTime> date,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+final class $$SuiviValeursTableReferences
+    extends BaseReferences<_$AppDatabase, $SuiviValeursTable, SuiviValeur> {
+  $$SuiviValeursTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SessionsSuiviTable _sessionSuiviUuidTable(_$AppDatabase db) => db
+      .sessionsSuivi
+      .createAlias('suivi_valeurs__session_suivi_uuid__sessions_suivi__uuid');
+
+  $$SessionsSuiviTableProcessedTableManager get sessionSuiviUuid {
+    final $_column = $_itemColumn<String>('session_suivi_uuid')!;
+
+    final manager = $$SessionsSuiviTableTableManager(
+      $_db,
+      $_db.sessionsSuivi,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionSuiviUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SuiviValeursTableFilterComposer
+    extends Composer<_$AppDatabase, $SuiviValeursTable> {
+  $$SuiviValeursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get valeurNum => $composableBuilder(
+    column: $table.valeurNum,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionsSuiviTableFilterComposer get sessionSuiviUuid {
+    final $$SessionsSuiviTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionSuiviUuid,
+      referencedTable: $db.sessionsSuivi,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsSuiviTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionsSuivi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviValeursTableOrderingComposer
+    extends Composer<_$AppDatabase, $SuiviValeursTable> {
+  $$SuiviValeursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get valeurNum => $composableBuilder(
+    column: $table.valeurNum,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionsSuiviTableOrderingComposer get sessionSuiviUuid {
+    final $$SessionsSuiviTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionSuiviUuid,
+      referencedTable: $db.sessionsSuivi,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsSuiviTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessionsSuivi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviValeursTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SuiviValeursTable> {
+  $$SuiviValeursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get ligneeUuid => $composableBuilder(
+    column: $table.ligneeUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get typeValeur => $composableBuilder(
+    column: $table.typeValeur,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get valeurNum =>
+      $composableBuilder(column: $table.valeurNum, builder: (column) => column);
+
+  GeneratedColumn<String> get valeurData => $composableBuilder(
+    column: $table.valeurData,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$SessionsSuiviTableAnnotationComposer get sessionSuiviUuid {
+    final $$SessionsSuiviTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionSuiviUuid,
+      referencedTable: $db.sessionsSuivi,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsSuiviTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessionsSuivi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviValeursTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SuiviValeursTable,
+          SuiviValeur,
+          $$SuiviValeursTableFilterComposer,
+          $$SuiviValeursTableOrderingComposer,
+          $$SuiviValeursTableAnnotationComposer,
+          $$SuiviValeursTableCreateCompanionBuilder,
+          $$SuiviValeursTableUpdateCompanionBuilder,
+          (SuiviValeur, $$SuiviValeursTableReferences),
+          SuiviValeur,
+          PrefetchHooks Function({bool sessionSuiviUuid})
+        > {
+  $$SuiviValeursTableTableManager(_$AppDatabase db, $SuiviValeursTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SuiviValeursTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SuiviValeursTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SuiviValeursTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> sessionSuiviUuid = const Value.absent(),
+                Value<String> ligneeUuid = const Value.absent(),
+                Value<String> typeValeur = const Value.absent(),
+                Value<double?> valeurNum = const Value.absent(),
+                Value<String?> valeurData = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => SuiviValeursCompanion(
+                id: id,
+                uuid: uuid,
+                sessionSuiviUuid: sessionSuiviUuid,
+                ligneeUuid: ligneeUuid,
+                typeValeur: typeValeur,
+                valeurNum: valeurNum,
+                valeurData: valeurData,
+                date: date,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String sessionSuiviUuid,
+                required String ligneeUuid,
+                required String typeValeur,
+                Value<double?> valeurNum = const Value.absent(),
+                Value<String?> valeurData = const Value.absent(),
+                required DateTime date,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => SuiviValeursCompanion.insert(
+                id: id,
+                uuid: uuid,
+                sessionSuiviUuid: sessionSuiviUuid,
+                ligneeUuid: ligneeUuid,
+                typeValeur: typeValeur,
+                valeurNum: valeurNum,
+                valeurData: valeurData,
+                date: date,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SuiviValeursTable, SuiviValeur>(table),
+                  $$SuiviValeursTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionSuiviUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionSuiviUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessionSuiviUuid,
+                        referencedTable: $$SuiviValeursTableReferences
+                            ._sessionSuiviUuidTable(db),
+                        referencedColumn: $$SuiviValeursTableReferences
+                            ._sessionSuiviUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SuiviValeursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SuiviValeursTable,
+      SuiviValeur,
+      $$SuiviValeursTableFilterComposer,
+      $$SuiviValeursTableOrderingComposer,
+      $$SuiviValeursTableAnnotationComposer,
+      $$SuiviValeursTableCreateCompanionBuilder,
+      $$SuiviValeursTableUpdateCompanionBuilder,
+      (SuiviValeur, $$SuiviValeursTableReferences),
+      SuiviValeur,
+      PrefetchHooks Function({bool sessionSuiviUuid})
+    >;
+typedef $$BilanTagsTableCreateCompanionBuilder = BilanTagsCompanion Function({
+  Value<int> id,
+  required String uuid,
+  required String nom,
+  required int couleur,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$BilanTagsTableUpdateCompanionBuilder = BilanTagsCompanion Function({
+  Value<int> id,
+  Value<String> uuid,
+  Value<String> nom,
+  Value<int> couleur,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+final class $$BilanTagsTableReferences
+    extends BaseReferences<_$AppDatabase, $BilanTagsTable, BilanTag> {
+  $$BilanTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$BilanTagLiensTable, List<BilanTagLien>>
+  _bilanTagLiensRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.bilanTagLiens,
+    aliasName: 'bilan_tags__uuid__bilan_tag_liens__tag_uuid',
+  );
+
+  $$BilanTagLiensTableProcessedTableManager get bilanTagLiensRefs {
+    final manager = $$BilanTagLiensTableTableManager(
+      $_db,
+      $_db.bilanTagLiens,
+    ).filter((f) => f.tagUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
+
+    final cache = $_typedResult.readTableOrNull(_bilanTagLiensRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$BilanTagsTableFilterComposer
+    extends Composer<_$AppDatabase, $BilanTagsTable> {
+  $$BilanTagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get couleur => $composableBuilder(
+    column: $table.couleur,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> bilanTagLiensRefs(
+    Expression<bool> Function($$BilanTagLiensTableFilterComposer f) f,
+  ) {
+    final $$BilanTagLiensTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanTagLiens,
+      getReferencedColumn: (t) => t.tagUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagLiensTableFilterComposer(
+            $db: $db,
+            $table: $db.bilanTagLiens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BilanTagsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BilanTagsTable> {
+  $$BilanTagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get couleur => $composableBuilder(
+    column: $table.couleur,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BilanTagsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BilanTagsTable> {
+  $$BilanTagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<int> get couleur =>
+      $composableBuilder(column: $table.couleur, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  Expression<T> bilanTagLiensRefs<T extends Object>(
+    Expression<T> Function($$BilanTagLiensTableAnnotationComposer a) f,
+  ) {
+    final $$BilanTagLiensTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.bilanTagLiens,
+      getReferencedColumn: (t) => t.tagUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagLiensTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilanTagLiens,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BilanTagsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BilanTagsTable,
+          BilanTag,
+          $$BilanTagsTableFilterComposer,
+          $$BilanTagsTableOrderingComposer,
+          $$BilanTagsTableAnnotationComposer,
+          $$BilanTagsTableCreateCompanionBuilder,
+          $$BilanTagsTableUpdateCompanionBuilder,
+          (BilanTag, $$BilanTagsTableReferences),
+          BilanTag,
+          PrefetchHooks Function({bool bilanTagLiensRefs})
+        > {
+  $$BilanTagsTableTableManager(_$AppDatabase db, $BilanTagsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BilanTagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BilanTagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BilanTagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<int> couleur = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => BilanTagsCompanion(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                couleur: couleur,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String nom,
+                required int couleur,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => BilanTagsCompanion.insert(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                couleur: couleur,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BilanTagsTable, BilanTag>(table),
+                  $$BilanTagsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bilanTagLiensRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (bilanTagLiensRefs) db.bilanTagLiens,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (bilanTagLiensRefs)
+                    await $_getPrefetchedData<
+                      BilanTag,
+                      $BilanTagsTable,
+                      BilanTagLien
+                    >(
+                      currentTable: table,
+                      referencedTable: $$BilanTagsTableReferences
+                          ._bilanTagLiensRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$BilanTagsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).bilanTagLiensRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.tagUuid == item.uuid),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BilanTagsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BilanTagsTable,
+      BilanTag,
+      $$BilanTagsTableFilterComposer,
+      $$BilanTagsTableOrderingComposer,
+      $$BilanTagsTableAnnotationComposer,
+      $$BilanTagsTableCreateCompanionBuilder,
+      $$BilanTagsTableUpdateCompanionBuilder,
+      (BilanTag, $$BilanTagsTableReferences),
+      BilanTag,
+      PrefetchHooks Function({bool bilanTagLiensRefs})
+    >;
+typedef $$BilanTagLiensTableCreateCompanionBuilder =
+    BilanTagLiensCompanion Function({
+      required String bilanUuid,
+      required String tagUuid,
+      Value<int> rowid,
+    });
+typedef $$BilanTagLiensTableUpdateCompanionBuilder =
+    BilanTagLiensCompanion Function({
+      Value<String> bilanUuid,
+      Value<String> tagUuid,
+      Value<int> rowid,
+    });
+
+final class $$BilanTagLiensTableReferences
+    extends BaseReferences<_$AppDatabase, $BilanTagLiensTable, BilanTagLien> {
+  $$BilanTagLiensTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BilansTable _bilanUuidTable(_$AppDatabase db) =>
+      db.bilans.createAlias('bilan_tag_liens__bilan_uuid__bilans__uuid');
+
+  $$BilansTableProcessedTableManager get bilanUuid {
+    final $_column = $_itemColumn<String>('bilan_uuid')!;
+
+    final manager = $$BilansTableTableManager(
+      $_db,
+      $_db.bilans,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bilanUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BilanTagsTable _tagUuidTable(_$AppDatabase db) =>
+      db.bilanTags.createAlias('bilan_tag_liens__tag_uuid__bilan_tags__uuid');
+
+  $$BilanTagsTableProcessedTableManager get tagUuid {
+    final $_column = $_itemColumn<String>('tag_uuid')!;
+
+    final manager = $$BilanTagsTableTableManager(
+      $_db,
+      $_db.bilanTags,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tagUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BilanTagLiensTableFilterComposer
+    extends Composer<_$AppDatabase, $BilanTagLiensTable> {
+  $$BilanTagLiensTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$BilansTableFilterComposer get bilanUuid {
+    final $$BilansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableFilterComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BilanTagsTableFilterComposer get tagUuid {
+    final $$BilanTagsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagUuid,
+      referencedTable: $db.bilanTags,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagsTableFilterComposer(
+            $db: $db,
+            $table: $db.bilanTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanTagLiensTableOrderingComposer
+    extends Composer<_$AppDatabase, $BilanTagLiensTable> {
+  $$BilanTagLiensTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$BilansTableOrderingComposer get bilanUuid {
+    final $$BilansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableOrderingComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BilanTagsTableOrderingComposer get tagUuid {
+    final $$BilanTagsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagUuid,
+      referencedTable: $db.bilanTags,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagsTableOrderingComposer(
+            $db: $db,
+            $table: $db.bilanTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanTagLiensTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BilanTagLiensTable> {
+  $$BilanTagLiensTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$BilansTableAnnotationComposer get bilanUuid {
+    final $$BilansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bilanUuid,
+      referencedTable: $db.bilans,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BilanTagsTableAnnotationComposer get tagUuid {
+    final $$BilanTagsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagUuid,
+      referencedTable: $db.bilanTags,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BilanTagsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bilanTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BilanTagLiensTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BilanTagLiensTable,
+          BilanTagLien,
+          $$BilanTagLiensTableFilterComposer,
+          $$BilanTagLiensTableOrderingComposer,
+          $$BilanTagLiensTableAnnotationComposer,
+          $$BilanTagLiensTableCreateCompanionBuilder,
+          $$BilanTagLiensTableUpdateCompanionBuilder,
+          (BilanTagLien, $$BilanTagLiensTableReferences),
+          BilanTagLien,
+          PrefetchHooks Function({bool bilanUuid, bool tagUuid})
+        > {
+  $$BilanTagLiensTableTableManager(_$AppDatabase db, $BilanTagLiensTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BilanTagLiensTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BilanTagLiensTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BilanTagLiensTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bilanUuid = const Value.absent(),
+                Value<String> tagUuid = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BilanTagLiensCompanion(
+                bilanUuid: bilanUuid,
+                tagUuid: tagUuid,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bilanUuid,
+                required String tagUuid,
+                Value<int> rowid = const Value.absent(),
+              }) => BilanTagLiensCompanion.insert(
+                bilanUuid: bilanUuid,
+                tagUuid: tagUuid,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BilanTagLiensTable, BilanTagLien>(table),
+                  $$BilanTagLiensTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bilanUuid = false, tagUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bilanUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bilanUuid,
+                        referencedTable: $$BilanTagLiensTableReferences
+                            ._bilanUuidTable(db),
+                        referencedColumn: $$BilanTagLiensTableReferences
+                            ._bilanUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+                    if (tagUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.tagUuid,
+                        referencedTable: $$BilanTagLiensTableReferences
+                            ._tagUuidTable(db),
+                        referencedColumn: $$BilanTagLiensTableReferences
+                            ._tagUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BilanTagLiensTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BilanTagLiensTable,
+      BilanTagLien,
+      $$BilanTagLiensTableFilterComposer,
+      $$BilanTagLiensTableOrderingComposer,
+      $$BilanTagLiensTableAnnotationComposer,
+      $$BilanTagLiensTableCreateCompanionBuilder,
+      $$BilanTagLiensTableUpdateCompanionBuilder,
+      (BilanTagLien, $$BilanTagLiensTableReferences),
+      BilanTagLien,
+      PrefetchHooks Function({bool bilanUuid, bool tagUuid})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5081,4 +14380,24 @@ class $AppDatabaseManager {
       $$TraitementTagLiensTableTableManager(_db, _db.traitementTagLiens);
   $$PraticiensTableTableManager get praticiens =>
       $$PraticiensTableTableManager(_db, _db.praticiens);
+  $$TemplatesTableTableManager get templates =>
+      $$TemplatesTableTableManager(_db, _db.templates);
+  $$ScoresTableTableManager get scores =>
+      $$ScoresTableTableManager(_db, _db.scores);
+  $$FondsBodyChartTableTableManager get fondsBodyChart =>
+      $$FondsBodyChartTableTableManager(_db, _db.fondsBodyChart);
+  $$TraitementChampsBilanTableTableManager get traitementChampsBilan =>
+      $$TraitementChampsBilanTableTableManager(_db, _db.traitementChampsBilan);
+  $$BilansTableTableManager get bilans =>
+      $$BilansTableTableManager(_db, _db.bilans);
+  $$BilanValeursTableTableManager get bilanValeurs =>
+      $$BilanValeursTableTableManager(_db, _db.bilanValeurs);
+  $$SessionsSuiviTableTableManager get sessionsSuivi =>
+      $$SessionsSuiviTableTableManager(_db, _db.sessionsSuivi);
+  $$SuiviValeursTableTableManager get suiviValeurs =>
+      $$SuiviValeursTableTableManager(_db, _db.suiviValeurs);
+  $$BilanTagsTableTableManager get bilanTags =>
+      $$BilanTagsTableTableManager(_db, _db.bilanTags);
+  $$BilanTagLiensTableTableManager get bilanTagLiens =>
+      $$BilanTagLiensTableTableManager(_db, _db.bilanTagLiens);
 }
