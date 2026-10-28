@@ -2,7 +2,7 @@
 
 > **Règle transverse obligatoire.** Toute table créée dans la base (Drift/SQLCipher)
 > DOIT être **sync-ready** dès sa création, même si la fonctionnalité de
-> synchronisation (Phase 2) n'est pas encore implémentée.
+> synchronisation (Phase 3) n'est pas encore implémentée.
 >
 > Référence : `.kiro/specs/synchronisation/requirements.md`
 > (notamment Requirement 5 — CRDT par champ — et la section
@@ -10,7 +10,7 @@
 
 ## Pourquoi
 
-La synchronisation réseau local (Phase 2) repose sur un **CRDT LWW-Register par
+La synchronisation réseau local (Phase 3) repose sur un **CRDT LWW-Register par
 champ** avec **horloge logique hybride (HLC)** et **tombstones**. Pour converger,
 elle exige une **identité stable indépendante de l'appareil** sur chaque
 enregistrement.
@@ -23,7 +23,7 @@ pointaient vers la clé auto-incrémentée. À l'inverse, poser ces colonnes à 
 
 Le reste du moteur CRDT (métadonnées HLC par champ, device_id, tombstones) est
 une extension **additive** du schéma, mutualisée pour toutes les tables lors de
-la Phase 2 : **on ne l'implémente pas maintenant**, mais on ne doit rien faire
+la Phase 3 : **on ne l'implémente pas maintenant**, mais on ne doit rien faire
 qui l'empêche.
 
 ## Ce que « sync-ready » exige — à la création de chaque table
@@ -53,7 +53,7 @@ qui l'empêche.
   une table de tombstones. Rien de spécial à coder maintenant — juste ne pas se
   peindre dans un coin.
 
-## Ce qu'on NE fait PAS maintenant (Phase 2)
+## Ce qu'on NE fait PAS maintenant (Phase 3)
 
 - Colonnes **HLC par champ**, **device_id d'origine**, **table de tombstones**.
 - Ces éléments seront ajoutés de façon **additive** à toutes les tables lors de

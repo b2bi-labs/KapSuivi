@@ -29,7 +29,7 @@ Template / Bilan
 ### Scope
 
 - **Dans le scope** : les 3 librairies (templates, scores, fonds body chart) ; l'éditeur de template ; l'éditeur de score avec moteur de formules ; la réalisation d'un bilan (tous types de champs, attributs par champ, enrichissement live, copie, statut, tags) ; l'historique des champs « suivi » (reprise + affichage/export tableau/courbe au sein du bilan) ; l'export PDF local.
-- **Hors scope (autres phases)** : l'onglet **Suivi** dédié et les prises de valeur hors bilan et la visualisation agrégée transverse (Phase 6) ; l'onglet **Mémo** (Phase 6 — mais l'attribut « mémo » par champ est défini ici) ; le format d'échange générique `.ksdata` (Phase 4 — l'import/export de templates/scores/fonds propre au Bilan est néanmoins dans le scope).
+- **Hors scope (autres phases)** : l'onglet **Suivi** dédié et les prises de valeur hors bilan et la visualisation agrégée transverse (Phase 2c) ; l'onglet **Mémo** (Phase 2c — mais l'attribut « mémo » par champ est défini ici) ; le format d'échange générique `.ksdata` (Phase 4 — l'import/export de templates/scores/fonds propre au Bilan est néanmoins dans le scope).
 
 ### Glossaire
 
@@ -130,7 +130,7 @@ Template / Bilan
 2. WHEN un template définit la valeur par défaut d'un attribut THEN cette valeur SHALL être **héritée** par le bilan réalisé, ET SHALL rester **modifiable** à la réalisation.
 3. WHEN un champ/bloc est **désactivé** à la réalisation THEN il SHALL se replier et se griser, ET SHALL ne pas apparaître à l'export PDF.
 4. WHEN un champ est **invisible à l'export PDF** THEN il SHALL rester renseignable et visible dans l'app, mais SHALL être exclu du PDF.
-5. WHEN un champ/bloc est marqué **mémo** THEN il SHALL être signalé comme épinglé pour l'onglet Mémo du traitement (la construction de l'onglet Mémo relève de la Phase 6 ; ici seule la métadonnée est posée).
+5. WHEN un champ/bloc est marqué **mémo** THEN il SHALL être signalé comme épinglé pour l'onglet Mémo du traitement (la construction de l'onglet Mémo relève de la Phase 2c ; ici seule la métadonnée est posée).
 6. The attribut **suivi** SHALL n'être applicable qu'aux champs à **valeur chiffrée** (mesure, score).
 7. WHEN un champ chiffré est marqué **suivi** THEN sa valeur SHALL être **historisée** (Requirement 9).
 
@@ -174,7 +174,7 @@ Template / Bilan
 3. WHEN un bilan est copié ou créé dans un traitement comportant un historique pour un indicateur THEN le bilan SHALL **reprendre cet historique** pour l'indicateur correspondant.
 4. WHEN un bilan affiche un indicateur suivi THEN le système SHALL pouvoir présenter son historique sous forme de **tableau et/ou de graphique** au sein du bilan.
 5. WHEN un bilan est exporté en PDF THEN l'historique d'un indicateur suivi (tableau et/ou graphique) SHALL pouvoir être **inclus dans le PDF**.
-6. The visualisation agrégée transverse au traitement et les prises de valeur **hors bilan** SHALL relever de la Phase 6 (hors scope de cette spec).
+6. The visualisation agrégée transverse au traitement et les prises de valeur **hors bilan** SHALL relever de la Phase 2c (hors scope de cette spec).
 
 ### Requirement 10 — Export PDF du bilan
 
@@ -205,7 +205,7 @@ Template / Bilan
 
 ## Prérequis techniques identifiés (à traiter en design)
 
-- **Modèle de données** : distinguer clairement les tables de **librairie** (templates, scores, fonds — structure vive) des tables de **bilan réalisé** (snapshot figé). Choisir la représentation du snapshot (structure sérialisée vs tables dédiées) en tenant compte de la synchronisation (Phase 2) et de la requêtabilité de l'historique (Requirement 9).
+- **Modèle de données** : distinguer clairement les tables de **librairie** (templates, scores, fonds — structure vive) des tables de **bilan réalisé** (snapshot figé). Choisir la représentation du snapshot (structure sérialisée vs tables dédiées) en tenant compte de la synchronisation (Phase 3) et de la requêtabilité de l'historique (Requirement 9).
 - **Moteur de formules** de score : parseur + évaluateur sûr pour `+ - * / MOD IF MIN MAX` et références de sous-champs, avec gestion d'erreurs (syntaxe, référence inconnue, division par zéro). Sous-composant non trivial, à concevoir isolément (« common »).
 - **Identité & tables « sync-ready »** : toutes les nouvelles tables du Bilan
   DOIVENT respecter la convention **sync-ready** (steering `.kiro/steering/sync-ready.md`,
@@ -216,7 +216,7 @@ Template / Bilan
   référence — **jamais** l'`id` auto-incrémenté — ET un couple
   **`dateCreation` / `dateMiseAJour`**. Les métadonnées CRDT fines (HLC par champ,
   device_id, tombstones) ne sont **pas** implémentées dans cette phase mais la
-  conception du schéma NE DOIT PAS en empêcher l'ajout additif ultérieur (Phase 2).
+  conception du schéma NE DOIT PAS en empêcher l'ajout additif ultérieur (Phase 3).
   Objectif : éviter toute migration + backfill douloureux sur des tables de bilan
   déjà remplies lorsque la synchronisation sera ajoutée.
 - **Rendu PDF par type** : bibliothèque `pdf`/`printing` déjà présente ; définir un moteur de rendu par type de champ. Graphiques d'historique à générer (image/vectoriel) pour inclusion PDF.

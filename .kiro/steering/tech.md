@@ -25,7 +25,7 @@
 | Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
 | Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
 | i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
-| Multi-utilisateur + sync locale | À implémenter (Phase 2) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
+| Multi-utilisateur + sync locale | À implémenter (Phase 3) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
 
 ## Règles d'outillage
 
@@ -60,7 +60,7 @@
 - **Limitations plugins desktop** :
   - `image_picker` : **pas de caméra native**. `ImageSource.camera` se comporte comme un sélecteur de fichiers. `MediaService` masque donc « Prendre une photo » sur desktop et force la galerie (voir `design.md`).
   - `local_auth` : s'appuie sur Windows Hello ; indisponible si Hello n'est pas configuré (le PIN reste le fallback).
-  - `video_compress` : **aucun support Windows**. À conditionner par plateforme avant toute utilisation (Phase 5, capture vidéo de bilans), sinon risque de casse build/runtime.
+  - `video_compress` : **aucun support Windows**. À conditionner par plateforme avant toute utilisation (Phase 2a, capture vidéo de bilans), sinon risque de casse build/runtime.
 
 ### Layout responsive (shell)
 - Tablette (≥ 600 px) : NavigationRail latéral + contenu

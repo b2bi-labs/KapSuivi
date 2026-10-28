@@ -16,7 +16,7 @@ Application Flutter de suivi de patients en kinésithérapie.
 - Prescriptions d'exercice (base d'exercices personnalisable)
 - Export PDF personnalisé (bilans + prescriptions)
 - Import/Export de fichiers `.ksdata` chiffrés (données patient)
-- Mode multi-utilisateur et synchronisation réseau local entre appareils (phase 2)
+- Mode multi-utilisateur et synchronisation réseau local entre appareils (Phase 3)
 
 ## Hiérarchie des données
 
@@ -24,15 +24,15 @@ Application Flutter de suivi de patients en kinésithérapie.
 Patient
 └── Traitement (épisode de soin : titre, dateDebut auto, dateFin = clôture)
     ├── Tags (relation N-N, configurables dans Paramètres : nom + couleur)
-    ├── Mémo            (Phase 6)
-    ├── Bilans          (Phase 5) — snapshot figé issu d'un template
-    ├── Suivi           (Phase 3 notes / Phase 6 indicateurs)
+    ├── Mémo            (Phase 2c)
+    ├── Bilans          (Phase 2a) — snapshot figé issu d'un template
+    ├── Suivi           (Phase 2c : notes + indicateurs transverses)
     └── Exercices       (Phase 4)
 ```
 
 Un traitement est **actif** tant que `dateFin == null`, **clôturé** sinon.
 
-**Base Bilan** (librairies globales, indépendantes des patients — Phase 5) :
+**Base Bilan** (librairies globales, indépendantes des patients — Phase 2a) :
 
 ```
 Base Bilan
@@ -56,38 +56,51 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 
 **Traitements** : création (titre + tags) ; édition (titre + tags) ; clôture/réouverture ; suppression confirmée ; affichage des tags dans l'AppBar de la fiche.
 
-**Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Destiné à l'en-tête des PDF (phases 4-5).
+**Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Destiné à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
 **Navigation & UI** : navigation responsive (NavigationRail tablette / BottomNav smartphone au niveau shell) ; onglets internes via `SectionTabBar` ; thème Material 3 clair + sombre + suivi OS ; i18n FR/EN (ARB prêts, non branchés à l'UI).
 
 ### À implémenter
 
-**Phase 2 — Multi-utilisateur & synchronisation**
-- **Mode multi-utilisateur (priorité, plateforme Windows)**
-- Partage et synchronisation des données entre appareils sur un même réseau local
-- Découverte réseau local ; sync différentielle DB + médias ; transfert chiffré
+> **Ordre de réalisation.** La fonction **Bilan** est désormais prioritaire
+> (urgence métier) et se fait avant la synchronisation et les prescriptions.
+> Rappel : toute nouvelle table créée dans ces phases DOIT être **sync-ready**
+> (voir `.kiro/steering/sync-ready.md`), même si la synchronisation (Phase 3)
+> n'arrive qu'après.
 
-**Phase 3 — Notes de suivi**
-- Notes de suivi du traitement (texte libre + date)
+**Phase 2 — Bilan** _(spécifiée : `.kiro/specs/bilan/requirements.md`)_
 
-**Phase 4 — Exercices & prescriptions**
-- Librairie d'exercices personnalisable
-- Prescription d'exercices au patient (association exercices → prescription)
-- Export PDF et partage de la prescription
+La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
-**Phase 5 — Bilans** _(spécifiée : `.kiro/specs/bilan/requirements.md`)_
+**Phase 2a — Bilan + export PDF**
 - **Base Bilan** (3 librairies sous un item de navigation) : templates de bilans, scores (méta-champs avec moteur de formules + plages d'interprétation), fonds de body chart.
 - Éditeur de template : sections → blocs (classique/tableau) → champs typés (texte court/long, mesure, photo, vidéo, cases à cocher, radio, liste déroulante, échelle, body chart, score).
 - 4 attributs par champ/bloc (désactivé, invisible PDF, mémo, suivi), défaut au template, modifiables à la réalisation.
 - Réalisation dans un traitement : snapshot figé (structure + valeurs), titre éditable, date modifiable, statut manuel (À compléter / À finaliser / À envoyer / À jour), tags de bilan (librairie distincte), enrichissement live par import de sections, « Copier le bilan ».
-- Historique des champs « suivi » (chiffrés) : reprise + affichage/export tableau ou graphique dans le bilan (visualisation transverse agrégée → Phase 6).
 - Export PDF local (en-tête praticien + texte libre + patient + bilan, rendu par type), ouverture via `open_filex`, **sans** `share_plus`.
 - Export/import de templates : **fichier dédié non chiffré** (partage communautaire), incluant scores + fonds ; distinct du `.ksdata`.
 
-**Phase 6 — Mémo & indicateurs**
-- Mémo du traitement
-- Suivi des indicateurs du traitement
+**Phase 2b — Suivi & indicateurs (dans le bilan)**
+- Historique des champs « suivi » (chiffrés) : historisation requêtable (date + origine), reprise lors d'un « Copier le bilan ».
+- Affichage/export tableau ou graphique de l'historique **au sein du bilan** (inclus au PDF).
+
+**Phase 2c — Notes de suivi, Mémo & indicateurs transverses**
+- Notes de suivi du traitement (texte libre + date).
+- Onglet **Mémo** du traitement (épinglage des champs marqués « mémo »).
+- Suivi des indicateurs au niveau du traitement : **visualisation agrégée transverse** et prises de valeur **hors bilan**.
+
+**Phase 3 — Synchronisation complète** _(spécifiée : `.kiro/specs/synchronisation/requirements.md`)_
+- Mode multi-utilisateur (priorité, plateforme Windows).
+- Partage et synchronisation des données entre appareils sur un même réseau local.
+- Découverte réseau local (mDNS) ; appairage sécurisé + mTLS ; sync différentielle DB + médias (CRDT par champ, HLC, tombstones) ; transfert chiffré.
+
+**Phase 4 — Prescription d'exercice**
+- Librairie d'exercices personnalisable.
+- Prescription d'exercices au patient (association exercices → prescription).
+- Export PDF et partage de la prescription.
 
 ## Prochaine étape recommandée
 
-→ **Phase 2** : mode multi-utilisateur (priorité, sur Windows), puis synchronisation entre appareils sur réseau local.
+→ **Phase 2a** : Base Bilan + éditeur de template + réalisation + export PDF.
+Démarrer par la **conception des tables du Bilan** en appliquant la convention
+**sync-ready** (`.kiro/steering/sync-ready.md`).

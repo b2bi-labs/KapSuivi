@@ -53,7 +53,7 @@ lib/
 ## Convention « sync-ready » (obligatoire pour toute nouvelle table)
 
 Toute table créée dans la base DOIT être **sync-ready** dès sa création, même si
-la synchronisation (Phase 2) n'est pas encore implémentée. En résumé :
+la synchronisation (Phase 3) n'est pas encore implémentée. En résumé :
 
 - **`uuid TEXT NOT NULL UNIQUE`** (UUID v4) sur chaque table ; l'`id`
   auto-incrémenté reste local et ne sert **jamais** d'identité métier ni de clé
@@ -121,7 +121,7 @@ Liaison N-N via `traitement_tag_liens` (traitementId + tagId, ON DELETE CASCADE)
 
 ## Modèle — Praticien (table `praticiens`, singleton)
 
-Table **singleton** : une seule ligne (id fixé à 1, `insertOnConflictUpdate`). Usage solo. Données destinées à l'en-tête des PDF (phases 4-5).
+Table **singleton** : une seule ligne (id fixé à 1, `insertOnConflictUpdate`). Usage solo. Données destinées à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
 | Champ | Type | Obligatoire | Notes |
 |---|---|---|---|
