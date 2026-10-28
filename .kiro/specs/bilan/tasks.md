@@ -46,6 +46,17 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
+- [x] **#3 Navigation « Base Bilan » + onglet Bilans** (coquilles).
+  - Item de nav « Base Bilan » dans le shell (entre Patients et Paramètres),
+    route `/base-bilan` dans le `ShellRoute`.
+  - Écran `BaseBilanScreen` (`features/bilan/presentation/screens/`) : 3 onglets
+    via `SectionTabBar` (Templates, Scores, Fonds body chart), coquilles vides
+    (remplies en #6 / #5 / #4).
+  - Onglet Bilans du traitement : déjà présent (coquille), libellés des
+    placeholders alignés sur les phases réelles (Bilans → 2a, Mémo/Suivi → 2c,
+    Exercices → 4).
+  - Vérifié : `flutter analyze` propre + `test/base_bilan_screen_test.dart`.
+
 - [x] **#2 Moteur de formules de score** (common) — `lib/core/common/formula/`.
   - Pipeline lexer → parser (descente récursive) → AST → évaluateur, façade
     `FormulaEngine` (`compile` / `check` / `evaluate` / `evaluateCompiled`).
@@ -72,4 +83,4 @@ réalisation ; l'export rend ce qui existe.
   - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
     (tables créées, vue interrogeable, FK uuid appliquées).
 
-Prochaine tâche à lancer : **#3 Navigation « Base Bilan » + onglet Bilans** (coquilles).
+Prochaine tâche à lancer : **#4 Librairie de fonds de body chart** (CRUD, prédéfinis, import NON chiffré).

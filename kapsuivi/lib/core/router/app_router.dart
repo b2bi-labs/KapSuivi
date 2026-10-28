@@ -4,6 +4,7 @@ import '../../features/auth/presentation/screens/pin_setup_screen.dart';
 import '../../features/auth/presentation/screens/lock_screen.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/shell/presentation/app_shell.dart';
+import '../../features/bilan/presentation/screens/base_bilan_screen.dart';
 import '../../features/patients/presentation/screens/patients_screen.dart';
 import '../../features/patients/presentation/screens/patient_detail_screen.dart';
 import '../../features/traitements/presentation/screens/traitement_detail_screen.dart';
@@ -17,6 +18,7 @@ class AppRoutes {
   static const lock = '/lock';
   static const patients = '/patients';
   static const patientDetail = '/patients/:id';
+  static const baseBilan = '/base-bilan';
   static const documents = '/documents';
   static const settings = '/settings';
 }
@@ -73,6 +75,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: AppRoutes.baseBilan,
+            builder: (context, state) => const BaseBilanScreen(),
           ),
           GoRoute(
             path: AppRoutes.settings,

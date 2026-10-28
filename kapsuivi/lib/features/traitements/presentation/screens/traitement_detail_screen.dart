@@ -178,17 +178,17 @@ class _TraitementDetailScreenState
     switch (_selectedIndex) {
       case 0:
         return const _PlaceholderSection(
-            icon: Icons.sticky_note_2_outlined, label: 'Mémo — Phase 2');
+            icon: Icons.sticky_note_2_outlined, label: 'Mémo — Phase 2c');
       case 1:
         return const _PlaceholderSection(
-            icon: Icons.assignment_outlined, label: 'Bilans — Phase 2');
+            icon: Icons.assignment_outlined, label: 'Bilans — Phase 2a');
       case 2:
         return const _PlaceholderSection(
-            icon: Icons.timeline_outlined, label: 'Suivi — Phase 2');
+            icon: Icons.timeline_outlined, label: 'Suivi — Phase 2c');
       default:
         return const _PlaceholderSection(
             icon: Icons.fitness_center_outlined,
-            label: 'Exercices — Phase 2');
+            label: 'Exercices — Phase 4');
     }
   }
 

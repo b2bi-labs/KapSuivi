@@ -16,6 +16,12 @@ class AppShell extends StatelessWidget {
       route: '/patients',
     ),
     _NavDestination(
+      icon: Icons.assignment_outlined,
+      selectedIcon: Icons.assignment,
+      label: 'Base Bilan',
+      route: '/base-bilan',
+    ),
+    _NavDestination(
       icon: Icons.settings_outlined,
       selectedIcon: Icons.settings,
       label: 'Paramètres',
@@ -25,7 +31,8 @@ class AppShell extends StatelessWidget {
 
   int _selectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
-    if (location.startsWith('/settings')) return 1;
+    if (location.startsWith('/base-bilan')) return 1;
+    if (location.startsWith('/settings')) return 2;
     return 0;
   }
 
