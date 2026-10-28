@@ -2,8 +2,9 @@
 
 > Ce document fige les décisions de **modèle de données** de la fonction Bilan,
 > en complément de `requirements.md`. Il couvre l'**identité des entités**, la
-> **structure** (snapshot), le **stockage des valeurs** et le **suivi des
-> indicateurs**. Toutes les tables respectent la convention **sync-ready**
+> **structure** (snapshot), le **stockage des valeurs**, le **suivi des
+> indicateurs** et la **librairie** (templates / scores / fonds de body chart,
+> §9). Toutes les tables respectent la convention **sync-ready**
 > (`.kiro/steering/sync-ready.md`) : `uuid` métier + `dateCreation` +
 > `dateMiseAJour`, l'`id` auto-incrémenté restant PK technique locale.
 >
@@ -142,6 +143,9 @@ traitement_champs_bilan           ← définition de TOUS les champs du traiteme
   ligneeUuid        UNIQUE (traitementUuid, ligneeUuid)
   libelle, type, unite, paramsRendu   ← hérités à la création, IMMUABLES
   suivi (bool), memo (bool)           ← source de vérité (Lecture B, §4)
+  scoreUuid (NULL)                    ← si type='score' : origine (traçabilité)
+  definitionScoreFigee (JSON, NULL)   ← si type='score' : copie figée du score à la
+                                        naissance de la lignée, héritée par copie (§9.4)
   dateCreation, dateMiseAJour
 
 bilan                             ← INSTANCE (agencement figé vs template)
@@ -200,11 +204,99 @@ Une ligne de valeur = **une valeur par champ et par source** (bilan ou session) 
   indicateur indépendant.
 - **Cases à cocher multiples** = un seul champ ; choix **sérialisés** (JSON) dans
   une valeur.
-- **Score** = un seul champ ; sous-champs + définition figée **sérialisés** ; la
-  **valeur chiffrée résultante** est exposée comme donnée de premier niveau (c'est
-  elle qui est suivie — R6.6 réserve le suivi aux valeurs chiffrées).
+- **Score** = un seul champ. Sa **définition figée** (sous-champs + formule +
+  plages) vit au **niveau lignée** (`traitement_champs_bilan.definitionScoreFigee`,
+  §9.4), **pas** dans la valeur. La **valeur** ne porte que la **saisie** des
+  sous-champs, le **résultat** chiffré et le **commentaire** (R4.6). Le résultat
+  chiffré est la donnée exposée au suivi (R6.6 réserve le suivi aux valeurs
+  chiffrées).
+- **Body chart** = un seul champ. La valeur porte le **fond choisi** (`fondUuid`,
+  choisi/surchargé à la réalisation — §9.4) **et** l'**annotation vectorielle**
+  (tracés en coordonnées **normalisées** 0–1, chiffrée avec la base). Aplatissement
+  fond + annotation au moment du PDF (R10.4).
 
-## 9. Traçabilité des décisions
+## 9. Librairie — templates, scores, fonds de body chart
+
+La **Base Bilan** regroupe trois librairies globales (indépendantes des patients).
+Principe de stockage : **beaucoup de structure/paramètres, peu de relations** →
+**JSON** par défaut ; **tables dédiées** uniquement pour les entités **partagées
+et réutilisables entre templates** (scores, fonds).
+
+### 9.1 Templates — JSON
+
+```
+template
+  uuid, nom, meta (pré-livré ? , ...),
+  structure (JSON)   ← sections → blocs (classique|tableau) → champs typés + params ;
+                       valeurs PAR DÉFAUT des 4 attributs ; références scoreUuid/fondUuid
+  dateCreation, dateMiseAJour
+```
+
+- Structure **polymorphe** (chaque type de champ porte ses propres paramètres) et
+  **rarement éditée** (surtout à la prise en main) → le JSON est optimal (lu/écrit
+  en bloc) et **aligné sur l'import/export** (R1.6–1.10 : fichier d'échange).
+- Un champ de type **score** ou **body chart** ne stocke qu'une **référence**
+  (`scoreUuid` / `fondUuid`) dans le JSON — **FK logique**, mêmes 2 invariants
+  d'intégrité que l'agencement (§3.1).
+
+### 9.2 Scores — table dédiée, structure JSON interne
+
+```
+score
+  uuid, nom,
+  definition (JSON)  ← sous-champs valués + formule (expression) + plages d'interprétation
+  dateCreation, dateMiseAJour
+```
+
+- **Entité partagée** : un score est référencé par **plusieurs** templates.
+- **Côté template (vivant)** : modifier un score **se propage** à tous les
+  templates qui le référencent (R4.7) — ils ne stockent que `scoreUuid`.
+
+### 9.3 Fonds de body chart — table dédiée, fichiers NON chiffrés
+
+```
+fond_body_chart
+  uuid, nom, origine ('predefini' | 'importe'),
+  imagePath          ← asset packagé (prédéfini) OU fichier importé — NON chiffré
+  dateCreation, dateMiseAJour
+```
+
+- **Fonds = schémas génériques, toujours des dessins, jamais une photo patient**
+  → **aucune donnée patient** → fichiers **NON chiffrés** (allègement). Les fonds
+  **prédéfinis** (R5.1) sont des fonds normaux pointant vers des assets packagés.
+- **Fonds immuables** (option 3) : un fond ne se modifie pas ; éditer = créer un
+  nouveau fond. Partagés par **référence** (jamais dupliqués).
+- « Supprimer » un fond de la bibliothèque = **masquage** (retiré du picker R5.3) ;
+  le fichier n'est réellement supprimé que si **aucun** template ni **aucune
+  valeur de bilan** ne le référence (**comptage de références**, invariant d'intégrité).
+
+### 9.4 Gel au snapshot — asymétrie SCORE vs BODY CHART
+
+Règle générale : **le template référence, le bilan copie/gèle** (R4.8, R5.4).
+Mais le **niveau** de gel diffère entre les deux entités partagées :
+
+| | **Score** | **Body chart** |
+|---|---|---|
+| Choisi/défini… | par le template (R4.7) | **à la réalisation**, surchargeable (défaut proposé par le template) |
+| Figé au niveau… | **lignée** (`traitement_champs_bilan.definitionScoreFigee`) | **bilan** (`bilan_valeurs` : `fondUuid` + annotation) |
+| Génération | **copié de la librairie à l'instanciation** (naissance lignée), **conservé** à la copie (jamais resynchronisé) | fond choisi **par bilan** à la réalisation |
+| Modifiable à la réalisation ? | non | **oui** (fond surchargeable) |
+
+**Limitation assumée (score)** : un bilan obtenu par **copie** n'intègre **pas**
+les évolutions du score faites en librairie depuis la naissance de la lignée
+(reste sur la version figée). Passer à une nouvelle version impose de créer un
+bilan **depuis le template** (nouvelle lignée → rupture de continuité du suivi).
+Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la définition.
+
+### 9.5 Chiffrement — récapitulatif body chart
+
+| Élément | Chiffré ? | Raison |
+|---|---|---|
+| **Fond** body chart | ❌ non | schéma générique, aucune donnée patient |
+| **Annotation** (vectorielle, dans la valeur) | ✅ oui | donnée de santé — chiffrée avec toute la base (SQLCipher) ; pas de média séparé |
+| Médias de bilan (photos/vidéos) | ✅ oui (`.enc`) | données patient (R11.1) |
+
+## 10. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
 2. **Deux uuid** : `bilanUuid` + `ligneeUuid` ; `champUuid` abandonné (redondant).
@@ -215,4 +307,6 @@ Une ligne de valeur = **une valeur par champ et par source** (bilan ou session) 
 7. **Valeurs en 1b** (tables `bilan_valeurs` / `suivi_valeurs` à vraies FK) + **vue `UNION ALL`** `v_valeurs_indicateur` ; `traitementUuid` **non stocké** sur les valeurs (dérivable par provenance).
 8. **Attributs** : `suivi`/`mémo` → traitement ; `désactivé`/`invisible PDF` → bilan (agencement JSON).
 9. Nommage : la table des champs est **`traitement_champs_bilan`** (contient tous les champs, pas seulement les indicateurs).
+10. **Librairie** : templates en **JSON** ; **scores** et **fonds** en tables dédiées (entités partagées) ; **fonds non chiffrés** (schémas génériques) ; **annotation vectorielle** dans la valeur (chiffrée par la base).
+11. **Gel asymétrique** : score figé au **niveau lignée** (copié à l'instanciation, conservé à la copie — limitation assumée) ; body chart (fond + annotation) figé au **niveau bilan** (fond surchargeable à la réalisation).
 ```
