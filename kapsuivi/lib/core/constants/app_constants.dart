@@ -17,6 +17,10 @@ class AppConstants {
   // Stockage
   static const String dbName = 'kapsuivi_db';
   static const String mediaDir = 'media';
+
+  /// Fonds de body chart importés — **NON chiffrés** (schémas génériques, aucune
+  /// donnée patient). Distinct de [mediaDir] (réservé aux médias chiffrés).
+  static const String bodyChartsDir = 'body_charts';
   static const String backupDir = 'backups';
   static const String exportDir = 'exports';
   static const String backupExtension = '.ksbak';

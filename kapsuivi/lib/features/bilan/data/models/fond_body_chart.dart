@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 ///
 /// Table **sync-ready**. Le data class généré s'appellera `FondBodyChart`.
 /// Réf. : `.kiro/specs/bilan/design.md` §9.3, `requirements.md` R5.
+@DataClassName('FondBodyChart')
 class FondsBodyChart extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get uuid => text().unique()();

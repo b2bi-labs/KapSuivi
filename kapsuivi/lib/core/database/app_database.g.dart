@@ -3843,7 +3843,7 @@ class ScoresCompanion extends UpdateCompanion<Score> {
 }
 
 class $FondsBodyChartTable extends FondsBodyChart
-    with TableInfo<$FondsBodyChartTable, FondsBodyChartData> {
+    with TableInfo<$FondsBodyChartTable, FondBodyChart> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3956,7 +3956,7 @@ class $FondsBodyChartTable extends FondsBodyChart
   static const String $name = 'fonds_body_chart';
   @override
   VerificationContext validateIntegrity(
-    Insertable<FondsBodyChartData> instance, {
+    Insertable<FondBodyChart> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -4030,9 +4030,9 @@ class $FondsBodyChartTable extends FondsBodyChart
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  FondsBodyChartData map(Map<String, dynamic> data, {String? tablePrefix}) {
+  FondBodyChart map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return FondsBodyChartData(
+    return FondBodyChart(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -4074,8 +4074,7 @@ class $FondsBodyChartTable extends FondsBodyChart
   }
 }
 
-class FondsBodyChartData extends DataClass
-    implements Insertable<FondsBodyChartData> {
+class FondBodyChart extends DataClass implements Insertable<FondBodyChart> {
   final int id;
   final String uuid;
   final String nom;
@@ -4092,7 +4091,7 @@ class FondsBodyChartData extends DataClass
   final bool masque;
   final DateTime dateCreation;
   final DateTime dateMiseAJour;
-  const FondsBodyChartData({
+  const FondBodyChart({
     required this.id,
     required this.uuid,
     required this.nom,
@@ -4129,12 +4128,12 @@ class FondsBodyChartData extends DataClass
     );
   }
 
-  factory FondsBodyChartData.fromJson(
+  factory FondBodyChart.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return FondsBodyChartData(
+    return FondBodyChart(
       id: serializer.fromJson<int>(json['id']),
       uuid: serializer.fromJson<String>(json['uuid']),
       nom: serializer.fromJson<String>(json['nom']),
@@ -4160,7 +4159,7 @@ class FondsBodyChartData extends DataClass
     };
   }
 
-  FondsBodyChartData copyWith({
+  FondBodyChart copyWith({
     int? id,
     String? uuid,
     String? nom,
@@ -4169,7 +4168,7 @@ class FondsBodyChartData extends DataClass
     bool? masque,
     DateTime? dateCreation,
     DateTime? dateMiseAJour,
-  }) => FondsBodyChartData(
+  }) => FondBodyChart(
     id: id ?? this.id,
     uuid: uuid ?? this.uuid,
     nom: nom ?? this.nom,
@@ -4179,8 +4178,8 @@ class FondsBodyChartData extends DataClass
     dateCreation: dateCreation ?? this.dateCreation,
     dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
   );
-  FondsBodyChartData copyWithCompanion(FondsBodyChartCompanion data) {
-    return FondsBodyChartData(
+  FondBodyChart copyWithCompanion(FondsBodyChartCompanion data) {
+    return FondBodyChart(
       id: data.id.present ? data.id.value : this.id,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       nom: data.nom.present ? data.nom.value : this.nom,
@@ -4198,7 +4197,7 @@ class FondsBodyChartData extends DataClass
 
   @override
   String toString() {
-    return (StringBuffer('FondsBodyChartData(')
+    return (StringBuffer('FondBodyChart(')
           ..write('id: $id, ')
           ..write('uuid: $uuid, ')
           ..write('nom: $nom, ')
@@ -4225,7 +4224,7 @@ class FondsBodyChartData extends DataClass
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is FondsBodyChartData &&
+      (other is FondBodyChart &&
           other.id == this.id &&
           other.uuid == this.uuid &&
           other.nom == this.nom &&
@@ -4236,7 +4235,7 @@ class FondsBodyChartData extends DataClass
           other.dateMiseAJour == this.dateMiseAJour);
 }
 
-class FondsBodyChartCompanion extends UpdateCompanion<FondsBodyChartData> {
+class FondsBodyChartCompanion extends UpdateCompanion<FondBodyChart> {
   final Value<int> id;
   final Value<String> uuid;
   final Value<String> nom;
@@ -4270,7 +4269,7 @@ class FondsBodyChartCompanion extends UpdateCompanion<FondsBodyChartData> {
        imagePath = Value(imagePath),
        dateCreation = Value(dateCreation),
        dateMiseAJour = Value(dateMiseAJour);
-  static Insertable<FondsBodyChartData> custom({
+  static Insertable<FondBodyChart> custom({
     Expression<int>? id,
     Expression<String>? uuid,
     Expression<String>? nom,
@@ -11236,21 +11235,17 @@ class $$FondsBodyChartTableTableManager
         RootTableManager<
           _$AppDatabase,
           $FondsBodyChartTable,
-          FondsBodyChartData,
+          FondBodyChart,
           $$FondsBodyChartTableFilterComposer,
           $$FondsBodyChartTableOrderingComposer,
           $$FondsBodyChartTableAnnotationComposer,
           $$FondsBodyChartTableCreateCompanionBuilder,
           $$FondsBodyChartTableUpdateCompanionBuilder,
           (
-            FondsBodyChartData,
-            BaseReferences<
-              _$AppDatabase,
-              $FondsBodyChartTable,
-              FondsBodyChartData
-            >,
+            FondBodyChart,
+            BaseReferences<_$AppDatabase, $FondsBodyChartTable, FondBodyChart>,
           ),
-          FondsBodyChartData,
+          FondBodyChart,
           PrefetchHooks Function()
         > {
   $$FondsBodyChartTableTableManager(
@@ -11309,11 +11304,11 @@ class $$FondsBodyChartTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$FondsBodyChartTable, FondsBodyChartData>(table),
+                  e.readTable<$FondsBodyChartTable, FondBodyChart>(table),
                   BaseReferences<
                     _$AppDatabase,
                     $FondsBodyChartTable,
-                    FondsBodyChartData
+                    FondBodyChart
                   >(db, table, e),
                 ),
               )
@@ -11327,17 +11322,17 @@ typedef $$FondsBodyChartTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $FondsBodyChartTable,
-      FondsBodyChartData,
+      FondBodyChart,
       $$FondsBodyChartTableFilterComposer,
       $$FondsBodyChartTableOrderingComposer,
       $$FondsBodyChartTableAnnotationComposer,
       $$FondsBodyChartTableCreateCompanionBuilder,
       $$FondsBodyChartTableUpdateCompanionBuilder,
       (
-        FondsBodyChartData,
-        BaseReferences<_$AppDatabase, $FondsBodyChartTable, FondsBodyChartData>,
+        FondBodyChart,
+        BaseReferences<_$AppDatabase, $FondsBodyChartTable, FondBodyChart>,
       ),
-      FondsBodyChartData,
+      FondBodyChart,
       PrefetchHooks Function()
     >;
 typedef $$TraitementChampsBilanTableCreateCompanionBuilder =

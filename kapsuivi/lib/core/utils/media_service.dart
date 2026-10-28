@@ -100,6 +100,31 @@ class MediaService {
     if (await file.exists()) await file.delete();
   }
 
+  // ── Fichiers NON chiffrés (fonds de body chart — schémas génériques) ──────
+
+  /// Copie [source] **sans chiffrement** dans `<Application Support>/<subDir>/`
+  /// sous le nom `<fileBaseName><ext>` (extension dérivée de [source]).
+  /// Réservé aux fichiers **sans donnée patient** (fonds de body chart) : voir
+  /// `.kiro/steering/security.md` et le design §9.3. Retourne le chemin absolu.
+  Future<String> saveUnencrypted(
+    File source, {
+    required String subDir,
+    required String fileBaseName,
+  }) async {
+    final ext = p.extension(source.path);
+    final base = await getApplicationSupportDirectory();
+    final dest = File(p.join(base.path, subDir, '$fileBaseName$ext'));
+    await dest.parent.create(recursive: true);
+    await source.copy(dest.path);
+    return dest.path;
+  }
+
+  /// Supprime un fichier non chiffré (ex. fond de body chart importé).
+  Future<void> deleteUnencrypted(String absolutePath) async {
+    final file = File(absolutePath);
+    if (await file.exists()) await file.delete();
+  }
+
   // ── Avatars ──────────────────────────────────────────────────────────────
 
   /// Capture/sélectionne une image, la chiffre et la sauvegarde.
