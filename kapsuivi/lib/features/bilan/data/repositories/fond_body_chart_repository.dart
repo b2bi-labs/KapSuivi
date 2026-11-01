@@ -61,6 +61,18 @@ class FondBodyChartRepository {
     return uuid;
   }
 
+  /// Renomme un fond. Seul le **nom** (métadonnée) est modifiable : l'image
+  /// reste immuable (design §9.3 — changer d'image = importer un nouveau fond).
+  Future<void> renommer(String uuid, String nom) async {
+    await (_db.update(_db.fondsBodyChart)..where((f) => f.uuid.equals(uuid)))
+        .write(
+      FondsBodyChartCompanion(
+        nom: Value(nom.trim()),
+        dateMiseAJour: Value(DateTime.now()),
+      ),
+    );
+  }
+
   /// « Supprime » un fond = **masquage** (retiré du picker, fichier conservé).
   ///
   /// TODO(#6/#7) : brancher le comptage de références (templates + valeurs de

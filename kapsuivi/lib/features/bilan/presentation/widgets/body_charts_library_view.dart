@@ -10,8 +10,9 @@ import '../../../../core/widgets/app_form_modal.dart';
 import '../../data/repositories/fond_body_chart_repository.dart';
 
 /// Onglet « Body Charts » de la Base Bilan (R5) : librairie des fonds de body
-/// chart. Affiche les fonds actifs, permet l'import d'un fond perso (NON
-/// chiffré) et le masquage.
+/// chart. Affiche les fonds actifs en grille et permet l'import d'un fond perso
+/// (NON chiffré). Un clic sur une carte ouvre le détail grand format (image,
+/// renommage, suppression = masquage).
 ///
 /// Aucun fond prédéfini n'est livré pour l'instant (infrastructure prête, images
 /// à déposer ultérieurement dans `assets/body_charts/`).
@@ -42,7 +43,7 @@ class BodyChartsLibraryView extends ConsumerWidget {
             itemCount: fonds.length,
             itemBuilder: (ctx, i) => _FondCard(
               fond: fonds[i],
-              onMasquer: () => _masquer(context, ref, fonds[i]),
+              onTap: () => _ouvrirDetail(context, fonds[i]),
             ),
           );
         },
@@ -75,30 +76,14 @@ class BodyChartsLibraryView extends ConsumerWidget {
         .importer(File(path), nom: nom.trim());
   }
 
-  Future<void> _masquer(
-      BuildContext context, WidgetRef ref, FondBodyChart fond) async {
-    final confirm = await showAdaptiveDialog<bool>(
+  /// Ouvre le détail d'un fond (grand format) : image, renommage, suppression.
+  Future<void> _ouvrirDetail(BuildContext context, FondBodyChart fond) {
+    return showAppFormModal<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog.adaptive(
-        title: const Text('Retirer ce fond ?'),
-        content: Text(
-            'Le fond « ${fond.nom} » sera retiré de la librairie. Les bilans '
-            'qui l\'utilisent déjà ne sont pas affectés.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler')),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Retirer'),
-          ),
-        ],
-      ),
+      title: 'Body chart',
+      maxWidth: 900,
+      body: (_) => _FondDetailForm(fond: fond),
     );
-    if (confirm == true) {
-      await ref.read(fondBodyChartRepositoryProvider).supprimer(fond.uuid);
-    }
   }
 
   Future<String?> _askName(BuildContext context, {required String initial}) {
@@ -162,53 +147,176 @@ class _NomFondFormState extends State<_NomFondForm> {
   }
 }
 
+/// Carte d'un fond dans la grille : miniature + nom. Toute la carte est
+/// cliquable et ouvre le détail.
 class _FondCard extends StatelessWidget {
-  const _FondCard({required this.fond, required this.onMasquer});
+  const _FondCard({required this.fond, required this.onTap});
 
   final FondBodyChart fond;
-  final VoidCallback onMasquer;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: EdgeInsets.zero,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-              child: Image.file(
-                File(fond.imagePath),
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stack) => Container(
-                  color: Colors.grey.shade100,
-                  child: Icon(Icons.broken_image_outlined,
-                      color: Colors.grey.shade400, size: 40),
-                ),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: _FondImage(path: fond.imagePath),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    fond.nom,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.visibility_off_outlined, size: 20),
-                  tooltip: 'Retirer de la librairie',
-                  onPressed: onMasquer,
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Text(
+              fond.nom,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Image d'un fond (fichier NON chiffré), avec repli si le fichier est absent.
+class _FondImage extends StatelessWidget {
+  const _FondImage({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.file(
+      File(path),
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stack) => Container(
+        color: Colors.grey.shade100,
+        alignment: Alignment.center,
+        child: Icon(Icons.broken_image_outlined,
+            color: Colors.grey.shade400, size: 40),
+      ),
+    );
+  }
+}
+
+/// Détail d'un fond (dans `showAppFormModal` grand format) : image en entier,
+/// renommage et suppression.
+class _FondDetailForm extends ConsumerStatefulWidget {
+  const _FondDetailForm({required this.fond});
+
+  final FondBodyChart fond;
+
+  @override
+  ConsumerState<_FondDetailForm> createState() => _FondDetailFormState();
+}
+
+class _FondDetailFormState extends ConsumerState<_FondDetailForm> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nomCtrl =
+      TextEditingController(text: widget.fond.nom);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _nomCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enregistrer() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final nom = _nomCtrl.text.trim();
+    if (nom != widget.fond.nom) {
+      await ref
+          .read(fondBodyChartRepositoryProvider)
+          .renommer(widget.fond.uuid, nom);
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _supprimer() async {
+    final confirm = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog.adaptive(
+        title: const Text('Supprimer ce fond ?'),
+        content: Text(
+            'Le fond « ${widget.fond.nom} » sera retiré de la librairie. Les '
+            'bilans qui l\'utilisent déjà ne sont pas affectés.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    setState(() => _busy = true);
+    await ref
+        .read(fondBodyChartRepositoryProvider)
+        .supprimer(widget.fond.uuid);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final imageHeight = MediaQuery.sizeOf(context).height * 0.55;
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Image en entier, grand format.
+          Container(
+            height: imageHeight,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: _FondImage(path: widget.fond.imagePath),
+          ),
+          const SizedBox(height: 20),
+          TextFormField(
+            controller: _nomCtrl,
+            enabled: !_busy,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(labelText: 'Nom'),
+            validator: (v) =>
+                (v == null || v.trim().isEmpty) ? 'Nom obligatoire' : null,
+            onFieldSubmitted: (_) => _enregistrer(),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _supprimer,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: const BorderSide(color: Colors.red),
+                ),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Supprimer'),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: _busy ? null : _enregistrer,
+                icon: const Icon(Icons.check),
+                label: const Text('Enregistrer'),
+              ),
+            ],
           ),
         ],
       ),
