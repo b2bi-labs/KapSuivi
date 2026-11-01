@@ -9,6 +9,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../../core/utils/date_input_formatter.dart';
 import '../../../../core/utils/ins_validator.dart';
@@ -643,9 +644,8 @@ class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
     } catch (e) {
       setState(() => _saving = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Une erreur est survenue.'), backgroundColor: Colors.red),
-        );
+        showAppSnackBar(ScaffoldMessenger.of(context), 'Une erreur est survenue.',
+            type: TypeMessage.erreur);
       }
     }
   }
@@ -1034,13 +1034,8 @@ class _InfoRow extends StatelessWidget {
       onTap: copyable
           ? () {
               Clipboard.setData(ClipboardData(text: value));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('$label copié'),
-                  duration: const Duration(seconds: 2),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              showAppSnackBar(ScaffoldMessenger.of(context), '$label copié',
+                  duration: const Duration(seconds: 2));
             }
           : null,
       child: Padding(
@@ -1477,22 +1472,14 @@ Future<void> _persist(
     await ref.read(patientRepositoryProvider).update(updated);
     if (isMounted()) {
       navigator.pop();
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Patient mis à jour'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnackBar(messenger, 'Patient mis à jour',
+          type: TypeMessage.succes);
     }
   } catch (e) {
     onError();
     if (isMounted()) {
-      messenger.showSnackBar(
-        const SnackBar(
-            content: Text('Une erreur est survenue.'),
-            backgroundColor: Colors.red),
-      );
+      showAppSnackBar(messenger, 'Une erreur est survenue.',
+          type: TypeMessage.erreur);
     }
   }
 }

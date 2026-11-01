@@ -2,8 +2,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/media_service.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/repositories/praticien_repository.dart';
 import '../widgets/signature_pad_dialog.dart';
 
@@ -299,13 +299,8 @@ class _PraticienSettingsScreenState
   Future<void> _save() async {
     final messenger = ScaffoldMessenger.of(context);
     if (!_formKey.currentState!.validate()) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Veuillez compléter les champs obligatoires'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnackBar(messenger, 'Veuillez compléter les champs obligatoires',
+          type: TypeMessage.erreur);
       return;
     }
     setState(() => _saving = true);
@@ -341,21 +336,13 @@ class _PraticienSettingsScreenState
         _pendingSignatureBytes = null;
         _signatureCleared = false;
       });
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Informations praticien enregistrées'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnackBar(messenger, 'Informations praticien enregistrées',
+          type: TypeMessage.succes);
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        messenger.showSnackBar(
-          const SnackBar(
-              content: Text('Une erreur est survenue.'),
-              backgroundColor: Colors.red),
-        );
+        showAppSnackBar(messenger, 'Une erreur est survenue.',
+            type: TypeMessage.erreur);
       }
       return;
     }

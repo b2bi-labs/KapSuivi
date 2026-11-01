@@ -26,6 +26,34 @@ class TextUtils {
     }
     return buffer.toString();
   }
+
+  static const _accents = {
+    'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ã': 'a', 'å': 'a',
+    'ç': 'c',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'î': 'i', 'ï': 'i', 'í': 'i', 'ì': 'i',
+    'ô': 'o', 'ö': 'o', 'ó': 'o', 'ò': 'o', 'õ': 'o',
+    'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u',
+    'ÿ': 'y', 'ñ': 'n', 'œ': 'oe', 'æ': 'ae',
+  };
+
+  /// Forme normalisée pour la recherche : minuscules, sans accents, espaces
+  /// réduits (« Épaule  Droite » → « epaule droite »).
+  static String normaliserRecherche(String input) {
+    final buffer = StringBuffer();
+    for (final rune in input.toLowerCase().runes) {
+      final ch = String.fromCharCode(rune);
+      buffer.write(_accents[ch] ?? ch);
+    }
+    return buffer.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  /// Vrai si [texte] contient [requete] (insensible à la casse et aux accents).
+  /// Une requête vide correspond à tout.
+  static bool correspond(String texte, String requete) {
+    final q = normaliserRecherche(requete);
+    return q.isEmpty || normaliserRecherche(texte).contains(q);
+  }
 }
 
 /// Force le texte saisi en majuscules (ex. champ Nom).

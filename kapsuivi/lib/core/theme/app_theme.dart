@@ -20,16 +20,7 @@ class AppTheme {
                   ? AppColors.secondaryDark
                   : null),
         ),
-        switchTheme: SwitchThemeData(
-          thumbColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected)
-                  ? AppColors.secondaryDark
-                  : null),
-          trackColor: WidgetStateProperty.resolveWith((states) =>
-              states.contains(WidgetState.selected)
-                  ? AppColors.secondary
-                  : null),
-        ),
+        switchTheme: _switchTheme,
         colorScheme: const ColorScheme(
           brightness: Brightness.light,
           primary: AppColors.primary,
@@ -108,8 +99,19 @@ class AppTheme {
         ),
       );
 
+  /// Interrupteurs : piste `secondary` et **point `primary`** quand actif, pour
+  /// un contraste suffisant (le point `secondaryDark` sur piste `secondary` se
+  /// distinguait mal). Commun aux thèmes clair et sombre.
+  static final SwitchThemeData _switchTheme = SwitchThemeData(
+    thumbColor: WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.selected) ? AppColors.primary : null),
+    trackColor: WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.selected) ? AppColors.secondary : null),
+  );
+
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
+        switchTheme: _switchTheme,
         colorScheme: const ColorScheme(
           brightness: Brightness.dark,
           primary: AppColors.secondary,

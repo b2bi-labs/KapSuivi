@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../patients/data/repositories/patient_repository.dart';
 import '../../data/repositories/tag_repository.dart';
@@ -466,11 +467,8 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
     } catch (e) {
       setState(() => _saving = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Une erreur est survenue.'),
-              backgroundColor: Colors.red),
-        );
+        showAppSnackBar(ScaffoldMessenger.of(context), 'Une erreur est survenue.',
+            type: TypeMessage.erreur);
       }
     }
   }

@@ -9,6 +9,7 @@ import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../widgets/gender_selector.dart';
 import '../../data/repositories/patient_repository.dart';
 import '../../../../core/database/app_database.dart';
@@ -399,22 +400,17 @@ class _AddPatientSheetState extends ConsumerState<_AddPatientSheet> {
                 : _emailController.text.trim(),
           );
       if (mounted) {
+        // Messenger capturé avant la fermeture du modal.
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$prenom $nom ajouté'),
-            backgroundColor: AppColors.success,
-          ),
-        );
+        showAppSnackBar(messenger, '$prenom $nom ajouté',
+            type: TypeMessage.succes);
       }
     } catch (e) {
       setState(() => _saving = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Une erreur est survenue.'),
-              backgroundColor: Colors.red),
-        );
+        showAppSnackBar(ScaffoldMessenger.of(context), 'Une erreur est survenue.',
+            type: TypeMessage.erreur);
       }
     }
   }
