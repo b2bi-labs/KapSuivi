@@ -109,6 +109,14 @@ Template / Bilan
 8. WHEN un score est utilisé dans un **bilan réalisé** THEN la définition du score (sous-champs, formule, plages) SHALL être **figée dans le snapshot** du bilan (une modification ultérieure du score ne modifie pas les bilans réalisés).
 9. IF une formule est invalide (syntaxe, référence inconnue, division par zéro à l'évaluation) THEN le système SHALL le signaler sans planter (erreur à l'édition ; valeur non calculée signalée à la réalisation).
 
+> **Amendement (tâche #5 — conception de l'éditeur de score).** Précise R4.2–R4.5 :
+>
+> 10. The score SHALL être un **formulaire ordonné** d'éléments : questions valuées (`q…` : mesure, cases à cocher, choix unique), **textes statiques** (consignes, sans valeur) et **résultats de score** (`r…`).
+> 11. The score SHALL pouvoir comporter **plusieurs résultats**, chacun avec sa **formule** ; une formule SHALL pouvoir référencer des questions et **d'autres résultats** (quel que soit leur ordre), les **références circulaires** étant signalées comme une erreur.
+> 12. The score SHALL porter **une seule interprétation**, en mode **simple** (plages contiguës sur **un** résultat choisi — R4.4) ou **avancé** (règles ordonnées dont la condition est une formule booléenne : la **première vraie** l'emporte). Les deux jeux de règles SHALL être conservés lors d'un changement de mode.
+> 13. WHEN un score est réalisé THEN l'interprétation proposée SHALL rester **modifiable par le kiné** (complète R4.6).
+> 14. WHEN une question n'est pas renseignée THEN elle SHALL valoir **0** (elle peut être sans objet).
+
 ### Requirement 5 — Librairie de fonds de body chart
 
 **User story:** En tant que kiné, je veux gérer une bibliothèque d'images de fond pour les body charts, afin d'annoter sur des schémas adaptés.
@@ -131,7 +139,7 @@ Template / Bilan
 3. WHEN un champ/bloc est **désactivé** à la réalisation THEN il SHALL se replier et se griser, ET SHALL ne pas apparaître à l'export PDF.
 4. WHEN un champ est **invisible à l'export PDF** THEN il SHALL rester renseignable et visible dans l'app, mais SHALL être exclu du PDF.
 5. WHEN un champ/bloc est marqué **mémo** THEN il SHALL être signalé comme épinglé pour l'onglet Mémo du traitement (la construction de l'onglet Mémo relève de la Phase 2c ; ici seule la métadonnée est posée).
-6. The attribut **suivi** SHALL n'être applicable qu'aux champs à **valeur chiffrée** (mesure, score).
+6. The attribut **suivi** SHALL n'être applicable qu'aux champs à **valeur chiffrée** (mesure, score). Un **score** (plusieurs résultats, R4.11) est suivi par un **tableau d'historique** (tous ses résultats + l'interprétation retenue), **sans courbe** ; seules les valeurs chiffrées uniques (mesure, échelle) donnent une courbe.
 7. WHEN un champ chiffré est marqué **suivi** THEN sa valeur SHALL être **historisée** (Requirement 9).
 
 ### Requirement 7 — Réalisation d'un bilan

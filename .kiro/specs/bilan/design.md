@@ -103,11 +103,17 @@ donc ils valent pour **toute la lignée** dans le traitement.
 
 ### 4.1 Toutes les valeurs stockées ; le flag déclenche l'affichage
 
-Toutes les valeurs (à valeur chiffrée : mesure, score) sont stockées et
-requêtables, **indépendamment** de `suivi`. Activer `suivi` ne conditionne que
-l'**affichage/agrégation** : la courbe est reconstituée **rétroactivement** à
-partir des valeurs déjà présentes de la lignée. Désactiver **arrête l'affichage**
-mais **ne supprime jamais** de valeur (réactivable sans perte).
+Toutes les valeurs sont stockées, **indépendamment** de `suivi`. Activer `suivi`
+ne conditionne que l'**affichage** : l'historique est reconstitué
+**rétroactivement** à partir des valeurs déjà présentes de la lignée. Désactiver
+**arrête l'affichage** mais **ne supprime jamais** de valeur (réactivable sans
+perte). Deux formes d'historique selon le type de champ :
+
+- **Mesure / échelle** (une valeur chiffrée) → `valeurNum` requêtable →
+  **tableau et/ou courbe**.
+- **Score** (plusieurs résultats + interprétation, §8.1) → **tableau
+  d'historique uniquement** (une ligne par bilan : tous les résultats du score +
+  l'interprétation retenue). **Pas de courbe** pour un score (décision tâche #5).
 
 ## 5. Valeurs — modèle relationnel (1b) + vue d'union
 
@@ -205,12 +211,15 @@ Une ligne de valeur = **une valeur par champ et par source** (bilan ou session) 
   indicateur indépendant.
 - **Cases à cocher multiples** = un seul champ ; choix **sérialisés** (JSON) dans
   une valeur.
-- **Score** = un seul champ. Sa **définition figée** (sous-champs + formule +
-  plages) vit au **niveau lignée** (`traitement_champs_bilan.definitionScoreFigee`,
-  §9.4), **pas** dans la valeur. La **valeur** ne porte que la **saisie** des
-  sous-champs, le **résultat** chiffré et le **commentaire** (R4.6). Le résultat
-  chiffré est la donnée exposée au suivi (R6.6 réserve le suivi aux valeurs
-  chiffrées).
+- **Score** = un seul champ. Sa **définition figée** (éléments du formulaire —
+  questions, textes, **résultats de score** `r…` avec leur formule — et
+  interprétation simple/avancée, §9.2) vit au **niveau lignée**
+  (`traitement_champs_bilan.definitionScoreFigee`, §9.4), **pas** dans la valeur.
+  La **valeur** porte la **saisie** des questions, **tous les résultats**
+  calculés, l'**interprétation** (proposée par les règles, **modifiable par le
+  kiné** à la réalisation) et le **commentaire** (R4.6). Un score pouvant avoir
+  **plusieurs résultats**, il n'a **pas de valeur chiffrée unique** : son suivi
+  se fait par **tableau d'historique** (§4.1).
 - **Body chart** = un seul champ. La valeur porte le **fond choisi** (`fondUuid`,
   choisi/surchargé à la réalisation — §9.4) **et** l'**annotation vectorielle**
   (tracés en coordonnées **normalisées** 0–1, chiffrée avec la base). Aplatissement
@@ -225,29 +234,34 @@ numérique, seul besoin réel : le suivi) du **reste** (lu toujours en bloc) :
 ```
 (colonnes communes à bilan_valeurs et suivi_valeurs)
   typeValeur  TEXT        ← discriminant : 'num' | 'texte' | 'bool' | 'liste' | 'score' | 'bodychart' | ...
-  valeurNum   REAL  NULL  ← projection REQUÊTABLE des valeurs CHIFFRÉES (mesure, échelle, résultat de score)
+  valeurNum   REAL  NULL  ← projection REQUÊTABLE des valeurs CHIFFRÉES UNIQUES (mesure, échelle)
   valeurData  TEXT  NULL  ← JSON pour tout le reste (texte, listes, score complet, body chart...)
 ```
 
 Règles :
 - **Mesure / échelle** → `valeurNum` renseignée ; `valeurData` null.
 - **Texte / liste / cases** → `valeurData` (JSON) ; `valeurNum` null.
-- **Score** → `valeurData = { saisie, resultat, commentaire }` **ET**
-  `valeurNum = resultat` (**duplication assumée** : miroir requêtable du résultat ;
-  source de vérité = `valeurData`, `valeurNum` recalculé/réécrit à chaque saisie).
+- **Score** → **tout dans `valeurData`**, `valeurNum` **null** :
+  `{ saisie, resultats: { r1: …, r2: … }, interpretation: { texte, couleur,
+  modifiee }, commentaire }`. `interpretation` est **proposée** par les règles du
+  score puis **modifiable par le kiné** (`modifiee = true` si surchargée).
 - **Body chart** → `valeurData = { fondUuid, annotation:{ traces:[...] } }` ; `valeurNum` null.
 
-Pourquoi : le **suivi (R9) ne porte que sur des valeurs chiffrées** (R6.6), donc
-une **unique** colonne `valeurNum` couvre 100 % des besoins de courbe/agrégat ; le
-reste n'est jamais filtré en SQL (toujours relu en bloc pour réafficher le champ)
-→ JSON. La vue `v_valeurs_indicateur` expose **`valeurNum`** (pas le blob).
+Pourquoi : `valeurNum` ne sert qu'aux **courbes** et agrégats, qui supposent
+**une** valeur chiffrée par champ (mesure, échelle). Un score a **plusieurs
+résultats** et une interprétation : il est relu **en bloc** (JSON) et son
+historique est présenté en **tableau** (§4.1), jamais filtré en SQL. La vue
+`v_valeurs_indicateur` expose **`valeurNum`** (pas le blob) et ne concerne donc
+pas les scores ; le tableau d'historique d'un score est construit à partir des
+`valeurData` de la lignée (même provenance bilan/session).
 
 Invariants :
 - `typeValeur` doit rester cohérent avec le type du champ dans
   `traitement_champs_bilan` (source de vérité du type) — `typeValeur` est une
   **commodité de lecture** (quelle colonne lire sans jointure).
-- Le **résultat d'un score** est réécrit dans `valeurNum` à chaque modification de
-  la saisie (produit par le moteur de formules).
+- Les **résultats d'un score** sont recalculés par le moteur de formules à
+  chaque modification de la saisie ; une interprétation **surchargée** par le
+  kiné n'est pas écrasée par ce recalcul.
 
 ## 9. Librairie — templates, scores, fonds de body chart
 
@@ -278,7 +292,11 @@ template
 ```
 score
   uuid, nom,
-  definition (JSON)  ← sous-champs valués + formule (expression) + plages d'interprétation
+  definition (JSON)  ← format v2 (tâche #5) : éléments ordonnés du formulaire
+                       (questions q… mesure/cases/radio, textes statiques,
+                       résultats de score r… avec formule) + UNE interprétation
+                       (mode simple : plages sur un résultat choisi ; mode avancé :
+                       règles ordonnées, la première condition vraie l'emporte)
   dateCreation, dateMiseAJour
 ```
 
@@ -335,7 +353,7 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
 2. **Deux uuid** : `bilanUuid` + `ligneeUuid` ; `champUuid` abandonné (redondant).
 3. Lignée **générée** à l'instanciation-template (initiale/enrichissement), **conservée** à la copie → continuité **généalogique**.
-4. Granularité **1 champ = 1 lignée = 1 valeur** ; **case de tableau = champ** ; composites **sérialisés** ; valeur chiffrée du score exposée.
+4. Granularité **1 champ = 1 lignée = 1 valeur** ; **case de tableau = champ** ; composites **sérialisés** ; un score (plusieurs résultats) est un composite **sans valeur chiffrée exposée**.
 5. **Structure hybride** : définition en table `traitement_champs_bilan` (immuable, par lignée) + **agencement figé en JSON** (références `ligneeUuid` + 2 invariants d'intégrité).
 6. **Suivi/Mémo = niveau traitement** (Lecture B) ; toutes les valeurs stockées ; le flag **déclenche l'affichage** rétroactif.
 7. **Valeurs en 1b** (tables `bilan_valeurs` / `suivi_valeurs` à vraies FK) + **vue `UNION ALL`** `v_valeurs_indicateur` ; `traitementUuid` **non stocké** sur les valeurs (dérivable par provenance).
@@ -343,5 +361,6 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 9. Nommage : la table des champs est **`traitement_champs_bilan`** (contient tous les champs, pas seulement les indicateurs).
 10. **Librairie** : templates en **JSON** ; **scores** et **fonds** en tables dédiées (entités partagées) ; **fonds non chiffrés** (schémas génériques) ; **annotation vectorielle** dans la valeur (chiffrée par la base).
 11. **Gel asymétrique** : score figé au **niveau lignée** (copié à l'instanciation, conservé à la copie — limitation assumée) ; body chart (fond + annotation) figé au **niveau bilan** (fond surchargeable à la réalisation).
-12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées — seul besoin du suivi) + `valeurData` (JSON pour le reste) ; résultat de score **dupliqué** dans `valeurNum`.
+12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
+13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 ```

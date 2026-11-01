@@ -21,8 +21,8 @@ réalisation ; l'export rend ce qui existe.
 | **2** | **Moteur de formules de score** (common) — parseur + évaluateur `+ - * / MOD IF MIN MAX`, références de sous-champs, gestion d'erreurs (syntaxe, référence inconnue, division par zéro) | 1 (ou autonome) | R4.2, R4.3, R4.9 | composant isolé « common », testable seul |
 | **3** | **Navigation « Base Bilan » + onglet Bilans** (coquilles) | 1 | R1.1, R7.9 | item de nav (3 librairies), onglet Bilans du traitement |
 | **4** | **Librairie de fonds de body chart** (CRUD, prédéfinis, import NON chiffré) | 1, 3 | R5.1, R5.2 | `fond_body_chart` |
-| **5** | **Librairie de scores** (CRUD : sous-champs valués, formule via #2, plages d'interprétation) | 1, 2, 3 | R4.1, R4.4–R4.7 | `score` |
-| **6** | **Librairie + éditeur de templates** (sections → blocs classique/tableau → 11 types de champs, dont score→#5 et body chart→#4 ; défauts des 4 attributs) | 1, 3, 4, 5 | R1.2–R1.10, R2, R3, R6.1–R6.2 | `template` (JSON) + réfs `scoreUuid`/`fondUuid` |
+| **5** | **Librairie de scores** (CRUD ; éditeur WYSIWYG : questions valuées, textes, **résultats de score** multiples via #2 ; interprétation simple/avancée) | 1, 2, 3 | R4.1, R4.4–R4.7, R4.10–R4.14 | `score` |
+| **6** | **Librairie + éditeur de templates** (sections → blocs classique/tableau → 11 types de champs, dont score→#5 et body chart→#4 ; défauts des 4 attributs). Liste des modèles avec **barre de recherche par titre** (`AppSearchField`, comme scores et body charts) | 1, 3, 4, 5 | R1.2–R1.10, R2, R3, R6.1–R6.2 | `template` (JSON) + réfs `scoreUuid`/`fondUuid` |
 | **7** | **Réalisation d'un bilan** (instanciation depuis template → snapshot ; saisie par type ; statut ; tags ; attributs désactivé/invisible PDF par bilan) | 6 | R7, R3 (saisie), R6.3–R6.4, R4.8/R5.4 (gel) | `bilan`, `traitement_champs_bilan`, `bilan_valeurs`, `bilan_tags`/`_liens` |
 | **8** | **Enrichissement live + « Copier le bilan »** (import de section → nouvelles lignées ; copie → lignées conservées) | 7 | R8 | `bilan`, `traitement_champs_bilan`, `bilan_valeurs` |
 | **9** | **Export PDF** (en-tête praticien + texte libre + patient + rendu par type ; body chart aplati ; `open_filex`, sans `share_plus`) | 7 (8 utile) | R10, R11.3 | moteur de rendu PDF par type |
@@ -46,13 +46,49 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
+- [x] **#5 Librairie de scores** (onglet « Scores »).
+  - **Modèle** `ScoreDefinition` **v2** (`features/bilan/data/models/score_definition.dart`,
+    Dart pur) stocké en JSON dans `scores.definition` : liste **ordonnée**
+    d'éléments — questions `q…` (mesure, **choix multiple**, choix unique),
+    **textes statiques** (style Texte/Titre, gras, italique) et **résultats de
+    score** `r…` (formule, décimales, unité) — + **une** `Interpretation`
+    (mode **simple** : plages `[min ; max[` sur un résultat choisi ; mode
+    **avancé** : règles ordonnées, première condition vraie). Migration à la
+    lecture du format v1 (formule unique → résultat `r1`).
+  - **Calcul** : question non renseignée = 0 ; choix multiple = somme des options
+    cochées, choix unique = option choisie ; un résultat peut utiliser d'autres
+    résultats (ordre indifférent), **références circulaires** détectées ;
+    évaluation sans plantage (`EvaluationScore`).
+  - **Option compact** (choix multiple/unique) : bouton segmenté sur la ligne du
+    libellé, libellés d'option limités à **un mot** (validé à la saisie).
+  - `ScoreRepository` : `watchAll`/`watchByUuid`, `creer`, `enregistrer` (nom +
+    définition), `dupliquer`, `supprimer` **refusé** (`ScoreUtiliseException`) si
+    un modèle de bilan référence le score (recherche de l'uuid dans
+    `templates.structure`). Pas de colonne `masque` ni de migration.
+  - **UI** : liste (`ScoresLibraryView`, recherche par titre) ; **éditeur
+    WYSIWYG plein écran** hors shell (`/base-bilan/scores/:uuid`,
+    `ScoreDetailScreen`) — page unique Formulaire (blocs réordonnables par
+    glisser-déposer, rendu fidèle via `QuestionField`) → Interprétation →
+    bouton **Tester** (modal, interprétation en fin de formulaire) ; **brouillon**
+    jusqu'au bouton **Sauvegarder** de l'AppBar, avertissement si incomplet,
+    confirmation de sortie.
+  - **Décision de modèle (design §4.1, §8.1, R4.10–R4.14, R6.6)** : un score n'a
+    **pas de `valeurNum`** (tout en `valeurData`) ; suivi par **tableau
+    d'historique** (tous les résultats + interprétation), sans courbe ;
+    interprétation **modifiable par le kiné** à la réalisation.
+  - Vérifié : `flutter analyze` propre ; `test/score_definition_test.dart`,
+    `test/score_repository_test.dart`, `test/score_widgets_test.dart`.
+
 - [x] **#4 Librairie de fonds de body chart** (onglet « Body Charts »).
   - `FondBodyChartRepository` (`features/bilan/data/repositories/`) : `watchActifs`,
     `importer` (copie **non chiffrée** via `MediaService.saveUnencrypted` dans
     `body_charts/` sous Application Support), `masquer`/`restaurer`, `supprimer`
     (= masquage ; TODO comptage de références à brancher en #6/#7).
-  - `BodyChartsLibraryView` : grille des fonds, import via `file_picker`, saisie
-    du nom via `showAppFormModal`, état vide.
+  - `BodyChartsLibraryView` : grille des fonds (recherche par titre), import via
+    `file_picker`, saisie du nom via `showAppFormModal`, état vide. Clic sur une
+    carte → détail grand format (`showAppFormModal` 900 px) : image entière,
+    **renommage** (`renommer` : seul le nom est modifiable, l'image reste
+    immuable) et **suppression** (= masquage).
   - Fonds prédéfinis : infrastructure seule (`assets/body_charts/README.md`),
     aucune image livrée, dossier non déclaré dans `pubspec` tant qu'il est vide.
   - `@DataClassName('FondBodyChart')` sur la table (Drift singularisait mal « Fonds »).
@@ -61,8 +97,8 @@ réalisation ; l'export rend ce qui existe.
   - Item de nav « Base Bilan » dans le shell (entre Patients et Paramètres),
     route `/base-bilan` dans le `ShellRoute`.
   - Écran `BaseBilanScreen` (`features/bilan/presentation/screens/`) : 3 onglets
-    via `SectionTabBar` (Templates, Scores, Fonds body chart), coquilles vides
-    (remplies en #6 / #5 / #4).
+    via `SectionTabBar` (**Modèles**, **Scores**, **Body Charts**), coquilles
+    vides (remplies en #6 / #5 / #4).
   - Onglet Bilans du traitement : déjà présent (coquille), libellés des
     placeholders alignés sur les phases réelles (Bilans → 2a, Mémo/Suivi → 2c,
     Exercices → 4).
@@ -94,4 +130,7 @@ réalisation ; l'export rend ce qui existe.
   - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
     (tables créées, vue interrogeable, FK uuid appliquées).
 
-Prochaine tâche à lancer : **#5 Librairie de scores** (CRUD : sous-champs valués, formule, plages).
+Prochaine tâche à lancer : **#6 Librairie + éditeur de modèles de bilan** (onglet « Modèles »).
+À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
+réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
+score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).

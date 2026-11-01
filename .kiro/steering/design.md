@@ -21,11 +21,12 @@ Définies dans `core/theme/app_colors.dart`.
 
 - **AppBars / bandeaux** : fond primary, texte blanc.
 - **Secondary = surbrillance** : avatar, indicateur d'onglet sélectionné, sélection du rail, radio/checkbox/switch.
+- **Switch actif** : piste `secondary` et **point (thumb) `primary`** pour le contraste (un point `secondaryDark` sur piste `secondary` se distingue mal). Défini une seule fois dans `AppTheme` (`_switchTheme`, clair + sombre) — ne pas surcharger localement. Dans une ligne de formulaire compacte, réduire le switch (`Transform.scale(0.8)` + `MaterialTapTargetSize.shrinkWrap`).
 - **NavigationRail (shell)** : fond primary, sélection secondary, logo de l'app en haut.
 
 ## Navigation interne — `SectionTabBar`
 
-Les onglets internes (fiche patient : Traitements/Infos ; fiche traitement : Mémo/Bilans/Suivi/Exercices) utilisent le widget partagé `core/widgets/section_tab_bar.dart` :
+Les onglets internes (fiche patient : Traitements/Infos ; fiche traitement : Mémo/Bilans/Suivi/Exercices ; Base Bilan : Modèles/Scores/Body Charts) utilisent le widget partagé `core/widgets/section_tab_bar.dart` :
 
 - Fond `primaryDark`.
 - **Responsive** : label **sous l'icône** lorsque la largeur d'écran < 600 px (breakpoint smartphone du shell), sinon icône + label **côte à côte**. Filet de sécurité : empile aussi si la largeur par onglet descend sous ~120 px.
@@ -58,8 +59,17 @@ des phases. Un onglet dont la fonctionnalité n'est pas encore implémentée
 
 ## Conventions UI
 
+- **Recherche dans les listes** : toute liste de librairie ou d'entités (patients, scores, modèles de bilan, body charts…) porte une **barre de recherche par titre** en tête, via le widget partagé `AppSearchField` (`core/widgets/app_search_field.dart` : loupe, champ dense, bouton d'effacement). Filtrage **en direct**, **insensible à la casse et aux accents** (`TextUtils.correspond`). La barre est masquée tant que la liste est vide (état vide habituel) ; une recherche sans résultat affiche `AucunResultat` (« Aucun résultat pour « … » »).
+- **Messages de retour (SnackBar)** : point d'entrée **unique** `showAppSnackBar(messenger, message, type:)` (`core/widgets/app_snackbar.dart`). Ne **jamais** construire un `SnackBar` à la main. Design unifié : **flottant**, icône blanche + texte blanc, couleur selon le **résultat** :
+  - `TypeMessage.succes` → **vert** `AppColors.success` (icône coche) — enregistrement, création, mise à jour ;
+  - `TypeMessage.erreur` → **rouge** `AppColors.error` (icône erreur) — échec, saisie invalide ;
+  - `TypeMessage.info` → **neutre** foncé (icône info) — information sans enjeu (ex. « NIR copié »).
+  Le helper prend un `ScaffoldMessengerState` : le capturer (`ScaffoldMessenger.of(context)`) **avant** de fermer un modal ou une opération asynchrone. Un nouveau message remplace le précédent.
+- **Boutons segmentés (`SegmentedButton`) — largeur stable** : la sélection est marquée par une **coche** en plus de la couleur, et la largeur d'un segment **ne doit pas varier** à la sélection. Soit chaque segment porte sa **propre icône** (remplacée par la coche une fois sélectionné, `showSelectedIcon` par défaut), soit — segments sans icône (ex. options d'une question compacte) — l'emplacement de la coche est **réservé** dans le `label` avec `showSelectedIcon: false` : non sélectionné, le libellé est **centré** (espace de la coche réparti de part et d'autre) ; sélectionné, coche + libellé centrés ensemble (comportement Material 3 : le libellé se décale d'une demi-coche).
+- **Éditeurs WYSIWYG en brouillon** (éditeur de score ; à reprendre pour l'éditeur de modèle de bilan) : page **unique** sans onglets, plein écran hors shell, contenu centré limité à ~860 px sur grand écran, sections titrées (icône + titre `primary`). Toutes les modifications restent dans un **brouillon** local jusqu'au bouton **« Sauvegarder »** de l'AppBar (bouton plein `accent`, grisé tant que rien n'a changé ; sous-titre « modifications non sauvegardées »). Sauvegarde **autorisée même si incomplet**, après un avertissement listant les problèmes. Quitter avec des modifications demande confirmation (« Quitter sans sauvegarder ? »). Les actions de menu agissant sur la version enregistrée (ex. Dupliquer) sont désactivées tant qu'il reste des modifications.
+- **Blocs d'éditeur réordonnables** : chaque élément est une carte avec un **en-tête** teinté `secondaryLight` — à gauche une **poignée de glisser-déposer** (`drag_indicator`, curseur « grab ») puis l'identifiant (ou le type) ; à droite de petits boutons **Modifier** / **Dupliquer** — et, en contenu, le **rendu réel** du champ (aperçu en lecture seule, même widget que la saisie). Modifier ouvre un `showAppFormModal` qui porte aussi le bouton **Supprimer**. Dupliquer insère la copie juste en dessous.
 - **Formulaires modaux** (`core/widgets/app_form_modal.dart`, `showAppFormModal`) : point d'entrée unique pour tous les formulaires de création/édition (patient, traitement). Présentation adaptée à la plateforme :
-  - **Desktop** (Windows/macOS/Linux) : **popup modal centré** (`Dialog`), largeur ≤ 520 px, hauteur ≤ 90 % de l'écran.
+  - **Desktop** (Windows/macOS/Linux) : **popup modal centré** (`Dialog`), largeur ≤ 520 px par défaut (paramètre `maxWidth`, élargi pour les contenus riches : 640 px éléments de score, 720 px testeur, 900 px détail d'un body chart), hauteur ≤ 90 % de l'écran.
   - **Mobile** (Android/iOS) : **bottom sheet** modal avec poignée.
   - Le helper gère le **header** (titre + bouton fermer), le **défilement** et le **padding clavier**. Chaque formulaire ne fournit que son `title` et son `body` (champs + bouton d'action), sans conteneur ni header propres. Ne pas réintroduire de `showModalBottomSheet` direct pour un formulaire.
 - **Validation de formulaire** : `autovalidateMode: AutovalidateMode.onUserInteraction` **sur chaque champ**, jamais sur le `Form` entier (sinon interagir avec un champ affiche les erreurs de tous les autres). Le validateur du NIR tourne en live via `InsValidator.validate`.

@@ -60,7 +60,11 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 
 **Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Destiné à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
-**Navigation & UI** : navigation responsive (NavigationRail tablette / BottomNav smartphone au niveau shell) ; onglets internes via `SectionTabBar` ; thème Material 3 clair + sombre + suivi OS ; i18n FR/EN (ARB prêts, non branchés à l'UI).
+**Base Bilan (Phase 2a, en cours)** : item de navigation « Base Bilan » (entre Patients et Paramètres), 3 onglets **Modèles** (coquille, tâche #6) / **Scores** / **Body Charts**, chacun avec **recherche par titre**.
+- **Body Charts** : import d'un fond perso (fichier image, **non chiffré** — schéma générique), grille de miniatures ; clic → détail grand format (image entière, renommage, suppression = masquage). Fonds prédéfinis : infrastructure seule, aucune image livrée.
+- **Scores** : librairie (création, duplication, suppression refusée si un modèle l'utilise) et **éditeur WYSIWYG** plein écran : formulaire de blocs réordonnables (questions mesure / choix multiple / choix unique, option **compact** ; **textes** mis en forme ; **résultats de score** multiples `r…` avec formule), **interprétation** simple (plages sur un résultat) ou avancée (règles), **testeur** en modal, **brouillon + bouton Sauvegarder** avec confirmation de sortie.
+
+**Navigation & UI** : navigation responsive (NavigationRail tablette / BottomNav smartphone au niveau shell) ; onglets internes via `SectionTabBar` ; thème Material 3 clair + sombre + suivi OS ; i18n FR/EN (ARB prêts, non branchés à l'UI) ; widgets partagés `AppCard` (carte cliquable), `AppSearchField` (recherche), `showAppSnackBar` (messages succès / erreur / info).
 
 ### À implémenter
 
@@ -74,8 +78,8 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 
 La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
-**Phase 2a — Bilan + export PDF**
-- **Base Bilan** (3 librairies sous un item de navigation) : templates de bilans, scores (méta-champs avec moteur de formules + plages d'interprétation), fonds de body chart.
+**Phase 2a — Bilan + export PDF** _(avancement : `.kiro/specs/bilan/tasks.md` — tâches #1 à #5 faites, prochaine : #6 modèles de bilan)_
+- **Base Bilan** (3 librairies sous un item de navigation) : modèles de bilans, scores (méta-champs avec moteur de formules, plusieurs résultats, interprétation simple/avancée), fonds de body chart. _Scores et body charts faits ; modèles à faire (#6)._
 - Éditeur de template : sections → blocs (classique/tableau) → champs typés (texte court/long, mesure, photo, vidéo, cases à cocher, radio, liste déroulante, échelle, body chart, score).
 - 4 attributs par champ/bloc (désactivé, invisible PDF, mémo, suivi), défaut au template, modifiables à la réalisation.
 - Réalisation dans un traitement : snapshot figé (structure + valeurs), titre éditable, date modifiable, statut manuel (À compléter / À finaliser / À envoyer / À jour), tags de bilan (librairie distincte), enrichissement live par import de sections, « Copier le bilan ».
@@ -84,7 +88,7 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
 **Phase 2b — Suivi & indicateurs (dans le bilan)**
 - Historique des champs « suivi » (chiffrés) : historisation requêtable (date + origine), reprise lors d'un « Copier le bilan ».
-- Affichage/export tableau ou graphique de l'historique **au sein du bilan** (inclus au PDF).
+- Affichage/export tableau ou graphique de l'historique **au sein du bilan** (inclus au PDF). Un **score** (plusieurs résultats) n'a **qu'un tableau d'historique** (tous ses résultats + interprétation), sans courbe.
 
 **Phase 2c — Notes de suivi, Mémo & indicateurs transverses**
 - Notes de suivi du traitement (texte libre + date).
@@ -103,6 +107,7 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
 ## Prochaine étape recommandée
 
-→ **Phase 2a** : Base Bilan + éditeur de template + réalisation + export PDF.
-Démarrer par la **conception des tables du Bilan** en appliquant la convention
-**sync-ready** (`.kiro/steering/sync-ready.md`).
+→ **Phase 2a, tâche #6** : librairie + éditeur de **modèles de bilan** (onglet
+« Modèles »), en réutilisant les motifs de l'éditeur de score (blocs
+réordonnables, brouillon + Sauvegarder, recherche). Puis #7 réalisation, #8
+enrichissement / copie, #9 export PDF (voir `.kiro/specs/bilan/tasks.md`).

@@ -25,10 +25,13 @@ lib/
 │   │   └── app_theme.dart             # ThemeData light + dark (Material 3)
 │   ├── utils/
 │   │   ├── ins_validator.dart         # Validation NIR (clé 97, Corse 2A/2B)
-│   │   └── media_service.dart         # Médias chiffrés (.enc) : avatars, futurs bilans
+│   │   ├── text_utils.dart            # Casse des noms + normalisation de recherche (casse/accents)
+│   │   └── media_service.dart         # Médias chiffrés (.enc) + copie NON chiffrée (fonds body chart)
 │   └── widgets/
 │       ├── app_card.dart              # Carte cliquable (hover arrondi + curseur main)
 │       ├── app_form_modal.dart        # Point d'entrée unique des formulaires modaux
+│       ├── app_search_field.dart      # Barre de recherche des listes + AucunResultat
+│       ├── app_snackbar.dart          # showAppSnackBar : messages succès / erreur / info
 │       └── section_tab_bar.dart       # Barre d'onglets interne (icône + label, pastille secondary)
 ├── features/
 │   ├── auth/presentation/
@@ -36,12 +39,29 @@ lib/
 │   │   ├── screens/{pin_setup_screen,lock_screen}.dart
 │   │   └── widgets/pin_pad.dart
 │   ├── bilan/                         # Phase 2a (en cours)
-│   │   ├── data/models/              # Tables Drift sync-ready du Bilan (voir § Modèle — Bilan)
-│   │   │   ├── template.dart, score.dart, fond_body_chart.dart
-│   │   │   ├── bilan.dart            # TraitementChampsBilan, Bilans, BilanValeurs
-│   │   │   ├── session_suivi.dart    # SessionsSuivi, SuiviValeurs
-│   │   │   └── bilan_tag.dart        # BilanTags, BilanTagLiens
-│   │   └── presentation/screens/base_bilan_screen.dart   # 3 onglets (Modèles/Scores/Body Charts)
+│   │   ├── data/
+│   │   │   ├── models/               # Tables Drift sync-ready du Bilan (voir § Modèle — Bilan)
+│   │   │   │   ├── template.dart, score.dart, fond_body_chart.dart
+│   │   │   │   ├── bilan.dart        # TraitementChampsBilan, Bilans, BilanValeurs
+│   │   │   │   ├── session_suivi.dart# SessionsSuivi, SuiviValeurs
+│   │   │   │   ├── bilan_tag.dart    # BilanTags, BilanTagLiens
+│   │   │   │   └── score_definition.dart  # Modèle métier JSON d'un score (Dart pur, v2)
+│   │   │   └── repositories/{fond_body_chart_repository, score_repository}.dart
+│   │   └── presentation/
+│   │       ├── screens/
+│   │       │   ├── base_bilan_screen.dart     # 3 onglets (Modèles / Scores / Body Charts)
+│   │       │   └── score_detail_screen.dart   # Éditeur WYSIWYG d'un score (hors shell)
+│   │       └── widgets/
+│   │           ├── body_charts_library_view.dart, scores_library_view.dart
+│   │           ├── nom_form.dart              # Saisie d'un nom (création / renommage)
+│   │           └── score/                     # Éditeur de score
+│   │               ├── question_card.dart     # Bloc réordonnable (poignée, id, actions)
+│   │               ├── question_field.dart    # Rendu d'un élément (aperçu + saisie)
+│   │               ├── sous_champ_form.dart   # Formulaire question / texte / résultat
+│   │               ├── interpretation_section.dart, plage_form.dart, regle_form.dart
+│   │               ├── formule_input.dart     # Saisie de formule vérifiée en direct
+│   │               ├── couleur_picker.dart    # Palette partagée (AppColors.palette)
+│   │               └── score_tester.dart      # Contenu du modal « Tester »
 │   ├── patients/
 │   │   ├── data/{models/patient.dart, repositories/patient_repository.dart}
 │   │   └── presentation/screens/{patients_screen,patient_detail_screen}.dart
@@ -64,6 +84,8 @@ lib/
 - **Widgets partagés** transverses dans `core/widgets/` (ex. `SectionTabBar`).
 - **Getters métier** (`nomComplet`, `initiales`, `estActif`) en extensions dans `app_database.dart`, jamais dans le `.g.dart`.
 - Le **détail traitement** est hors ShellRoute (plein écran, rail principal masqué) et rappelle le nom du patient.
+- Les **éditeurs de la Base Bilan** (score : `/base-bilan/scores/:uuid` ; futur modèle de bilan) sont également **hors ShellRoute**, en plein écran.
+- **Modèles métier JSON** (ex. `ScoreDefinition`) : classes **Dart pur** (sans Flutter) à côté des tables, avec `encode`/`decode`, une clé `version` et la **migration à la lecture** des anciens formats — testables isolément.
 
 ## Convention « sync-ready » (obligatoire pour toute nouvelle table)
 
@@ -177,7 +199,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 | Table (classe Drift) | Rôle | Réf. design |
 |---|---|---|
 | `templates` (`Templates`) | Librairie de modèles ; structure en JSON | §9.1 |
-| `scores` (`Scores`) | Librairie de scores partagés ; définition JSON (sous-champs + formule + plages) | §9.2 |
+| `scores` (`Scores`) | Librairie de scores partagés ; définition JSON v2 (`ScoreDefinition` : éléments ordonnés + interprétation) | §9.2 |
 | `fonds_body_chart` (`FondsBodyChart`) | Librairie de fonds **non chiffrés** ; masquage logique | §9.3 |
 | `traitement_champs_bilan` (`TraitementChampsBilan`) | Définition immuable des champs (par lignée) + attributs `suivi`/`memo` niveau traitement + `definitionScoreFigee` | §3, §4 |
 | `bilans` (`Bilans`) | Instance de bilan réalisé ; agencement figé en JSON (+ attributs `desactive`/`invisiblePdf` par bilan) | §3, §7 |
@@ -195,5 +217,29 @@ sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **2** ;
 **Moteur de formules de score** : `core/common/formula/` (composant « common »
 testable isolément). Façade `FormulaEngine` (`compile`/`check`/`evaluate`).
 Grammaire : `+ - * / MOD`, comparaisons, `AND/OR/NOT`, `IF` ternaire, `MIN`/`MAX` ;
-littéraux numériques (booléen = 0/1) ; identifiants de sous-champs **locaux au
-score** (découplés des `ligneeUuid`). Erreurs sans plantage (R4.9).
+littéraux numériques (booléen = 0/1) ; identifiants **locaux au score**
+(découplés des `ligneeUuid`). Erreurs sans plantage (R4.9).
+
+## Modèle — Définition d'un score (`ScoreDefinition`, JSON v2)
+
+Stockée dans `scores.definition` ; classe Dart pur
+`features/bilan/data/models/score_definition.dart`. Détail fonctionnel :
+`requirements.md` R4.10–R4.14 ; stockage des valeurs réalisées : design §8.1.
+
+| Élément (`SousChampScore.type`) | Identifiant | Contenu |
+|---|---|---|
+| `mesure` | `q…` | libellé, unité, min/max optionnels |
+| `cases` (libellé « **Choix multiple** ») | `q…` | options valuées ; valeur = **somme** des cochées ; `compact` |
+| `radio` (« Choix unique ») | `q…` | options valuées ; valeur = option choisie ; `compact` |
+| `texte` | — | contenu ; `style` texte/titre, `gras`, `italique` |
+| `resultat` (« Résultat de score ») | `r…` | formule (questions + autres résultats), décimales, unité |
+
+- Question **non renseignée = 0**. Références circulaires entre résultats =
+  erreur. Option `compact` : libellés d'option d'**un seul mot**.
+- **Une** `Interpretation` : mode `simple` (`resultat` + plages `[min ; max[`,
+  max inclus pour la dernière) ou `avance` (règles ordonnées, première
+  condition ≠ 0) ; plages **et** règles conservées quel que soit le mode.
+- Format **v1** (formule unique au niveau du score) **migré à la lecture** : la
+  formule devient le résultat `r1`.
+- `ScoreRepository.supprimer` est **refusé** si un modèle de bilan référence le
+  score (uuid présent dans `templates.structure`).
