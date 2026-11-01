@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../widgets/body_charts_library_view.dart';
+import '../widgets/scores_library_view.dart';
 
 /// Écran **Base Bilan** — regroupe les trois librairies du Bilan sous un même
 /// item de navigation (R1.1) : Templates, Scores, Fonds de body chart.
@@ -55,8 +56,7 @@ class _BaseBilanScreenState extends State<BaseBilanScreen> {
         return const _PlaceholderSection(
             icon: Icons.assignment_outlined, label: 'Modèles — Phase 2a');
       case 1:
-        return const _PlaceholderSection(
-            icon: Icons.calculate_outlined, label: 'Scores — Phase 2a');
+        return const ScoresLibraryView();
       default:
         return const BodyChartsLibraryView();
     }

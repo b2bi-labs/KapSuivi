@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../data/repositories/fond_body_chart_repository.dart';
+import 'nom_form.dart';
 
 /// Onglet « Body Charts » de la Base Bilan (R5) : librairie des fonds de body
 /// chart. Affiche les fonds actifs en grille et permet l'import d'un fond perso
@@ -16,35 +19,60 @@ import '../../data/repositories/fond_body_chart_repository.dart';
 ///
 /// Aucun fond prédéfini n'est livré pour l'instant (infrastructure prête, images
 /// à déposer ultérieurement dans `assets/body_charts/`).
-class BodyChartsLibraryView extends ConsumerWidget {
+class BodyChartsLibraryView extends ConsumerStatefulWidget {
   const BodyChartsLibraryView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BodyChartsLibraryView> createState() =>
+      _BodyChartsLibraryViewState();
+}
+
+class _BodyChartsLibraryViewState extends ConsumerState<BodyChartsLibraryView> {
+  String _requete = '';
+
+  @override
+  Widget build(BuildContext context) {
     final fondsAsync = ref.watch(fondsBodyChartActifsProvider);
 
     return Scaffold(
       body: fondsAsync.when(
         loading: () =>
             const Center(child: CircularProgressIndicator.adaptive()),
-        error: (e, _) => Center(child: Text('Erreur : $e')),
+        error: (e, _) => const Center(child: Text('Une erreur est survenue.')),
         data: (fonds) {
           if (fonds.isEmpty) {
             return _EmptyState(onImport: () => _import(context, ref));
           }
-          return GridView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.82,
-            ),
-            itemCount: fonds.length,
-            itemBuilder: (ctx, i) => _FondCard(
-              fond: fonds[i],
-              onTap: () => _ouvrirDetail(context, fonds[i]),
-            ),
+          final filtres = [
+            for (final f in fonds)
+              if (TextUtils.correspond(f.nom, _requete)) f,
+          ];
+          return Column(
+            children: [
+              AppSearchField(
+                hint: 'Rechercher un body chart...',
+                onChanged: (v) => setState(() => _requete = v),
+              ),
+              Expanded(
+                child: filtres.isEmpty
+                    ? AucunResultat(requete: _requete)
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 220,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.82,
+                        ),
+                        itemCount: filtres.length,
+                        itemBuilder: (ctx, i) => _FondCard(
+                          fond: filtres[i],
+                          onTap: () => _ouvrirDetail(context, filtres[i]),
+                        ),
+                      ),
+              ),
+            ],
           );
         },
       ),
@@ -90,59 +118,11 @@ class BodyChartsLibraryView extends ConsumerWidget {
     return showAppFormModal<String>(
       context: context,
       title: 'Nom du fond',
-      body: (_) => _NomFondForm(initial: initial),
-    );
-  }
-}
-
-/// Formulaire de saisie du nom d'un fond (dans `showAppFormModal`).
-class _NomFondForm extends StatefulWidget {
-  const _NomFondForm({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_NomFondForm> createState() => _NomFondFormState();
-}
-
-class _NomFondFormState extends State<_NomFondForm> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final nom = _controller.text.trim();
-    if (nom.isEmpty) return;
-    Navigator.pop(context, nom);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _controller,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Nom',
-            hintText: 'Ex. Corps face',
-          ),
-          onSubmitted: (_) => _submit(),
-        ),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: _submit,
-          icon: const Icon(Icons.check),
-          label: const Text('Importer'),
-        ),
-      ],
+      body: (_) => NomForm(
+        initial: initial,
+        hint: 'Ex. Corps face',
+        actionLabel: 'Importer',
+      ),
     );
   }
 }

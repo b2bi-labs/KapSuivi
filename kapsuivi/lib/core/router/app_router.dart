@@ -5,6 +5,7 @@ import '../../features/auth/presentation/screens/lock_screen.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/bilan/presentation/screens/base_bilan_screen.dart';
+import '../../features/bilan/presentation/screens/score_detail_screen.dart';
 import '../../features/patients/presentation/screens/patients_screen.dart';
 import '../../features/patients/presentation/screens/patient_detail_screen.dart';
 import '../../features/traitements/presentation/screens/traitement_detail_screen.dart';
@@ -96,6 +97,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      // Détail score HORS du ShellRoute → plein écran, rail masqué
+      GoRoute(
+        path: '/base-bilan/scores/:uuid',
+        builder: (context, state) => ScoreDetailScreen(
+          scoreUuid: state.pathParameters['uuid']!,
+        ),
       ),
       // Détail traitement HORS du ShellRoute → plein écran, rail masqué
       GoRoute(

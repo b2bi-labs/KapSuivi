@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../traitements/data/repositories/tag_repository.dart';
 
 /// Écran de gestion des tags de traitement (création, édition, suppression).
@@ -131,21 +132,8 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
   late final TextEditingController _nomCtrl;
   late int _couleur;
 
-  // Palette Material Design (couleurs principales, teinte 500)
-  static const _palette = [
-    0xFFF44336, // Red
-    0xFFE91E63, // Pink
-    0xFF9C27B0, // Purple
-    0xFF673AB7, // Deep Purple
-    0xFF3F51B5, // Indigo
-    0xFF2196F3, // Blue
-    0xFF03A9F4, // Light Blue
-    0xFF009688, // Teal
-    0xFF4CAF50, // Green
-    0xFFFF9800, // Orange
-    0xFF795548, // Brown
-    0xFF607D8B, // Blue Grey
-  ];
+  // Palette Material Design partagée (teinte 500).
+  static const _palette = AppColors.palette;
 
   @override
   void initState() {
