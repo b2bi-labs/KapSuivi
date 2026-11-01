@@ -46,6 +46,17 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
+- [x] **#4 Librairie de fonds de body chart** (onglet « Body Charts »).
+  - `FondBodyChartRepository` (`features/bilan/data/repositories/`) : `watchActifs`,
+    `importer` (copie **non chiffrée** via `MediaService.saveUnencrypted` dans
+    `body_charts/` sous Application Support), `masquer`/`restaurer`, `supprimer`
+    (= masquage ; TODO comptage de références à brancher en #6/#7).
+  - `BodyChartsLibraryView` : grille des fonds, import via `file_picker`, saisie
+    du nom via `showAppFormModal`, état vide.
+  - Fonds prédéfinis : infrastructure seule (`assets/body_charts/README.md`),
+    aucune image livrée, dossier non déclaré dans `pubspec` tant qu'il est vide.
+  - `@DataClassName('FondBodyChart')` sur la table (Drift singularisait mal « Fonds »).
+
 - [x] **#3 Navigation « Base Bilan » + onglet Bilans** (coquilles).
   - Item de nav « Base Bilan » dans le shell (entre Patients et Paramètres),
     route `/base-bilan` dans le `ShellRoute`.
@@ -83,4 +94,4 @@ réalisation ; l'export rend ce qui existe.
   - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
     (tables créées, vue interrogeable, FK uuid appliquées).
 
-Prochaine tâche à lancer : **#4 Librairie de fonds de body chart** (CRUD, prédéfinis, import NON chiffré).
+Prochaine tâche à lancer : **#5 Librairie de scores** (CRUD : sous-champs valués, formule, plages).

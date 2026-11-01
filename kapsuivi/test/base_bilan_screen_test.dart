@@ -20,18 +20,17 @@ void main() {
     expect(find.text('Modèles — Phase 2a'), findsOneWidget);
   });
 
-  testWidgets('la sélection d\'un onglet change la coquille affichée',
+  testWidgets('la sélection d\'un onglet coquille change le contenu',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: BaseBilanScreen()),
     );
 
+    // Onglet Scores : toujours une coquille (tâche #5).
     await tester.tap(find.text('Scores'));
     await tester.pumpAndSettle();
     expect(find.text('Scores — Phase 2a'), findsOneWidget);
-
-    await tester.tap(find.text('Body Charts'));
-    await tester.pumpAndSettle();
-    expect(find.text('Body Charts — Phase 2a'), findsOneWidget);
+    // L'onglet Body Charts (tâche #4) n'est plus une coquille : son contenu
+    // dépend de la base, il est couvert par les tests du repository/vue.
   });
 }
