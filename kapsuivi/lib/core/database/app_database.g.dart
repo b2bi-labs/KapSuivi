@@ -3014,6 +3014,19 @@ class $TemplatesTable extends Templates
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _favoriMeta = const VerificationMeta('favori');
+  @override
+  late final GeneratedColumn<bool> favori = GeneratedColumn<bool>(
+    'favori',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favori" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _structureMeta = const VerificationMeta(
     'structure',
   );
@@ -3054,6 +3067,7 @@ class $TemplatesTable extends Templates
     uuid,
     nom,
     preLivre,
+    favori,
     structure,
     dateCreation,
     dateMiseAJour,
@@ -3093,6 +3107,12 @@ class $TemplatesTable extends Templates
       context.handle(
         _preLivreMeta,
         preLivre.isAcceptableOrUnknown(data['pre_livre']!, _preLivreMeta),
+      );
+    }
+    if (data.containsKey('favori')) {
+      context.handle(
+        _favoriMeta,
+        favori.isAcceptableOrUnknown(data['favori']!, _favoriMeta),
       );
     }
     if (data.containsKey('structure')) {
@@ -3150,6 +3170,10 @@ class $TemplatesTable extends Templates
         DriftSqlType.bool,
         data['${effectivePrefix}pre_livre'],
       )!,
+      favori: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favori'],
+      )!,
       structure: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}structure'],
@@ -3179,6 +3203,13 @@ class Template extends DataClass implements Insertable<Template> {
   /// Vrai pour les templates **pré-livrés** avec l'application (R1.3).
   final bool preLivre;
 
+  /// Modèle **favori** : affiché en tête de la librairie (R1.11–R1.14).
+  /// Colonne dédiée, hors JSON [structure] : basculée depuis la carte de la
+  /// liste sans réécrire la structure, et champ LWW distinct pour la sync
+  /// (design §9.1). Préférence de librairie : non exportée, remise à `false` à
+  /// la duplication et à l'import. Ajoutée en `schemaVersion` 3.
+  final bool favori;
+
   /// Structure complète du template, sérialisée en JSON :
   /// sections → blocs (classique | tableau) → champs typés + paramètres,
   /// valeurs PAR DÉFAUT des 4 attributs, références `scoreUuid` / `fondUuid`.
@@ -3190,6 +3221,7 @@ class Template extends DataClass implements Insertable<Template> {
     required this.uuid,
     required this.nom,
     required this.preLivre,
+    required this.favori,
     required this.structure,
     required this.dateCreation,
     required this.dateMiseAJour,
@@ -3201,6 +3233,7 @@ class Template extends DataClass implements Insertable<Template> {
     map['uuid'] = Variable<String>(uuid);
     map['nom'] = Variable<String>(nom);
     map['pre_livre'] = Variable<bool>(preLivre);
+    map['favori'] = Variable<bool>(favori);
     map['structure'] = Variable<String>(structure);
     map['date_creation'] = Variable<DateTime>(dateCreation);
     map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
@@ -3213,6 +3246,7 @@ class Template extends DataClass implements Insertable<Template> {
       uuid: Value(uuid),
       nom: Value(nom),
       preLivre: Value(preLivre),
+      favori: Value(favori),
       structure: Value(structure),
       dateCreation: Value(dateCreation),
       dateMiseAJour: Value(dateMiseAJour),
@@ -3229,6 +3263,7 @@ class Template extends DataClass implements Insertable<Template> {
       uuid: serializer.fromJson<String>(json['uuid']),
       nom: serializer.fromJson<String>(json['nom']),
       preLivre: serializer.fromJson<bool>(json['preLivre']),
+      favori: serializer.fromJson<bool>(json['favori']),
       structure: serializer.fromJson<String>(json['structure']),
       dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
       dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
@@ -3242,6 +3277,7 @@ class Template extends DataClass implements Insertable<Template> {
       'uuid': serializer.toJson<String>(uuid),
       'nom': serializer.toJson<String>(nom),
       'preLivre': serializer.toJson<bool>(preLivre),
+      'favori': serializer.toJson<bool>(favori),
       'structure': serializer.toJson<String>(structure),
       'dateCreation': serializer.toJson<DateTime>(dateCreation),
       'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
@@ -3253,6 +3289,7 @@ class Template extends DataClass implements Insertable<Template> {
     String? uuid,
     String? nom,
     bool? preLivre,
+    bool? favori,
     String? structure,
     DateTime? dateCreation,
     DateTime? dateMiseAJour,
@@ -3261,6 +3298,7 @@ class Template extends DataClass implements Insertable<Template> {
     uuid: uuid ?? this.uuid,
     nom: nom ?? this.nom,
     preLivre: preLivre ?? this.preLivre,
+    favori: favori ?? this.favori,
     structure: structure ?? this.structure,
     dateCreation: dateCreation ?? this.dateCreation,
     dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
@@ -3271,6 +3309,7 @@ class Template extends DataClass implements Insertable<Template> {
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       nom: data.nom.present ? data.nom.value : this.nom,
       preLivre: data.preLivre.present ? data.preLivre.value : this.preLivre,
+      favori: data.favori.present ? data.favori.value : this.favori,
       structure: data.structure.present ? data.structure.value : this.structure,
       dateCreation: data.dateCreation.present
           ? data.dateCreation.value
@@ -3288,6 +3327,7 @@ class Template extends DataClass implements Insertable<Template> {
           ..write('uuid: $uuid, ')
           ..write('nom: $nom, ')
           ..write('preLivre: $preLivre, ')
+          ..write('favori: $favori, ')
           ..write('structure: $structure, ')
           ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
@@ -3301,6 +3341,7 @@ class Template extends DataClass implements Insertable<Template> {
     uuid,
     nom,
     preLivre,
+    favori,
     structure,
     dateCreation,
     dateMiseAJour,
@@ -3313,6 +3354,7 @@ class Template extends DataClass implements Insertable<Template> {
           other.uuid == this.uuid &&
           other.nom == this.nom &&
           other.preLivre == this.preLivre &&
+          other.favori == this.favori &&
           other.structure == this.structure &&
           other.dateCreation == this.dateCreation &&
           other.dateMiseAJour == this.dateMiseAJour);
@@ -3323,6 +3365,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
   final Value<String> uuid;
   final Value<String> nom;
   final Value<bool> preLivre;
+  final Value<bool> favori;
   final Value<String> structure;
   final Value<DateTime> dateCreation;
   final Value<DateTime> dateMiseAJour;
@@ -3331,6 +3374,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
     this.uuid = const Value.absent(),
     this.nom = const Value.absent(),
     this.preLivre = const Value.absent(),
+    this.favori = const Value.absent(),
     this.structure = const Value.absent(),
     this.dateCreation = const Value.absent(),
     this.dateMiseAJour = const Value.absent(),
@@ -3340,6 +3384,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
     required String uuid,
     required String nom,
     this.preLivre = const Value.absent(),
+    this.favori = const Value.absent(),
     required String structure,
     required DateTime dateCreation,
     required DateTime dateMiseAJour,
@@ -3353,6 +3398,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
     Expression<String>? uuid,
     Expression<String>? nom,
     Expression<bool>? preLivre,
+    Expression<bool>? favori,
     Expression<String>? structure,
     Expression<DateTime>? dateCreation,
     Expression<DateTime>? dateMiseAJour,
@@ -3362,6 +3408,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
       if (uuid != null) 'uuid': uuid,
       if (nom != null) 'nom': nom,
       if (preLivre != null) 'pre_livre': preLivre,
+      if (favori != null) 'favori': favori,
       if (structure != null) 'structure': structure,
       if (dateCreation != null) 'date_creation': dateCreation,
       if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
@@ -3373,6 +3420,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
     Value<String>? uuid,
     Value<String>? nom,
     Value<bool>? preLivre,
+    Value<bool>? favori,
     Value<String>? structure,
     Value<DateTime>? dateCreation,
     Value<DateTime>? dateMiseAJour,
@@ -3382,6 +3430,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
       uuid: uuid ?? this.uuid,
       nom: nom ?? this.nom,
       preLivre: preLivre ?? this.preLivre,
+      favori: favori ?? this.favori,
       structure: structure ?? this.structure,
       dateCreation: dateCreation ?? this.dateCreation,
       dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
@@ -3403,6 +3452,9 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
     if (preLivre.present) {
       map['pre_livre'] = Variable<bool>(preLivre.value);
     }
+    if (favori.present) {
+      map['favori'] = Variable<bool>(favori.value);
+    }
     if (structure.present) {
       map['structure'] = Variable<String>(structure.value);
     }
@@ -3422,6 +3474,7 @@ class TemplatesCompanion extends UpdateCompanion<Template> {
           ..write('uuid: $uuid, ')
           ..write('nom: $nom, ')
           ..write('preLivre: $preLivre, ')
+          ..write('favori: $favori, ')
           ..write('structure: $structure, ')
           ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
@@ -10617,6 +10670,7 @@ typedef $$TemplatesTableCreateCompanionBuilder = TemplatesCompanion Function({
   required String uuid,
   required String nom,
   Value<bool> preLivre,
+  Value<bool> favori,
   required String structure,
   required DateTime dateCreation,
   required DateTime dateMiseAJour,
@@ -10626,6 +10680,7 @@ typedef $$TemplatesTableUpdateCompanionBuilder = TemplatesCompanion Function({
   Value<String> uuid,
   Value<String> nom,
   Value<bool> preLivre,
+  Value<bool> favori,
   Value<String> structure,
   Value<DateTime> dateCreation,
   Value<DateTime> dateMiseAJour,
@@ -10657,6 +10712,11 @@ class $$TemplatesTableFilterComposer
 
   ColumnFilters<bool> get preLivre => $composableBuilder(
     column: $table.preLivre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get favori => $composableBuilder(
+    column: $table.favori,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10705,6 +10765,11 @@ class $$TemplatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get favori => $composableBuilder(
+    column: $table.favori,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get structure => $composableBuilder(
     column: $table.structure,
     builder: (column) => ColumnOrderings(column),
@@ -10741,6 +10806,9 @@ class $$TemplatesTableAnnotationComposer
 
   GeneratedColumn<bool> get preLivre =>
       $composableBuilder(column: $table.preLivre, builder: (column) => column);
+
+  GeneratedColumn<bool> get favori =>
+      $composableBuilder(column: $table.favori, builder: (column) => column);
 
   GeneratedColumn<String> get structure =>
       $composableBuilder(column: $table.structure, builder: (column) => column);
@@ -10788,6 +10856,7 @@ class $$TemplatesTableTableManager
                 Value<String> uuid = const Value.absent(),
                 Value<String> nom = const Value.absent(),
                 Value<bool> preLivre = const Value.absent(),
+                Value<bool> favori = const Value.absent(),
                 Value<String> structure = const Value.absent(),
                 Value<DateTime> dateCreation = const Value.absent(),
                 Value<DateTime> dateMiseAJour = const Value.absent(),
@@ -10796,6 +10865,7 @@ class $$TemplatesTableTableManager
                 uuid: uuid,
                 nom: nom,
                 preLivre: preLivre,
+                favori: favori,
                 structure: structure,
                 dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,
@@ -10806,6 +10876,7 @@ class $$TemplatesTableTableManager
                 required String uuid,
                 required String nom,
                 Value<bool> preLivre = const Value.absent(),
+                Value<bool> favori = const Value.absent(),
                 required String structure,
                 required DateTime dateCreation,
                 required DateTime dateMiseAJour,
@@ -10814,6 +10885,7 @@ class $$TemplatesTableTableManager
                 uuid: uuid,
                 nom: nom,
                 preLivre: preLivre,
+                favori: favori,
                 structure: structure,
                 dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,

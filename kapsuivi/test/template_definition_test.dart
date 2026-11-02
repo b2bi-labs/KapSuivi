@@ -147,21 +147,33 @@ void main() {
       final s = def.sections.single.uuid;
       final b1 = BlocModele.nouveau(genererId: id);
       final b2 = BlocModele.nouveau(genererId: id);
-      final b3 = TableauModele.nouveau(genererId: id);
+      final b3 = BlocModele.nouveau(genererId: id);
       def = def
           .insererEnDernier(b1, s)
           .inserer(b2, DansConteneur(b1.uuid))
           .inserer(b3, DansConteneur(b2.uuid));
       expect(def.niveauConteneur(b2.uuid), 2);
+      expect(def.niveauConteneur(b3.uuid), 3);
 
-      final b4 = BlocModele.nouveau(genererId: id);
-      expect(def.verifierInsertion(b4, DansConteneur(b2.uuid)),
-          RefusInsertion.profondeurMax);
-      expect(() => def.inserer(b4, DansConteneur(b2.uuid)),
-          throwsA(isA<InsertionInvalideException>()));
-      // Un champ reste admis au niveau 3.
+      // Un tableau compte comme un bloc : admis au niveau 3…
       expect(
-          def.verifierInsertion(champ(TypeChamp.mesure), DansConteneur(b2.uuid)),
+          def.verifierInsertion(
+              TableauModele.nouveau(genererId: id), DansConteneur(b2.uuid)),
+          isNull);
+
+      // …mais aucun bloc (titré ou tableau) au 4e niveau.
+      final b4 = BlocModele.nouveau(genererId: id);
+      expect(def.verifierInsertion(b4, DansConteneur(b3.uuid)),
+          RefusInsertion.profondeurMax);
+      expect(
+          def.verifierInsertion(
+              TableauModele.nouveau(genererId: id), DansConteneur(b3.uuid)),
+          RefusInsertion.profondeurMax);
+      expect(() => def.inserer(b4, DansConteneur(b3.uuid)),
+          throwsA(isA<InsertionInvalideException>()));
+      // Un champ reste admis dans un bloc de niveau 3.
+      expect(
+          def.verifierInsertion(champ(TypeChamp.mesure), DansConteneur(b3.uuid)),
           isNull);
     });
 

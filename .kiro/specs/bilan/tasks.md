@@ -47,8 +47,8 @@ réalisation ; l'export rend ce qui existe.
 ## Phase 2a — statut
 
 - [ ] **#6 Librairie + éditeur de modèles de bilan** — découpée en étapes :
-  - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, **non compilé ni testé** :
-    voir `.kiro/steering/a-faire-en-local.md`)*.
+  - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, vérifié en local :
+    `build_runner` régénéré, `flutter analyze` propre, `flutter test` au vert)*.
     - `TemplateDefinition` (Dart pur, `features/bilan/data/models/template_definition.dart`) :
       arbre JSON **v1** (sections → champs / textes / blocs titrés imbricables /
       tableaux à un champ par case), uuids locaux au document, opérations
@@ -166,7 +166,7 @@ réalisation ; l'export rend ce qui existe.
     (tables créées, vue interrogeable, FK uuid appliquées).
 
 Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
-« Modèles ») — prochaine étape : **6.2** (après vérification locale de 6.1).
+« Modèles ») — prochaine étape : **6.2**.
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).
