@@ -12,8 +12,8 @@ import '../../../../core/utils/media_service.dart';
 /// Fonds **non chiffrés** (schémas génériques, aucune donnée patient) : l'import
 /// copie le fichier via [MediaService.saveUnencrypted] dans le dossier
 /// `body_charts/`. Fonds **immuables** (pas d'édition d'image). « Supprimer » =
-/// **masquage** ([masquer]) ; la suppression physique conditionnée au comptage
-/// de références viendra avec les tables référençantes (templates / valeurs).
+/// **masquage** ([masquer]) tant que le fond est référencé, suppression
+/// physique sinon ([supprimer], comptage de références : [nombreReferences]).
 class FondBodyChartRepository {
   FondBodyChartRepository(this._db, this._media);
 
@@ -73,13 +73,58 @@ class FondBodyChartRepository {
     );
   }
 
-  /// « Supprime » un fond = **masquage** (retiré du picker, fichier conservé).
+  /// Nombre de références au fond [uuid] : modèles de bilan (champ body chart
+  /// de la structure JSON, `fondUuid`) + valeurs de bilan et de suivi (fond
+  /// choisi à la réalisation, `valeurData.fondUuid`) — design §9.3.
   ///
-  /// TODO(#6/#7) : brancher le comptage de références (templates + valeurs de
-  /// bilan). Si aucune référence, autoriser la suppression physique du fichier
-  /// et de la ligne. Tant que ces tables ne sont pas peuplées, on masque
-  /// systématiquement pour ne jamais perdre un fond encore utilisable.
-  Future<void> supprimer(String uuid) => masquer(uuid);
+  /// Recherche de l'uuid dans le JSON (chaîne unique, sans faux positif),
+  /// comme `ScoreRepository.modelesUtilisant`.
+  Future<int> nombreReferences(String uuid) async {
+    final row = await _db
+        .customSelect(
+          'SELECT '
+          '(SELECT COUNT(*) FROM templates WHERE structure LIKE ?1) + '
+          '(SELECT COUNT(*) FROM bilan_valeurs WHERE valeur_data LIKE ?1) + '
+          '(SELECT COUNT(*) FROM suivi_valeurs WHERE valeur_data LIKE ?1) '
+          'AS n',
+          variables: [Variable<String>('%$uuid%')],
+          readsFrom: {_db.templates, _db.bilanValeurs, _db.suiviValeurs},
+        )
+        .getSingle();
+    return row.read<int>('n');
+  }
+
+  /// « Supprime » un fond (design §9.3) :
+  ///  - **encore référencé** (modèle ou valeur de bilan) → **masquage** (retiré
+  ///    du picker, fichier et ligne conservés : les bilans restent intacts) ;
+  ///  - **plus aucune référence** → suppression **physique** de la ligne et,
+  ///    pour un fond importé, du fichier (un fond prédéfini pointe vers un
+  ///    asset packagé, jamais supprimé).
+  ///
+  /// Retourne `true` si le fond a été supprimé physiquement, `false` s'il a
+  /// seulement été masqué.
+  Future<bool> supprimer(String uuid) async {
+    final fond = await _db.transaction(() async {
+      if (await nombreReferences(uuid) > 0) {
+        await masquer(uuid);
+        return null;
+      }
+      final ligne = await (_db.select(_db.fondsBodyChart)
+            ..where((f) => f.uuid.equals(uuid)))
+          .getSingleOrNull();
+      await (_db.delete(_db.fondsBodyChart)..where((f) => f.uuid.equals(uuid)))
+          .go();
+      return ligne;
+    });
+    if (fond == null) return false;
+    // Fichier supprimé après la transaction (une erreur disque ne doit pas
+    // annuler la suppression de la ligne : le fichier devient simplement
+    // orphelin).
+    if (fond.origine == 'importe') {
+      await _media.deleteUnencrypted(fond.imagePath);
+    }
+    return true;
+  }
 
   /// Masque un fond (R5.3) sans supprimer le fichier.
   Future<void> masquer(String uuid) => _setMasque(uuid, true);

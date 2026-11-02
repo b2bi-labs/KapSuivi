@@ -22,6 +22,13 @@ class Templates extends Table {
   /// Vrai pour les templates **pré-livrés** avec l'application (R1.3).
   BoolColumn get preLivre => boolean().withDefault(const Constant(false))();
 
+  /// Modèle **favori** : affiché en tête de la librairie (R1.11–R1.14).
+  /// Colonne dédiée, hors JSON [structure] : basculée depuis la carte de la
+  /// liste sans réécrire la structure, et champ LWW distinct pour la sync
+  /// (design §9.1). Préférence de librairie : non exportée, remise à `false` à
+  /// la duplication et à l'import. Ajoutée en `schemaVersion` 3.
+  BoolColumn get favori => boolean().withDefault(const Constant(false))();
+
   /// Structure complète du template, sérialisée en JSON :
   /// sections → blocs (classique | tableau) → champs typés + paramètres,
   /// valeurs PAR DÉFAUT des 4 attributs, références `scoreUuid` / `fondUuid`.

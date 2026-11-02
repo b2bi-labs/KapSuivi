@@ -46,6 +46,41 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
+- [ ] **#6 Librairie + éditeur de modèles de bilan** — découpée en étapes :
+  - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, **non compilé ni testé** :
+    voir `.kiro/steering/a-faire-en-local.md`)*.
+    - `TemplateDefinition` (Dart pur, `features/bilan/data/models/template_definition.dart`) :
+      arbre JSON **v1** (sections → champs / textes / blocs titrés imbricables /
+      tableaux à un champ par case), uuids locaux au document, opérations
+      **immuables** (insertion en dernier ou à une position, déplacement, y
+      compris entre sections, duplication profonde, suppression, remplacement,
+      gestion des sections), contrôle des insertions (`RefusInsertion` :
+      profondeur max 3, bloc/texte dans une case, case occupée, bloc dans son
+      propre contenu), redimensionnement de tableau avec comptage des cases
+      perdues, `scoresReferences` / `fondsReferences`, `problemes()`.
+    - Colonne `templates.favori` + `schemaVersion` **3** (`addColumn` depuis la v2).
+    - `TemplateRepository` : `watchAll` (favoris d'abord, puis nom), `creer`
+      (une section), `enregistrer`, `definirFavori`, `dupliquer` (favori et
+      pré-livré remis à false), `supprimer`.
+    - Fonds : `FondBodyChartRepository.nombreReferences` (modèles + valeurs) ;
+      `supprimer` = masquage si référencé, sinon suppression physique (fichier
+      supprimé pour un fond importé uniquement). TODO #4 résolu.
+    - Tests : `template_definition_test.dart`, `template_repository_test.dart`,
+      `fond_body_chart_repository_test.dart`.
+  - [ ] 6.2 Librairie : liste (recherche, favoris en tête, étoile sur la carte),
+    création, duplication, suppression.
+  - [ ] 6.3 Squelette de l'éditeur : brouillon + Sauvegarder, navigateur de
+    sections (onglets **et** rail + bascule temporaire), précédente / suivante.
+  - [ ] 6.4 Palette (insertion par clic), cartes, blocs titrés imbriqués,
+    élément texte, champs simples.
+  - [ ] 6.5 Glisser-déposer (palette + déplacement d'éléments).
+  - [ ] 6.6 Champs complexes : tableau, score, body chart, échelle.
+- [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
+  implémentation : format et extension du fichier d'échange, embarquement des
+  scores et des images de fonds, versionnement, résolution des conflits à
+  l'import. Modèles pré-livrés (R1.3) : mécanisme `preLivre` en place, contenu à
+  définir.
+
 - [x] **#5 Librairie de scores** (onglet « Scores »).
   - **Modèle** `ScoreDefinition` **v2** (`features/bilan/data/models/score_definition.dart`,
     Dart pur) stocké en JSON dans `scores.definition` : liste **ordonnée**
@@ -130,7 +165,8 @@ réalisation ; l'export rend ce qui existe.
   - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
     (tables créées, vue interrogeable, FK uuid appliquées).
 
-Prochaine tâche à lancer : **#6 Librairie + éditeur de modèles de bilan** (onglet « Modèles »).
+Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
+« Modèles ») — prochaine étape : **6.2** (après vérification locale de 6.1).
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).

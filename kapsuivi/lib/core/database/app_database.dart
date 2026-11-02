@@ -66,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +88,12 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(bilanTags);
             await m.createTable(bilanTagLiens);
             await customStatement(_createVValeursIndicateur);
+          }
+          if (from >= 2 && from < 3) {
+            // Tâche #6 : favori des modèles de bilan (R1.11–R1.14).
+            // Uniquement depuis la v2 : en partant de la v1, `createTable`
+            // ci-dessus crée déjà `templates` avec la colonne `favori`.
+            await m.addColumn(templates, templates.favori);
           }
         },
         beforeOpen: (details) async {

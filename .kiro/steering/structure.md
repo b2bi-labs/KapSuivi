@@ -46,8 +46,9 @@ lib/
 │   │   │   │   ├── bilan.dart        # TraitementChampsBilan, Bilans, BilanValeurs
 │   │   │   │   ├── session_suivi.dart# SessionsSuivi, SuiviValeurs
 │   │   │   │   ├── bilan_tag.dart    # BilanTags, BilanTagLiens
-│   │   │   │   └── score_definition.dart  # Modèle métier JSON d'un score (Dart pur, v2)
-│   │   │   └── repositories/{fond_body_chart_repository, score_repository}.dart
+│   │   │   │   ├── score_definition.dart  # Modèle métier JSON d'un score (Dart pur, v2)
+│   │   │   │   └── template_definition.dart # Structure d'un modèle de bilan (Dart pur, arbre JSON v1)
+│   │   │   └── repositories/{fond_body_chart_repository, score_repository, template_repository}.dart
 │   │   └── presentation/
 │   │       ├── screens/
 │   │       │   ├── base_bilan_screen.dart     # 3 onglets (Modèles / Scores / Body Charts)
@@ -202,7 +203,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 
 | Table (classe Drift) | Rôle | Réf. design |
 |---|---|---|
-| `templates` (`Templates`) | Librairie de modèles ; structure en JSON ; colonne `favori` (en tête de liste, à ajouter en #6 — `schemaVersion` 3) | §9.1 |
+| `templates` (`Templates`) | Librairie de modèles ; structure en JSON ; colonne `favori` (en tête de liste, ajoutée en #6.1 — `schemaVersion` 3) ; structure lue via `TemplateDefinition` | §9.1 |
 | `scores` (`Scores`) | Librairie de scores partagés ; définition JSON v2 (`ScoreDefinition` : éléments ordonnés + interprétation) | §9.2 |
 | `fonds_body_chart` (`FondsBodyChart`) | Librairie de fonds **non chiffrés** ; masquage logique | §9.3 |
 | `traitement_champs_bilan` (`TraitementChampsBilan`) | Définition immuable des champs (par lignée) + attributs `suivi`/`memo` niveau traitement + `definitionScoreFigee` | §3, §4 |
@@ -215,7 +216,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **2** ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **3** (v3 : `templates.favori`) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »
