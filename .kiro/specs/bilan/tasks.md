@@ -22,7 +22,7 @@ réalisation ; l'export rend ce qui existe.
 | **3** | **Navigation « Base Bilan » + onglet Bilans** (coquilles) | 1 | R1.1, R7.9 | item de nav (3 librairies), onglet Bilans du traitement |
 | **4** | **Librairie de fonds de body chart** (CRUD, prédéfinis, import NON chiffré) | 1, 3 | R5.1, R5.2 | `fond_body_chart` |
 | **5** | **Librairie de scores** (CRUD ; éditeur WYSIWYG : questions valuées, textes, **résultats de score** multiples via #2 ; interprétation simple/avancée) | 1, 2, 3 | R4.1, R4.4–R4.7, R4.10–R4.14 | `score` |
-| **6** | **Librairie + éditeur de templates** (sections → blocs classique/tableau → 11 types de champs, dont score→#5 et body chart→#4 ; défauts des 4 attributs). Liste des modèles avec **barre de recherche par titre** (`AppSearchField`, comme scores et body charts) | 1, 3, 4, 5 | R1.2–R1.10, R2, R3, R6.1–R6.2 | `template` (JSON) + réfs `scoreUuid`/`fondUuid` |
+| **6** | **Librairie + éditeur de templates** (sections → blocs classique/tableau → 11 types de champs, dont score→#5 et body chart→#4 ; défauts des 4 attributs). Liste des modèles avec **barre de recherche par titre** (`AppSearchField`, comme scores et body charts) et **favoris** : bascule depuis la carte (écriture immédiate), favoris en tête de liste puis ordre alphabétique (colonne `favori`, migration `schemaVersion` 3) | 1, 3, 4, 5 | R1.2–R1.14, R2, R3, R6.1–R6.2 | `template` (JSON + colonne `favori`) + réfs `scoreUuid`/`fondUuid` |
 | **7** | **Réalisation d'un bilan** (instanciation depuis template → snapshot ; saisie par type ; statut ; tags ; attributs désactivé/invisible PDF par bilan) | 6 | R7, R3 (saisie), R6.3–R6.4, R4.8/R5.4 (gel) | `bilan`, `traitement_champs_bilan`, `bilan_valeurs`, `bilan_tags`/`_liens` |
 | **8** | **Enrichissement live + « Copier le bilan »** (import de section → nouvelles lignées ; copie → lignées conservées) | 7 | R8 | `bilan`, `traitement_champs_bilan`, `bilan_valeurs` |
 | **9** | **Export PDF** (en-tête praticien + texte libre + patient + rendu par type ; body chart aplati ; `open_filex`, sans `share_plus`) | 7 (8 utile) | R10, R11.3 | moteur de rendu PDF par type |
@@ -134,3 +134,6 @@ Prochaine tâche à lancer : **#6 Librairie + éditeur de modèles de bilan** (o
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).
+À ajouter : colonne `templates.favori` (migration v3) et bascule du favori sur la
+carte du modèle — icône étoile **outline** (non favori) / **pleine** (favori),
+conformément à la convention d'icônes ; favoris triés en tête (R1.11–R1.14).

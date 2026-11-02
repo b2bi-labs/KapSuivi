@@ -202,7 +202,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 
 | Table (classe Drift) | Rôle | Réf. design |
 |---|---|---|
-| `templates` (`Templates`) | Librairie de modèles ; structure en JSON | §9.1 |
+| `templates` (`Templates`) | Librairie de modèles ; structure en JSON ; colonne `favori` (en tête de liste, à ajouter en #6 — `schemaVersion` 3) | §9.1 |
 | `scores` (`Scores`) | Librairie de scores partagés ; définition JSON v2 (`ScoreDefinition` : éléments ordonnés + interprétation) | §9.2 |
 | `fonds_body_chart` (`FondsBodyChart`) | Librairie de fonds **non chiffrés** ; masquage logique | §9.3 |
 | `traitement_champs_bilan` (`TraitementChampsBilan`) | Définition immuable des champs (par lignée) + attributs `suivi`/`memo` niveau traitement + `definitionScoreFigee` | §3, §4 |

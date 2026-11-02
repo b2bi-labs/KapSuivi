@@ -61,6 +61,10 @@ Template / Bilan
 8. The fichier d'échange de template SHALL ne contenir **aucune donnée patient ni aucun bilan réalisé** (un template est une trame vierge), ce qui justifie l'absence de chiffrement.
 9. WHEN un template est importé THEN le système SHALL l'ajouter à la librairie ET résoudre ses dépendances (scores, fonds) **sans écraser silencieusement** les éléments existants (détection de conflit, création de copie si nécessaire).
 10. The format d'échange de template SHALL être **distinct** du format `.ksdata` (Phase 4, chiffré, pour les données patient) : ce sont deux usages séparés.
+11. The chaque template SHALL porter un attribut **favori** (booléen, `false` par défaut à la création, à la duplication et à l'import), **visible** sur la carte du modèle dans la liste de la librairie.
+12. WHEN le kiné active ou désactive le favori **directement depuis la carte** du modèle (sans ouvrir l'éditeur) THEN le système SHALL enregistrer immédiatement le nouvel état (hors brouillon de l'éditeur) ET mettre à jour la liste.
+13. WHEN la librairie de templates est affichée THEN les **favoris** SHALL apparaître **en haut de la liste**, suivis des autres modèles ; au sein de chaque groupe, l'ordre SHALL rester l'ordre habituel des librairies (**alphabétique par titre**). La **recherche par titre** SHALL conserver cet ordre sur les résultats filtrés.
+14. The attribut favori SHALL être une **préférence de la librairie** : il n'est **pas** inclus dans le fichier d'échange de template (R1.6) ET n'a aucun effet sur les bilans réalisés.
 
 ### Requirement 2 — Éditeur de structure de template
 

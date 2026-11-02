@@ -274,11 +274,27 @@ et réutilisables entre templates** (scores, fonds).
 
 ```
 template
-  uuid, nom, meta (pré-livré ? , ...),
+  uuid, nom, preLivre (bool),
+  favori (bool, NOT NULL, défaut false)   ← épinglage en tête de liste (R1.11–R1.14)
   structure (JSON)   ← sections → blocs (classique|tableau) → champs typés + params ;
                        valeurs PAR DÉFAUT des 4 attributs ; références scoreUuid/fondUuid
   dateCreation, dateMiseAJour
 ```
+
+- **Favori = colonne dédiée**, **hors** du JSON `structure` :
+  - basculer le favori depuis la carte ne réécrit pas la structure (écriture
+    immédiate, indépendante du brouillon de l'éditeur) ;
+  - en synchronisation (Phase 3), c'est un **champ LWW distinct** : un favori
+    basculé sur un appareil ne se perd pas face à une édition de structure
+    concurrente sur l'autre (le JSON étant un seul champ LWW — spec sync R5.9) ;
+  - tri SQL direct : `ORDER BY favori DESC, nom ASC`.
+- Toute bascule met à jour `dateMiseAJour` (convention sync-ready).
+- Le favori est une **préférence de librairie** : **non exporté** dans le fichier
+  d'échange ; remis à `false` à la duplication et à l'import (R1.14). Synchronisé
+  comme toute donnée de l'instance (spec sync R5.8).
+- **Schéma** : ajout de colonne sur une table existante → `schemaVersion` 2 → **3**,
+  migration `m.addColumn(templates, templates.favori)` (table encore vide en
+  pratique, aucun backfill).
 
 - Structure **polymorphe** (chaque type de champ porte ses propres paramètres) et
   **rarement éditée** (surtout à la prise en main) → le JSON est optimal (lu/écrit
@@ -363,4 +379,5 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 11. **Gel asymétrique** : score figé au **niveau lignée** (copié à l'instanciation, conservé à la copie — limitation assumée) ; body chart (fond + annotation) figé au **niveau bilan** (fond surchargeable à la réalisation).
 12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
+14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
 ```
