@@ -96,6 +96,17 @@ la synchronisation (Phase 3). À retravailler :
   `traitementUuid` + `tagUuid` par `uuid` (R5.8 cite explicitement « tags et
   leurs liaisons »).
 
+⚠️ **La table `praticiens` ne respecte pas non plus les points 1-2** : singleton
+à `id = 1`, sans `uuid` ni `dateCreation`. Or la synchronisation couvre **toutes
+les données, librairie Base Bilan et paramètres compris** (spec sync R5.8 et
+R10) : le praticien sera synchronisé. À ajouter avant la Phase 3 : `uuid` stable
++ `dateCreation` (le singleton reste une ligne unique par instance).
+
+> **Périmètre de synchronisation = toute table de la base.** Il n'existe aucune
+> table « purement locale » à ce jour. Les réglages propres à l'appareil (PIN,
+> biométrie, clé DB, identités d'appairage, rôle hub/spoke, thème) vivent hors
+> base (secure storage / mémoire) et ne sont jamais synchronisés (spec sync R10.3).
+
 Cette reprise implique une migration de schéma + backfill des colonnes `uuid`
 dans les liens existants. Elle est **hors scope tant que la Phase 3 n'est pas
 lancée**, mais doit être faite avant toute synchronisation réelle, sinon les

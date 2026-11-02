@@ -124,7 +124,7 @@ Template / Bilan
 #### Acceptance Criteria
 
 1. The système SHALL fournir une **bibliothèque de fonds prédéfinis**.
-2. WHEN le kiné le souhaite THEN le système SHALL permettre d'**ajouter ses propres images de fond**, stockées chiffrées.
+2. WHEN le kiné le souhaite THEN le système SHALL permettre d'**ajouter ses propres images de fond**, stockées **non chiffrées** (un fond est un schéma générique, jamais une photo patient — cf. design §9.3 et §9.5).
 3. WHEN un champ body chart est configuré dans un template THEN le système SHALL permettre de choisir le fond parmi la bibliothèque.
 4. WHEN un fond est supprimé de la bibliothèque THEN les bilans déjà réalisés l'ayant utilisé SHALL rester inchangés (fond figé dans le snapshot).
 
@@ -204,7 +204,7 @@ Template / Bilan
 
 #### Acceptance Criteria
 
-1. The médias d'un bilan (photos, vidéos, fonds body chart, calques d'annotation) SHALL être stockés **chiffrés** (`.enc`) comme les autres médias de l'application.
+1. The médias d'un bilan (photos, vidéos) SHALL être stockés **chiffrés** (`.enc`) comme les autres médias de l'application. Les **calques d'annotation** de body chart (vectoriels, dans la valeur) SHALL être chiffrés avec la base (SQLCipher). Les **fonds de body chart** font exception : schémas génériques sans donnée patient, ils SHALL être stockés **non chiffrés** (design §9.5).
 2. The données structurées des bilans, templates et scores SHALL résider dans la **base chiffrée** (SQLCipher).
 3. WHEN un PDF est exporté THEN le système SHALL traiter le fichier de sortie comme **sortant du périmètre chiffré** : l'emplacement d'écriture et le nettoyage éventuel des fichiers temporaires SHALL être définis en conception, en minimisant la persistance de données de santé en clair.
 4. WHEN un bilan réalisé est un snapshot THEN il SHALL rester **cohérent et autonome** (structure + valeurs + définitions de scores + fonds figés), indépendamment des modifications ultérieures des librairies.

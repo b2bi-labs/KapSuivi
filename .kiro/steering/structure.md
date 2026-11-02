@@ -32,6 +32,7 @@ lib/
 │       ├── app_form_modal.dart        # Point d'entrée unique des formulaires modaux
 │       ├── app_search_field.dart      # Barre de recherche des listes + AucunResultat
 │       ├── app_snackbar.dart          # showAppSnackBar : messages succès / erreur / info
+│       ├── pin_keyboard_listener.dart # Saisie du PIN au clavier physique (lock + setup)
 │       └── section_tab_bar.dart       # Barre d'onglets interne (icône + label, pastille secondary)
 ├── features/
 │   ├── auth/presentation/
@@ -186,6 +187,9 @@ Table **singleton** : une seule ligne (id fixé à 1, `insertOnConflictUpdate`).
 | dateMiseAJour | DateTime | oui | — |
 
 Accès via `PraticienRepository` (`watch()` stream, `save()` upsert) et `praticienProvider`.
+
+⚠️ **Non sync-ready** (ni `uuid` ni `dateCreation`) alors que les paramètres
+sont synchronisés (spec sync R10) : à compléter avant la Phase 3 (cf. sync-ready).
 
 ## Modèle — Bilan (Phase 2a)
 

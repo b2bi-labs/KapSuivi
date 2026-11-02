@@ -7,25 +7,26 @@
 | Framework | Flutter (Dart) | Android + iOS + Windows |
 | Base de données | Drift + sqlite3 3.x (SQLCipher) | Base chiffrée AES-256 au repos |
 | Moteur SQLite | sqlite3 ^3.0.0, variante SQLCipher via `hooks` | plus de sqlite3_flutter_libs / sqlcipher_flutter_libs |
-| Stockage médias | Fichiers `.enc` chiffrés dans `media/` | sous le dossier **Application Support** (voir ci-dessous) |
+| Stockage médias | Fichiers `.enc` chiffrés dans `media/` | sous le dossier **Application Support** (voir ci-dessous) ; exception : fonds de body chart **non chiffrés** dans `body_charts/` (`MediaService.saveUnencrypted`) |
 | Chiffrement médias/export | AES-256-GCM (PointyCastle) | via `MediaService.saveEncrypted/readDecrypted` |
 | Clé base | 256 bits aléatoire en secure storage | appliquée via `PRAGMA key` à l'ouverture |
 | Stockage clés | flutter_secure_storage | Keystore Android / Secure Enclave iOS |
+| Auth | PIN 6 chiffres + biométrie | local_auth |
+| State management | Riverpod | Providers + StreamProviders réactifs |
+| Navigation | go_router | ShellRoute + guards auth |
+| PDF | pdf + printing | ouverture locale via `open_filex` |
+| Fichiers | file_picker + open_filex | import (fonds, modèles) / ouverture des PDF générés |
+| Partage | share_plus | **jamais** pour des données patient (PDF de bilan : `open_filex`, envoi via MSSanté) |
+| Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
+| Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
+| i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
+| Multi-utilisateur + sync locale | À implémenter (Phase 3) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
 
 ## Emplacement du stockage local
 
 - **Base de données** et **médias** sont stockés dans le dossier **Application Support** (`getApplicationSupportDirectory`), privé et non synchronisé.
 - **Ne pas utiliser `getApplicationDocumentsDirectory`** : sur Windows il pointe vers `Documents`, dossier visible et potentiellement synchronisé (OneDrive) — inadapté à des données de santé.
 - La DB est passée dans `openAppDatabase` via `DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory)` ; les médias via `MediaService._mediaFile`.
-| Auth | PIN 6 chiffres + biométrie | local_auth |
-| State management | Riverpod | Providers + StreamProviders réactifs |
-| Navigation | go_router | ShellRoute + guards auth |
-| PDF | pdf + printing | — |
-| Partage | share_plus | — |
-| Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
-| Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
-| i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
-| Multi-utilisateur + sync locale | À implémenter (Phase 3) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
 
 ## Règles d'outillage
 

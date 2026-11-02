@@ -97,7 +97,7 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
 **Phase 3 — Synchronisation complète** _(spécifiée : `.kiro/specs/synchronisation/requirements.md`)_
 - Mode multi-utilisateur (priorité, plateforme Windows).
-- Partage et synchronisation des données entre appareils sur un même réseau local.
+- Partage et synchronisation entre appareils sur un même réseau local de **toutes les données** : données patient, librairie Base Bilan (modèles, scores, fonds de body chart) et paramètres (praticien, tags). Seuls les réglages propres à l'appareil (PIN, biométrie, thème, appairage) restent locaux.
 - Découverte réseau local (mDNS) ; appairage sécurisé + mTLS ; sync différentielle DB + médias (CRDT par champ, HLC, tombstones) ; transfert chiffré.
 
 **Phase 4 — Prescription d'exercice**
