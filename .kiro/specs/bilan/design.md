@@ -341,21 +341,6 @@ attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (
 - Modèle métier **Dart pur** (`TemplateDefinition`, à côté des tables), avec
   `encode` / `decode`, testable isolément.
 
-### 9.6 Éditeur de modèle — choix d'interface (tâche #6)
-
-Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
-
-| Sujet | Décision |
-|---|---|
-| Layout | AppBar (titre du modèle, bouton palette si escamotée, **Sauvegarder**) → **barre d'onglets de sections** → zone de formulaire centrée (≤ 860 px). Palette à **gauche**. |
-| Palette — seuil | **Panneau permanent** (~260 px) si largeur ≥ **1100 px** (tablette paysage, desktop) ; sinon **tiroir** en surimpression, ouvert par un bouton de l'AppBar, refermé après une insertion par clic (R2.20). |
-| Insertion | Clic = fin de la section active, premier niveau (R2.16). Glisser = position de dépôt avec **indicateur d'insertion** (trait `accent`) ; zones de dépôt : entre deux éléments, dans un bloc titré (y compris vide), dans une case vide de tableau (champ seul) (R2.17). |
-| Glisser-déposer | Arbre → `ReorderableListView` ne suffit pas (pas d'imbrication ni de déplacement inter-listes) : glisser-déposer **maison** (`Draggable` / `LongPressDraggable` sur tactile + `DragTarget` aux points d'insertion), une seule mécanique pour palette et éléments existants. |
-| Onglets de section | Barre **défilante** horizontalement, réordonnable (glisser ; appui long sur tactile), bouton « + » en fin de barre ; menu de l'onglet actif : Renommer / Supprimer. Style visuel aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** : `SectionTabBar` est à onglets fixes en largeur égale. Déposer un élément sur un onglet le déplace en fin de section (R2.18). |
-| Réalisation (#7) | Sections en **onglets** comme dans l'éditeur (R7.10) : même widget de barre d'onglets, sans palette ; réordonnancement des sections dans le bilan (R8.3). |
-| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable. Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
-| Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
-
 ### 9.2 Scores — table dédiée, structure JSON interne
 
 ```
@@ -417,6 +402,42 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 | **Annotation** (vectorielle, dans la valeur) | ✅ oui | donnée de santé — chiffrée avec toute la base (SQLCipher) ; pas de média séparé |
 | Médias de bilan (photos/vidéos) | ✅ oui (`.enc`) | données patient (R11.1) |
 
+### 9.6 Éditeur de modèle — choix d'interface (tâche #6)
+
+Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
+
+| Sujet | Décision |
+|---|---|
+| Layout | AppBar (titre du modèle, bouton palette si escamotée, **Sauvegarder**) → **navigateur de sections** (onglets en tête **ou** rail à gauche, §9.6.1) → zone de formulaire centrée (≤ 860 px) encadrée par les boutons **précédente / suivante** (haut et bas). Palette à **droite** (le côté gauche est réservé au rail de sections, pour une disposition stable quelle que soit la présentation retenue). |
+| Palette — seuil | **Panneau permanent** (~260 px) si largeur ≥ **1100 px** (tablette paysage, desktop) ; sinon **tiroir** en surimpression, ouvert par un bouton de l'AppBar, refermé après une insertion par clic (R2.20). |
+| Insertion | Clic = fin de la section active, premier niveau (R2.16). Glisser = position de dépôt avec **indicateur d'insertion** (trait `accent`) ; zones de dépôt : entre deux éléments, dans un bloc titré (y compris vide), dans une case vide de tableau (champ seul) (R2.17). |
+| Glisser-déposer | Arbre → `ReorderableListView` ne suffit pas (pas d'imbrication ni de déplacement inter-listes) : glisser-déposer **maison** (`Draggable` / `LongPressDraggable` sur tactile + `DragTarget` aux points d'insertion), une seule mécanique pour palette et éléments existants. |
+| Navigateur de sections | Widget partagé `SectionNavigator` (éditeur + réalisation) à **deux présentations** (§9.6.1) : même modèle (liste ordonnée, section active, réordonnancement, « + », Renommer / Supprimer sur la section active), seul le rendu change. Style aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** (`SectionTabBar` est à onglets fixes en largeur égale). Déposer un élément sur une section du navigateur le déplace en fin de section (R2.18). |
+| Précédente / suivante | Barre `SectionPager` affichée **au-dessus et en dessous** du contenu : à gauche « ‹ Titre précédent », à droite « Titre suivant › » (titre tronqué par ellipsis), masqué aux extrémités ; au clic, changement de section + **défilement en haut** (R2.22). Même widget en réalisation. |
+| Réalisation (#7) | Même `SectionNavigator` + `SectionPager` que l'éditeur (R7.10), sans palette ; réordonnancement des sections dans le bilan (R8.3). |
+| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable. Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
+| Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
+
+#### 9.6.1 Onglets vs rail latéral — décision ouverte (à trancher à l'usage)
+
+Les deux présentations du navigateur sont implémentées en #6 ; une **bascule
+temporaire** (menu « ⋮ » de l'AppBar de l'éditeur, préférence locale non
+synchronisée) permet de les comparer sur appareil réel. Une fois le choix fait,
+la présentation non retenue et la bascule sont **supprimées**, et ce paragraphe
+est remplacé par la décision.
+
+| | **Onglets** (en tête) | **Rail latéral large** (à gauche) |
+|---|---|---|
+| Lisibilité des titres | tronqués dès qu'il y a beaucoup de sections | **titres complets**, vue d'ensemble verticale |
+| Nombre de sections | défilement horizontal, peu visible au-delà de ~5 | liste verticale, scalable |
+| Place pour le contenu | hauteur −48 px | largeur −~200 px (contenu 860 + rail 200 + palette 260 ≈ 1320 px) |
+| Réordonnancement | glisser horizontal | glisser vertical (plus naturel) |
+| Écran étroit (< 1100 px) | inchangé | rail **non tenable** : repli en **onglets** ou en **tiroir** de sections (à évaluer) |
+
+Critères d'évaluation : nombre réel de sections par modèle, longueur des titres,
+confort sur tablette paysage (cible prioritaire) et en réalisation pendant la
+séance.
+
 ## 10. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
@@ -433,5 +454,5 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
-15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections en **onglets** réordonnables (éditeur **et** réalisation) ; **blocs titrés imbricables** (3 niveaux max) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
+15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections affichées une à une via un **navigateur** réordonnable (onglets **ou** rail latéral, à trancher à l'usage — §9.6.1) + boutons **précédente / suivante** en haut et en bas (éditeur **et** réalisation) ; palette à **droite** ; **blocs titrés imbricables** (3 niveaux max) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
 ```

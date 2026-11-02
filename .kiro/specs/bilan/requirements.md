@@ -99,11 +99,14 @@ Template / Bilan
 > 10. The éditeur de modèle SHALL être une page plein écran hors shell, en **brouillon** jusqu'au bouton **Sauvegarder** (avertissement si incomplet, confirmation en sortie), chaque élément étant une **carte** avec en-tête (poignée de glisser-déposer, type/libellé, boutons **Modifier** / **Dupliquer**) et le **rendu réel** du champ en aperçu. Modifier ouvre un `showAppFormModal` portant aussi **Supprimer** (avec confirmation si le bloc n'est pas vide). Dupliquer un bloc duplique **tout son contenu**.
 > 11. The bloc titré SHALL afficher ses éléments enfants **dans sa carte** (contenu imbriqué, indentation visuelle par niveau) ET SHALL pouvoir être **replié/déplié** dans l'éditeur.
 >
-> **Sections en onglets**
+> **Navigation entre sections**
 >
-> 12. The sections du modèle SHALL s'afficher sous forme d'**onglets** en tête de l'éditeur (une section affichée à la fois), avec **défilement horizontal** quand ils dépassent la largeur.
-> 13. The onglets de section SHALL être **réordonnables** par glisser-déposer (appui long sur écran tactile).
-> 14. The barre d'onglets SHALL comporter un bouton **« + »** pour ajouter une section (insérée en dernier et activée) ; l'onglet actif SHALL permettre de **renommer** et **supprimer** la section (confirmation si elle n'est pas vide). Un modèle neuf SHALL démarrer avec **une section** par défaut.
+> 12. The éditeur SHALL afficher **une section à la fois**, sélectionnée via un **navigateur de sections**. Deux présentations SHALL être réalisées puis **comparées à l'usage** avant d'en retenir une (décision ouverte, design §9.6.1) :
+>     - **Onglets** en tête de page, avec **défilement horizontal** quand ils dépassent la largeur ;
+>     - **Rail latéral large** (type navigation rail « étendu ») : liste verticale des sections, **titre en toutes lettres** à côté d'une pastille/numéro.
+> 13. The sections SHALL être **réordonnables** par glisser-déposer dans le navigateur (appui long sur écran tactile), quelle que soit la présentation.
+> 14. The navigateur SHALL comporter un bouton **« + »** pour ajouter une section (insérée en dernier et activée) ; la section active SHALL pouvoir être **renommée** et **supprimée** (confirmation si elle n'est pas vide). Un modèle neuf SHALL démarrer avec **une section** par défaut.
+> 22. The page SHALL présenter, **en haut et en bas** du contenu de la section, des boutons **« Section précédente »** / **« Section suivante »** affichant le **titre** de la section cible ; le bouton est **masqué** (ou désactivé) sur la première / dernière section. Changer de section par ces boutons SHALL ramener la vue **en haut** de la nouvelle section.
 >
 > **Palette latérale d'insertion**
 >
@@ -204,7 +207,7 @@ Template / Bilan
 7. The bilan réalisé SHALL rester **modifiable** à tout moment (pas de verrouillage).
 8. WHEN le kiné applique des **tags** à un bilan THEN le système SHALL les gérer sur le même principe que les tags de traitement, mais via une **librairie de tags de bilan distincte**.
 9. WHEN plusieurs bilans existent dans un traitement THEN le système SHALL tous les lister (titre, date, statut, tags) dans l'onglet Bilans du traitement.
-10. WHEN le kiné réalise un bilan THEN les **sections** SHALL s'afficher en **onglets** (une section à la fois, barre défilante horizontalement), comme dans l'éditeur de modèle (R2.12). Les sections ajoutées en enrichissement (R8.1) apparaissent comme de nouveaux onglets, **réordonnables** (R8.3). Le PDF, lui, enchaîne les sections (R10.3).
+10. WHEN le kiné réalise un bilan THEN les **sections** SHALL s'afficher **une à la fois** via le **même navigateur de sections** que l'éditeur de modèle (onglets ou rail latéral, selon la présentation retenue — R2.12), avec les boutons **Section précédente / suivante** en haut et en bas de page (R2.22). Les sections ajoutées en enrichissement (R8.1) apparaissent comme de nouveaux onglets, **réordonnables** (R8.3). Le PDF, lui, enchaîne les sections (R10.3).
 
 ### Requirement 8 — Enrichissement en direct et copie de bilan
 
