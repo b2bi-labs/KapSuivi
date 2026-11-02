@@ -62,6 +62,10 @@ La structure est scindée en deux responsabilités :
 - **Agencement figé** → **JSON** dans `bilan.agencementSnapshot` : ordre des
   sections, blocs et mise en forme tableau, et **liste ordonnée des `ligneeUuid`**
   composant le bilan (références), avec les attributs **par bilan** (voir §6).
+  L'agencement est un **arbre** (blocs titrés **imbriqués**, R2.7) de même forme
+  que la structure du template (§9.1), où chaque champ est remplacé par sa
+  référence `{ ligneeUuid, desactive, invisiblePdf }` et chaque bloc porte ses
+  propres `desactive` / `invisiblePdf` (hérités par ses descendants, R2.9).
 
 La définition d'un champ (libellé, type, unité, params de rendu) est **immuable**
 par construction : aucune fonctionnalité ne permet de l'altérer dans un bilan
@@ -276,7 +280,7 @@ et réutilisables entre templates** (scores, fonds).
 template
   uuid, nom, preLivre (bool),
   favori (bool, NOT NULL, défaut false)   ← épinglage en tête de liste (R1.11–R1.14)
-  structure (JSON)   ← sections → blocs (classique|tableau) → champs typés + params ;
+  structure (JSON)   ← ARBRE (§9.1.1) : sections → éléments (champs | blocs titrés imbricables | tableaux) + params ;
                        valeurs PAR DÉFAUT des 4 attributs ; références scoreUuid/fondUuid
   dateCreation, dateMiseAJour
 ```
@@ -302,6 +306,49 @@ template
 - Un champ de type **score** ou **body chart** ne stocke qu'une **référence**
   (`scoreUuid` / `fondUuid`) dans le JSON — **FK logique**, mêmes 2 invariants
   d'intégrité que l'agencement (§3.1).
+
+#### 9.1.1 Forme de la structure (récursive — tâche #6)
+
+Les blocs étant **imbricables** (R2.7), la structure est un **arbre** ; le JSON
+l'exprime naturellement (argument supplémentaire contre des tables dédiées, qui
+imposeraient des requêtes récursives) :
+
+```
+{ version, sections: [ { uuid, titre, elements: [Element] } ] }
+
+Element =
+  | { kind: 'champ',   uuid, type, libelle, params, attributs }
+  | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
+  | { kind: 'tableau', uuid, titre, attributs, colonnes: [en-têtes], lignes: [en-têtes],
+      cases: [[ champ | null ]] }                                              ← un champ par case, jamais de bloc
+attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (R2.5)
+```
+
+- `uuid` **local au document** sur chaque section / bloc / champ : identité stable
+  dans l'éditeur (glisser-déposer, duplication) et, côté réalisation, base de la
+  **naissance de lignée** (un `ligneeUuid` neuf est généré par champ à
+  l'instanciation — §2.1 ; l'`uuid` de bloc est recopié tel quel dans
+  l'agencement pour porter ses attributs par bilan).
+- **Profondeur max** : 3 niveaux de blocs sous la section (R2.7), contrôlée à
+  l'insertion/au dépôt et au chargement (import d'un fichier d'échange).
+- `version` du format JSON + **migration à la lecture** (convention des modèles
+  métier JSON, comme `ScoreDefinition`).
+- Modèle métier **Dart pur** (`TemplateDefinition`, à côté des tables), avec
+  `encode` / `decode`, testable isolément.
+
+### 9.6 Éditeur de modèle — choix d'interface (tâche #6)
+
+Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
+
+| Sujet | Décision |
+|---|---|
+| Layout | AppBar (titre du modèle, bouton palette si escamotée, **Sauvegarder**) → **barre d'onglets de sections** → zone de formulaire centrée (≤ 860 px). Palette à **gauche**. |
+| Palette — seuil | **Panneau permanent** (~260 px) si largeur ≥ **1100 px** (tablette paysage, desktop) ; sinon **tiroir** en surimpression, ouvert par un bouton de l'AppBar, refermé après une insertion par clic (R2.20). |
+| Insertion | Clic = fin de la section active, premier niveau (R2.16). Glisser = position de dépôt avec **indicateur d'insertion** (trait `accent`) ; zones de dépôt : entre deux éléments, dans un bloc titré (y compris vide), dans une case vide de tableau (champ seul) (R2.17). |
+| Glisser-déposer | Arbre → `ReorderableListView` ne suffit pas (pas d'imbrication ni de déplacement inter-listes) : glisser-déposer **maison** (`Draggable` / `LongPressDraggable` sur tactile + `DragTarget` aux points d'insertion), une seule mécanique pour palette et éléments existants. |
+| Onglets de section | Barre **défilante** horizontalement, réordonnable (glisser ; appui long sur tactile), bouton « + » en fin de barre ; menu de l'onglet actif : Renommer / Supprimer. Style visuel aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** : `SectionTabBar` est à onglets fixes en largeur égale. Déposer un élément sur un onglet le déplace en fin de section (R2.18). |
+| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable. Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
+| Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
 
 ### 9.2 Scores — table dédiée, structure JSON interne
 
@@ -380,4 +427,5 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
+15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections en **onglets** réordonnables ; **blocs titrés imbricables** (3 niveaux max), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
 ```

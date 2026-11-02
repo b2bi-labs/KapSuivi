@@ -20,10 +20,15 @@ Un **bilan réalisé** est un **snapshot figé** (structure + valeurs) issu d'un
 
 ```
 Template / Bilan
-└── Section
+└── Section                     (affichée en onglet, réordonnable)
     ├── Champ (direct)
-    └── Bloc (mise en forme : classique | tableau)
-        └── Champ
+    ├── Bloc titré (classique)   ← conteneur titré, IMBRICABLE
+    │   ├── Champ
+    │   ├── Bloc titré           ← un bloc peut contenir un autre bloc
+    │   │   └── …
+    │   └── Bloc tableau
+    └── Bloc tableau             ← grille ; chaque case contient UN champ (pas de bloc)
+        └── Case → Champ
 ```
 
 ### Scope
@@ -33,8 +38,10 @@ Template / Bilan
 
 ### Glossaire
 
-- **Section** : regroupement de premier niveau dans un template/bilan.
-- **Bloc** : conteneur de champs avec mise en forme (classique ou tableau).
+- **Section** : regroupement de premier niveau dans un template/bilan, présenté sous forme d'**onglet**.
+- **Bloc** : conteneur avec mise en forme. **Bloc titré** (classique) : titre + liste ordonnée d'éléments (champs **et/ou autres blocs**, imbrication possible). **Bloc tableau** : grille lignes × colonnes avec en-têtes, chaque case contenant un champ.
+- **Élément** : champ ou bloc (ce qu'on insère, déplace, duplique, supprime dans l'éditeur).
+- **Palette** : menu latéral de l'éditeur listant les éléments insérables.
 - **Champ** : unité de saisie typée.
 - **Score** : méta-champ calculé défini dans la librairie de scores.
 - **Attribut de champ** : l'un des 4 marqueurs (désactivé, invisible PDF, mémo, suivi).
@@ -73,11 +80,44 @@ Template / Bilan
 #### Acceptance Criteria
 
 1. WHEN le kiné édite un template THEN le système SHALL permettre d'ajouter, renommer, réordonner et supprimer des **sections**.
-2. WHEN le kiné édite une section THEN le système SHALL permettre d'y ajouter soit des **champs** directs, soit des **blocs**.
-3. WHEN le kiné ajoute un bloc THEN le système SHALL permettre de choisir sa mise en forme : **classique** (champs en liste) ou **tableau** (nombre de colonnes, nombre de lignes, en-têtes de ligne et de colonne).
+2. WHEN le kiné édite une section THEN le système SHALL permettre d'y ajouter des **champs** directs et des **blocs**, dans un ordre libre.
+3. WHEN le kiné ajoute un bloc THEN le système SHALL permettre de choisir sa mise en forme : **bloc titré** (classique : titre + éléments en liste) ou **bloc tableau** (nombre de colonnes, nombre de lignes, en-têtes de ligne et de colonne).
 4. WHEN le kiné ajoute un champ THEN le système SHALL proposer les types suivants : texte court, texte long, mesure, photo, vidéo, cases à cocher, bouton radio, liste déroulante, échelle personnalisée, body chart, score.
 5. WHEN le kiné configure un champ ou un bloc THEN le système SHALL permettre de définir la **valeur par défaut des 4 attributs** (désactivé, invisible PDF, mémo, suivi).
-6. WHEN le kiné réordonne des éléments THEN le système SHALL préserver la cohérence de la hiérarchie Section → (champ | bloc → champ).
+6. WHEN le kiné réordonne ou déplace des éléments THEN le système SHALL préserver la cohérence de la hiérarchie (Section → éléments ; bloc titré → éléments ; bloc tableau → cases → champ).
+
+> **Amendement (tâche #6 — conception de l'éditeur de modèle).** Précise R2 :
+>
+> **Imbrication des blocs**
+>
+> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés ou tableaux), récursivement. La profondeur d'imbrication SHALL être **limitée** (cible : **3 niveaux** de blocs sous la section) ; au-delà, l'insertion SHALL être refusée avec un message explicite.
+> 8. The **bloc tableau** SHALL contenir **un champ par case** (case vide autorisée) et SHALL **ne pas** contenir de bloc. Le changement du nombre de lignes/colonnes SHALL demander confirmation s'il supprime des cases non vides.
+> 9. WHEN un attribut **désactivé** ou **invisible PDF** est posé sur un bloc THEN il SHALL s'appliquer à **tous ses descendants** (à la réalisation et au PDF, R6.3/R6.4).
+>
+> **Principe WYSIWYG (repris de l'éditeur de score, steering `design.md`)**
+>
+> 10. The éditeur de modèle SHALL être une page plein écran hors shell, en **brouillon** jusqu'au bouton **Sauvegarder** (avertissement si incomplet, confirmation en sortie), chaque élément étant une **carte** avec en-tête (poignée de glisser-déposer, type/libellé, boutons **Modifier** / **Dupliquer**) et le **rendu réel** du champ en aperçu. Modifier ouvre un `showAppFormModal` portant aussi **Supprimer** (avec confirmation si le bloc n'est pas vide). Dupliquer un bloc duplique **tout son contenu**.
+> 11. The bloc titré SHALL afficher ses éléments enfants **dans sa carte** (contenu imbriqué, indentation visuelle par niveau) ET SHALL pouvoir être **replié/déplié** dans l'éditeur.
+>
+> **Sections en onglets**
+>
+> 12. The sections du modèle SHALL s'afficher sous forme d'**onglets** en tête de l'éditeur (une section affichée à la fois), avec **défilement horizontal** quand ils dépassent la largeur.
+> 13. The onglets de section SHALL être **réordonnables** par glisser-déposer (appui long sur écran tactile).
+> 14. The barre d'onglets SHALL comporter un bouton **« + »** pour ajouter une section (insérée en dernier et activée) ; l'onglet actif SHALL permettre de **renommer** et **supprimer** la section (confirmation si elle n'est pas vide). Un modèle neuf SHALL démarrer avec **une section** par défaut.
+>
+> **Palette latérale d'insertion**
+>
+> 15. The éditeur SHALL présenter une **palette latérale** listant les éléments insérables, groupés :
+>     - **Blocs** : bloc titré, bloc tableau ;
+>     - **Saisie** : texte court, texte long, mesure, échelle ;
+>     - **Choix** : choix multiple (cases à cocher), choix unique (radio), liste déroulante ;
+>     - **Médias** : photo, vidéo, body chart ;
+>     - **Score**.
+> 16. WHEN le kiné fait un **simple clic** sur un élément de la palette THEN le système SHALL l'insérer **en dernier** dans la section de l'onglet actif (au premier niveau).
+> 17. WHEN le kiné fait **glisser** un élément de la palette dans le formulaire THEN le système SHALL l'insérer à la **position de dépôt**, y compris **à l'intérieur d'un bloc titré** ou dans une **case vide** d'un bloc tableau (champ uniquement), un **indicateur d'insertion** matérialisant la position pendant le glissement. Un dépôt invalide (bloc dans une case, profondeur max dépassée) SHALL être refusé visuellement.
+> 18. WHEN un élément déjà placé est glissé THEN le système SHALL permettre de le **déplacer** au sein de la section, **entrer/sortir d'un bloc**, et le déposer sur un **onglet** de section pour le déplacer à la fin de cette section.
+> 19. WHEN l'élément inséré est un **score** ou un **body chart** THEN le système SHALL ouvrir immédiatement le sélecteur de score / de fond (référence obligatoire) ; annuler la sélection annule l'insertion. Les autres éléments SHALL être insérés avec une configuration par défaut, modifiable ensuite via **Modifier**.
+> 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (sous un seuil à fixer en design, cible : tablette portrait / smartphone), **masquée** par défaut et ouverte via un bouton de l'AppBar, en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
 
 ### Requirement 3 — Types de champs et leur configuration
 
@@ -196,7 +236,7 @@ Template / Bilan
 
 1. WHEN le kiné exporte un bilan THEN le PDF SHALL contenir, dans l'ordre : **en-tête praticien** (informations + signature issues des Paramètres), **texte libre optionnel**, **informations patient**, puis le **contenu du bilan**.
 2. WHEN le kiné prépare l'export THEN le système SHALL permettre de saisir un **texte libre** inséré après l'en-tête praticien et avant la signature.
-3. The mise en page du PDF SHALL être **standard** (non personnalisable en v1), dictée par la structure sections/blocs/tableaux du bilan.
+3. The mise en page du PDF SHALL être **standard** (non personnalisable en v1), dictée par la structure sections/blocs/tableaux du bilan : sections **à la suite** (titres de section, pas d'onglets), blocs titrés imbriqués rendus par **niveaux de titre** et indentation.
 4. WHEN le PDF est généré THEN chaque type de champ SHALL avoir un **rendu défini et fidèle** (ex. échelle → valeur + repère coloré ; score → valeur + interprétation colorée + commentaire ; body chart → image de fond + calque d'annotation **aplatis** ; cases/radios → éléments cochés ; indicateur suivi → tableau et/ou graphique).
 5. WHEN le PDF est généré THEN il SHALL **exclure** les champs **désactivés**, les champs **invisibles à l'export PDF**, et les champs **vidéo**.
 6. WHEN le PDF est généré THEN le système SHALL l'**enregistrer localement** et permettre de l'**ouvrir** avec l'application système (`open_filex`), **sans** proposer de partage via `share_plus` (les canaux de partage génériques ne sont pas adaptés aux données de santé ; l'envoi se fait via l'outil MSSanté du praticien).
