@@ -3,15 +3,14 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../widgets/body_charts_library_view.dart';
 import '../widgets/scores_library_view.dart';
+import '../widgets/templates_library_view.dart';
 
 /// Écran **Base Bilan** — regroupe les trois librairies du Bilan sous un même
-/// item de navigation (R1.1) : Templates, Scores, Fonds de body chart.
+/// item de navigation (R1.1) : Modèles, Scores, Fonds de body chart.
 ///
-/// Coquille de navigation (tâche #3) : les trois onglets sont présents mais
-/// vides. Leur contenu sera rempli ultérieurement :
-///  - Fonds de body chart → tâche #4
-///  - Scores → tâche #5
-///  - Templates → tâche #6
+///  - Modèles → tâche #6 ([TemplatesLibraryView])
+///  - Scores → tâche #5 ([ScoresLibraryView])
+///  - Body Charts → tâche #4 ([BodyChartsLibraryView])
 class BaseBilanScreen extends StatefulWidget {
   const BaseBilanScreen({super.key});
 
@@ -53,34 +52,11 @@ class _BaseBilanScreenState extends State<BaseBilanScreen> {
   Widget _buildSection() {
     switch (_selectedIndex) {
       case 0:
-        return const _PlaceholderSection(
-            icon: Icons.assignment_outlined, label: 'Modèles — Phase 2a');
+        return const TemplatesLibraryView();
       case 1:
         return const ScoresLibraryView();
       default:
         return const BodyChartsLibraryView();
     }
-  }
-}
-
-/// Coquille vide d'un onglet de librairie non encore implémenté.
-class _PlaceholderSection extends StatelessWidget {
-  const _PlaceholderSection({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: Colors.grey.shade300),
-          const SizedBox(height: 12),
-          Text(label,
-              style: TextStyle(color: Colors.grey.shade400, fontSize: 15)),
-        ],
-      ),
-    );
   }
 }

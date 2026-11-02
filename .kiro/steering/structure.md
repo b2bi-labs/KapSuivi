@@ -54,7 +54,7 @@ lib/
 │   │       │   ├── base_bilan_screen.dart     # 3 onglets (Modèles / Scores / Body Charts)
 │   │       │   └── score_detail_screen.dart   # Éditeur WYSIWYG d'un score (hors shell)
 │   │       └── widgets/
-│   │           ├── body_charts_library_view.dart, scores_library_view.dart
+│   │           ├── body_charts_library_view.dart, scores_library_view.dart, templates_library_view.dart
 │   │           ├── nom_form.dart              # Saisie d'un nom (création / renommage)
 │   │           └── score/                     # Éditeur de score
 │   │               ├── question_card.dart     # Bloc réordonnable (poignée, id, actions)

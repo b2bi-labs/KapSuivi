@@ -67,12 +67,22 @@ réalisation ; l'export rend ce qui existe.
       supprimé pour un fond importé uniquement). TODO #4 résolu.
     - Tests : `template_definition_test.dart`, `template_repository_test.dart`,
       `fond_body_chart_repository_test.dart`.
-  - [ ] 6.2 Librairie : liste (recherche, favoris en tête, étoile sur la carte),
-    création, duplication, suppression.
+  - [x] **6.2 Librairie** (onglet « Modèles », `TemplatesLibraryView`) : liste
+    triée favoris d'abord puis par nom, **recherche par titre** (ordre
+    conservé), **étoile** outline / pleine (`accent`) sur la carte avec écriture
+    immédiate, résumé « N sections · M champs » (+ « Pré-livré »), création
+    (FAB + `NomForm`), **duplication** et **suppression** (confirmation) via le
+    menu « ⋮ » de la carte — l'éditeur n'existant pas encore, ces actions vivent
+    dans la liste. Le clic sur la carte ouvrira l'éditeur en 6.3.
+    Tests : `templates_library_view_test.dart`, `base_bilan_screen_test.dart`.
   - [ ] 6.3 Squelette de l'éditeur : brouillon + Sauvegarder, navigateur de
     sections (onglets **et** rail + bascule temporaire), précédente / suivante.
   - [ ] 6.4 Palette (insertion par clic), cartes, blocs titrés imbriqués,
-    élément texte, champs simples.
+    élément texte, champs simples. Champs à choix : **une entrée « Choix »**
+    et un **formulaire commun** (choix multiple / unique / liste déroulante)
+    avec conversion de type (R2.23) — prévoir dans `TemplateDefinition` un
+    changement de `type` d'un `ChampModele` à `uuid` constant (`copyWith` ne
+    le permet pas aujourd'hui).
   - [ ] 6.5 Glisser-déposer (palette + déplacement d'éléments).
   - [ ] 6.6 Champs complexes : tableau, score, body chart, échelle.
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
@@ -166,7 +176,7 @@ réalisation ; l'export rend ce qui existe.
     (tables créées, vue interrogeable, FK uuid appliquées).
 
 Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
-« Modèles ») — prochaine étape : **6.2**.
+« Modèles ») — prochaine étape : **6.3** (squelette de l'éditeur).
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).

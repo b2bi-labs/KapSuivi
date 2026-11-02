@@ -114,7 +114,7 @@ Template / Bilan
 >     - **Mise en forme** : **texte** (titre ou paragraphe statique : consigne, intertitre — sans valeur) ;
 >     - **Blocs** : bloc titré, bloc tableau ;
 >     - **Saisie** : texte court, texte long, mesure, échelle ;
->     - **Choix** : choix multiple (cases à cocher), choix unique (radio), liste déroulante ;
+>     - **Choix** : **une seule entrée « Choix »** couvrant choix multiple (cases à cocher), choix unique (radio) et liste déroulante — le type se choisit dans le formulaire du champ (R2.23) ;
 >     - **Médias** : photo, vidéo, body chart ;
 >     - **Score**.
 > 16. WHEN le kiné fait un **simple clic** sur un élément de la palette THEN le système SHALL l'insérer **en dernier** dans la section de l'onglet actif (au premier niveau).
@@ -124,6 +124,10 @@ Template / Bilan
 > 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un bouton de l'AppBar, en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
 >
 > 21. The élément **texte** SHALL reprendre le texte statique de l'éditeur de score : contenu, style **Texte** ou **Titre**, **gras**, **italique**. Il n'a **aucune valeur** ni lignée : seuls les attributs **désactivé** et **invisible PDF** s'y appliquent (ni mémo ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est désactivé ou invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
+>
+> **Champs à choix — un seul formulaire (comme les questions du score)**
+>
+> 23. The **choix multiple**, **choix unique** et **liste déroulante** SHALL partager **un même formulaire** d'édition, avec un **sélecteur de type** (bouton segmenté, une icône par segment) en tête, sur le modèle du formulaire de question de l'éditeur de score. Changer de type SHALL **convertir** le champ en conservant son **libellé**, ses **options** (libellés), ses **attributs** et son identité (`uuid` local). Les paramètres **propres à un type** (précision par case R3.6, précision globale R3.7, texte éditable R3.8) SHALL rester disponibles le temps du formulaire (aller-retour entre types sans perte) ; seuls ceux du **type retenu** sont enregistrés. Une insertion depuis la palette SHALL créer un **choix unique** par défaut.
 
 ### Requirement 3 — Types de champs et leur configuration
 
