@@ -1,5 +1,13 @@
 # Workflow Git multi-environnement
 
+## Branche de travail : `develop` uniquement
+
+- **Tout le travail se fait sur `develop`** : commits et `push` directement sur
+  `develop`, sans créer de branche de fonctionnalité.
+- **Rien sur `main` à ce stade** : ne jamais commiter, pousser, merger ni ouvrir
+  de pull request vers `main`, et ne pas le proposer. Cette règle tient jusqu'à
+  ce que l'utilisateur décide explicitement du contraire.
+
 Le dépôt est travaillé depuis **deux environnements** :
 
 - **Kiro Web (remote)** — sessions dans le navigateur.
