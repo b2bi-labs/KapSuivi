@@ -75,14 +75,71 @@ réalisation ; l'export rend ce qui existe.
     menu « ⋮ » de la carte — l'éditeur n'existant pas encore, ces actions vivent
     dans la liste. Le clic sur la carte ouvrira l'éditeur en 6.3.
     Tests : `templates_library_view_test.dart`, `base_bilan_screen_test.dart`.
-  - [ ] 6.3 Squelette de l'éditeur : brouillon + Sauvegarder, navigateur de
-    sections (onglets **et** rail + bascule temporaire), précédente / suivante.
-  - [ ] 6.4 Palette (insertion par clic), cartes, blocs titrés imbriqués,
-    élément texte, champs simples. Champs à choix : **une entrée « Choix »**
-    et un **formulaire commun** (choix multiple / unique / liste déroulante)
-    avec conversion de type (R2.23) — prévoir dans `TemplateDefinition` un
-    changement de `type` d'un `ChampModele` à `uuid` constant (`copyWith` ne
-    le permet pas aujourd'hui).
+  - [x] **6.3 Squelette de l'éditeur** (`TemplateDetailScreen`, route
+    `/base-bilan/modeles/:uuid` hors shell ; ouvert au clic sur la carte et
+    après création) : brouillon + **Sauvegarder** (avertissement via
+    `problemes()`, confirmation de sortie), menu « ⋮ » Renommer le modèle /
+    Dupliquer (grisé si modifié) / Supprimer.
+    - `SectionNavigator` (`widgets/sections/`, partagé avec #7) : **onglets**
+      (défilement horizontal, onglet actif gardé visible) **et rail** (220 px,
+      numéro + titre complet) ; réordonnancement par **appui long** puis
+      glisser (souris et tactile) ; « + » (section ajoutée en dernier et
+      activée) ; menu de la section active Renommer / Supprimer (confirmation
+      si non vide, désactivé s'il ne reste qu'une section). Rail replié en
+      onglets sous 1100 px.
+    - **Bascule temporaire** onglets / rail dans le menu « ⋮ »
+      (`presentationSectionsProvider`, en mémoire : locale, non persistée,
+      non synchronisée), **rail par défaut**.
+    - `SectionPager` en haut et en bas (titre de la section cible, masqué aux
+      extrémités) : deux moitiés égales, « précédente » calé à gauche et
+      « suivante » à droite de la zone de contenu (860 px), ligne de hauteur
+      fixe ; le pager du bas reste **en bas de l'écran** si la section est
+      courte (`SliverFillRemaining`). Changer de section ramène en haut.
+    - Contenu de section : aperçu sommaire provisoire, remplacé par les cartes
+      en 6.4.
+    - Tests : `template_detail_screen_test.dart`.
+  - [x] **6.4 Palette, cartes, champs simples** (`widgets/modele/`).
+    - `PaletteModele` : 4 groupes (Mise en forme : texte, bloc titré,
+      tableau ; Saisie : texte court / long, mesure, échelle, choix ; Médias ;
+      Score — R2.15), **clic = insertion en dernier** dans la section active
+      (R2.16) avec configuration par défaut (R2.19) ; panneau permanent 260 px
+      à droite si largeur ≥ 1100 px, sinon **tiroir** (`endDrawer`) ouvert par
+      un **« + » flottant** et refermé après insertion (R2.20). Tableau,
+      échelle, body chart et score affichés **grisés** (configuration en 6.6).
+    - `ElementCard`, au **principe du focus** (R2.25, après essai) : sans
+      focus, rendu réel seul (contour au survol) ; avec focus (clic), contour
+      `primary` + en-tête d'actions (type ; **attributs en boutons bascule**
+      — R2.27, selon `ElementModele.attributsApplicables` — ; filet ;
+      Modifier / Dupliquer). Rendu `ChampApercu` / `TexteApercu`
+      (réutilisables en #7), **libellé au-dessus** du champ (R2.26) ; aperçu
+      grisé si désactivé par défaut ; **bloc titré** : titre + chevron de repli
+      toujours visibles, enfants derrière un filet `secondary` ; tableau :
+      aperçu de la grille. Poignée de glisser-déposer : 6.5.
+    - Formulaires (`showAppFormModal`, avec **Supprimer**) : `ChampForm`
+      (libellé, unité de la mesure, options ; **sélecteur commun choix unique
+      / multiple / liste déroulante** avec conversion à uuid constant, réglages
+      propres à chaque type gardés pendant le formulaire puis réduits au type
+      retenu — R2.23 ; **compact** pour choix unique / multiple avec options
+      d'un mot — widget `ChoixCompact` partagé avec les scores ; **précision**
+      = un seul réglage pour choix unique et multiple (R2.24, R3.6), affiché
+      **sur la ligne de chaque option** pour le choix multiple (R2.28) ; texte
+      modifiable pour la liste), `TexteForm` (paragraphe : gras, italique —
+      pas de style titre, R2.21), `BlocForm` (titre ; confirmation de
+      suppression si non vide). Pas d'attributs dans les formulaires.
+      Lignes à interrupteur cliquables sur toute la largeur.
+    - Modèle : `ChampModele.copyWith(type:)`, champ à choix neuf de libellé
+      « Choix » avec deux options par défaut, accesseurs typés (`unite`,
+      `options`/`OptionChamp`, `precision`, `compact`, `texteEditable` ;
+      params `precision` / `compact` / `texteEditable`),
+      `TypeChamp.estChoix` / `typesChoix` / `compactable` / `precisable`,
+      problèmes « aucune option » et « compact avec options de plusieurs
+      mots » ; `Attribut`, `ElementModele.attributs` /
+      `attributsApplicables` / `avecAttribut` ; `TexteModele` réduit
+      (contenu, gras, italique, invisible PDF — clés `style` / `desactive`
+      ignorées à la lecture).
+    - Insertion dans un bloc : par glisser-déposer (6.5).
+    - Tests : `template_editor_elements_test.dart`, compléments
+      `template_definition_test.dart`.
   - [ ] 6.5 Glisser-déposer (palette + déplacement d'éléments).
   - [ ] 6.6 Champs complexes : tableau, score, body chart, échelle.
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
@@ -176,7 +233,7 @@ réalisation ; l'export rend ce qui existe.
     (tables créées, vue interrogeable, FK uuid appliquées).
 
 Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
-« Modèles ») — prochaine étape : **6.3** (squelette de l'éditeur).
+« Modèles ») — prochaine étape : **6.5** (glisser-déposer).
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).

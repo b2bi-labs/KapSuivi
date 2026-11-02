@@ -1,0 +1,647 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/models/template_definition.dart';
+import '../../data/repositories/template_repository.dart';
+import '../widgets/modele/bloc_form.dart';
+import '../widgets/modele/champ_form.dart';
+import '../widgets/modele/element_card.dart';
+import '../widgets/modele/element_form_commun.dart';
+import '../widgets/modele/palette_modele.dart';
+import '../widgets/modele/texte_form.dart';
+import '../widgets/nom_form.dart';
+import '../widgets/sections/section_navigator.dart';
+import '../widgets/sections/section_pager.dart';
+
+/// Éditeur WYSIWYG d'un **modèle de bilan** (R2.10–R2.22, design §9.6) —
+/// plein écran, hors shell, comme l'éditeur de score.
+///
+/// Les sections s'affichent **une à la fois** via le [SectionNavigator]
+/// (onglets ou rail, bascule temporaire dans le menu « ⋮ »), encadrées par les
+/// boutons précédente / suivante. Toutes les modifications restent dans un
+/// **brouillon** jusqu'au bouton **Sauvegarder** ; quitter avec des
+/// modifications non sauvegardées demande confirmation.
+///
+/// Les éléments s'insèrent depuis la **palette** (à droite en panneau
+/// permanent sur grand écran, sinon en tiroir ouvert depuis l'AppBar) et
+/// s'affichent en **cartes** (rendu réel, Modifier / Dupliquer). Le
+/// glisser-déposer arrive à l'étape 6.5.
+class TemplateDetailScreen extends ConsumerStatefulWidget {
+  const TemplateDetailScreen({super.key, required this.templateUuid});
+
+  final String templateUuid;
+
+  @override
+  ConsumerState<TemplateDetailScreen> createState() =>
+      _TemplateDetailScreenState();
+}
+
+class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
+  /// Dernière version enregistrée (relue depuis la base).
+  Template? _source;
+
+  /// Brouillon en cours d'édition.
+  String _nom = '';
+  TemplateDefinition _def = const TemplateDefinition();
+  bool _initialise = false;
+  bool _sauvegarde = false;
+
+  /// Section affichée.
+  String? _sectionActive;
+
+  /// Sortie autorisée sans confirmation (après suppression / duplication).
+  bool _sortieForcee = false;
+
+  final _scroll = ScrollController();
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Blocs titrés repliés dans l'éditeur (état d'affichage, non enregistré).
+  final Set<String> _replies = {};
+
+  /// Élément qui a le **focus** (en-tête d'actions affiché), ou null.
+  String? _selection;
+
+  /// Largeur max du contenu sur grand écran (lisibilité).
+  static const double _largeurMax = 860;
+
+  /// En dessous, la palette passe en tiroir (R2.20).
+  static const double _largeurMinPalette = 1100;
+
+  bool get _palettePermanente =>
+      MediaQuery.sizeOf(context).width >= _largeurMinPalette;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool get _modifie {
+    final s = _source;
+    if (s == null) return false;
+    return _nom != s.nom ||
+        _def.encode() != TemplateDefinition.decode(s.structure).encode();
+  }
+
+  /// Section active, ramenée sur une section existante si besoin.
+  SectionModele get _section {
+    final s = _sectionActive == null ? null : _def.section(_sectionActive!);
+    return s ?? _def.sections.first;
+  }
+
+  void _maj(TemplateDefinition d) => setState(() => _def = d);
+
+  @override
+  Widget build(BuildContext context) {
+    final templateAsync = ref.watch(templateByUuidProvider(widget.templateUuid));
+
+    return templateAsync.when(
+      loading: () => const Scaffold(
+          body: Center(child: CircularProgressIndicator.adaptive())),
+      error: (e, _) =>
+          const Scaffold(body: Center(child: Text('Une erreur est survenue.'))),
+      data: (template) {
+        if (template == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Modèle introuvable')),
+          );
+        }
+        _source = template;
+        if (!_initialise) {
+          _nom = template.nom;
+          _def = TemplateDefinition.decode(template.structure);
+          // Un modèle garde toujours au moins une section (R2.14).
+          if (_def.sections.isEmpty) _def = TemplateDefinition.nouveau();
+          _initialise = true;
+        }
+
+        return PopScope(
+          canPop: !_modifie || _sortieForcee,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            if (await _confirmerSortie()) _quitter();
+          },
+          child: Scaffold(
+            key: _scaffoldKey,
+            appBar: _appBar(template),
+            // Écran étroit : la palette s'ouvre par un « + » flottant.
+            floatingActionButton: _palettePermanente
+                ? null
+                : FloatingActionButton(
+                    tooltip: 'Insérer un élément',
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    onPressed: () =>
+                        _scaffoldKey.currentState?.openEndDrawer(),
+                    child: const Icon(Icons.add),
+                  ),
+            endDrawer: _palettePermanente
+                ? null
+                : Drawer(
+                    width: PaletteModele.largeur + 20,
+                    child: SafeArea(
+                      child: PaletteModele(onInserer: (e) {
+                        _inserer(e);
+                        // Refermé après une insertion par clic (R2.20).
+                        _scaffoldKey.currentState?.closeEndDrawer();
+                      }),
+                    ),
+                  ),
+            body: SectionNavigator(
+              sections: [
+                for (final s in _def.sections)
+                  SectionNavItem(id: s.uuid, titre: s.titre),
+              ],
+              activeId: _section.uuid,
+              presentation: ref.watch(presentationSectionsProvider),
+              onSelect: _allerA,
+              onReorder: (id, i) => _maj(_def.deplacerSection(id, i)),
+              onAdd: _ajouterSection,
+              onRename: _renommerSection,
+              onDelete: _def.sections.length > 1 ? _supprimerSection : null,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _corps()),
+                  if (_palettePermanente) ...[
+                    const VerticalDivider(width: 1),
+                    SizedBox(
+                      width: PaletteModele.largeur,
+                      child: PaletteModele(onInserer: _inserer),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Mise en page ──────────────────────────────────────────────────────────
+
+  Widget _corps() {
+    final section = _section;
+    final i = _def.indexSection(section.uuid);
+    final precedente = i > 0 ? _def.sections[i - 1] : null;
+    final suivante = i < _def.sections.length - 1 ? _def.sections[i + 1] : null;
+    final pager = SectionPager(
+      precedente: precedente?.titre,
+      suivante: suivante?.titre,
+      onPrecedente: precedente == null ? null : () => _allerA(precedente.uuid),
+      onSuivante: suivante == null ? null : () => _allerA(suivante.uuid),
+    );
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final h = math.max(12.0, (constraints.maxWidth - _largeurMax) / 2);
+      // Un clic hors des éléments retire le focus (les éléments, plus
+      // profonds, gagnent l'arène des gestes).
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () {
+          if (_selection != null) setState(() => _selection = null);
+        },
+        child: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          _padded(h, Padding(padding: const EdgeInsets.only(top: 8), child: pager)),
+          _padded(h, _titreSection(section)),
+          if (section.elements.isEmpty)
+            _padded(
+                h,
+                _Vide(_palettePermanente
+                    ? 'Cette section est vide. Ajoutez des éléments depuis la '
+                        'palette.'
+                    : 'Cette section est vide. Ouvrez la palette pour ajouter '
+                        'des éléments.'))
+          else
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: h),
+              sliver: SliverList.builder(
+                itemCount: section.elements.length,
+                itemBuilder: (ctx, i) => ElementCard(
+                  key: ValueKey(section.elements[i].uuid),
+                  element: section.elements[i],
+                  actions: _actions,
+                ),
+              ),
+            ),
+          // Pager du bas : en bas de l'écran si la section est courte, à la
+          // suite du contenu sinon.
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: h),
+            sliver: SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                    // Écran étroit : place pour le « + » flottant, qui ne
+                    // doit pas masquer « Section suivante ».
+                    padding: EdgeInsets.only(
+                        top: 16, bottom: _palettePermanente ? 16 : 88),
+                    child: pager),
+              ),
+            ),
+          ),
+        ],
+        ),
+      );
+    });
+  }
+
+  Widget _padded(double h, Widget child) => SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: h),
+        sliver: SliverToBoxAdapter(child: child),
+      );
+
+  Widget _titreSection(SectionModele s) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Row(
+          children: [
+            const Icon(Icons.view_agenda_outlined, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(s.titre.isEmpty ? 'Sans titre' : s.titre,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.primary, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      );
+
+  PreferredSizeWidget _appBar(Template template) {
+    final modifie = _modifie;
+    final presentation = ref.watch(presentationSectionsProvider);
+    return AppBar(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      toolbarHeight: 64,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+              modifie
+                  ? 'Modèle de bilan · modifications non sauvegardées'
+                  : 'Modèle de bilan',
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.normal,
+                  color: Colors.white70)),
+          Text(_nom,
+              style: const TextStyle(fontSize: 18),
+              overflow: TextOverflow.ellipsis),
+        ],
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accent,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.white24,
+              disabledForegroundColor: Colors.white54,
+            ),
+            onPressed: modifie && !_sauvegarde ? _sauvegarder : null,
+            icon: const Icon(Icons.save_outlined),
+            label: const Text('Sauvegarder'),
+          ),
+        ),
+        PopupMenuButton<String>(
+          onSelected: (v) => _onMenuAction(v, template),
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+                value: 'renommer',
+                child: ListTile(
+                  leading: Icon(Icons.edit_outlined),
+                  title: Text('Renommer le modèle'),
+                )),
+            const PopupMenuDivider(),
+            // Bascule temporaire (design §9.6.1) : à retirer une fois le
+            // choix onglets / rail tranché.
+            CheckedPopupMenuItem(
+              value: 'onglets',
+              checked: presentation == PresentationSections.onglets,
+              child: const Text('Sections en onglets'),
+            ),
+            CheckedPopupMenuItem(
+              value: 'rail',
+              checked: presentation == PresentationSections.rail,
+              child: const Text('Sections en rail latéral'),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+                value: 'dupliquer',
+                // La copie part de la version enregistrée.
+                enabled: !modifie,
+                child: ListTile(
+                  enabled: !modifie,
+                  leading: const Icon(Icons.copy_outlined),
+                  title: const Text('Dupliquer'),
+                  subtitle: modifie ? const Text('Sauvegardez d\'abord') : null,
+                )),
+            const PopupMenuItem(
+                value: 'supprimer',
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline, color: Colors.red),
+                  title: Text('Supprimer', style: TextStyle(color: Colors.red)),
+                )),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── Éléments ─────────────────────────────────────────────────────────────
+
+  ActionsElement get _actions => ActionsElement(
+        selection: _selection,
+        onSelectionner: (uuid) => setState(() => _selection = uuid),
+        onModifier: _modifier,
+        onDupliquer: _dupliquer,
+        onAttribut: (e, a, v) => _maj(_def.remplacer(e.avecAttribut(a, v))),
+        estReplie: _replies.contains,
+        onBasculerRepli: (uuid) => setState(
+            () => _replies.contains(uuid) ? _replies.remove(uuid) : _replies.add(uuid)),
+      );
+
+  /// Insertion par clic dans la palette : en dernier dans la section active,
+  /// au premier niveau (R2.16), avec la configuration par défaut (R2.19).
+  void _inserer(ElementPalette p) {
+    if (!p.disponible) return;
+    final element = p.creer();
+    setState(() {
+      _def = _def.insererEnDernier(element, _section.uuid);
+      _selection = element.uuid; // l'élément inséré prend le focus
+    });
+    // Montre l'élément inséré.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  /// « Modifier » : formulaire du type d'élément, qui porte aussi Supprimer.
+  Future<void> _modifier(ElementModele e) async {
+    final (String titre, double largeur, Widget Function() form) = switch (e) {
+      ChampModele c => (
+          'Modifier le champ',
+          640.0,
+          () => ChampForm(champ: c),
+        ),
+      TexteModele t => ('Modifier le texte', 640.0, () => TexteForm(texte: t)),
+      BlocModele() => ('Modifier le bloc', 520.0, () => BlocForm(bloc: e)),
+      TableauModele() =>
+        ('Modifier le tableau', 520.0, () => BlocForm(bloc: e)),
+    };
+    final result = await showAppFormModal<ElementFormResult>(
+      context: context,
+      title: titre,
+      maxWidth: largeur,
+      body: (_) => form(),
+    );
+    if (result == null) return;
+    setState(() {
+      if (result.supprimer) {
+        _def = _def.supprimer(e.uuid);
+        if (_selection == e.uuid) _selection = null;
+      } else {
+        _def = _def.remplacer(result.valeur!);
+      }
+    });
+  }
+
+  /// Duplique l'élément juste en dessous ; la copie prend le focus.
+  void _dupliquer(ElementModele e) {
+    final def = _def.dupliquer(e.uuid);
+    final n = def.noeud(e.uuid);
+    String? copie;
+    if (n != null) {
+      final freres = switch (def.trouver(n.conteneurUuid)) {
+        BlocModele b => b.elements,
+        _ => def.section(n.conteneurUuid)?.elements ?? const [],
+      };
+      if (n.index + 1 < freres.length) copie = freres[n.index + 1].uuid;
+    }
+    setState(() {
+      _def = def;
+      _selection = copie ?? _selection;
+    });
+  }
+
+  // ── Sections ─────────────────────────────────────────────────────────────
+
+  /// Change de section et ramène la vue en haut (R2.22).
+  void _allerA(String uuid) {
+    setState(() {
+      if (uuid != _sectionActive) _selection = null;
+      _sectionActive = uuid;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
+  /// Ajoute une section en dernier et l'active (R2.14).
+  void _ajouterSection() {
+    final titres = {for (final s in _def.sections) s.titre};
+    var n = _def.sections.length + 1;
+    while (titres.contains('Section $n')) {
+      n++;
+    }
+    final def = _def.ajouterSection('Section $n');
+    _maj(def);
+    _allerA(def.sections.last.uuid);
+  }
+
+  Future<void> _renommerSection() async {
+    final s = _section;
+    final titre = await showAppFormModal<String>(
+      context: context,
+      title: 'Renommer la section',
+      body: (_) => NomForm(initial: s.titre, hint: 'Ex. Examen clinique'),
+    );
+    if (titre != null && titre.isNotEmpty) {
+      _maj(_def.renommerSection(s.uuid, titre));
+    }
+  }
+
+  Future<void> _supprimerSection() async {
+    final s = _section;
+    if (s.elements.isNotEmpty) {
+      final ok = await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog.adaptive(
+          title: const Text('Supprimer cette section ?'),
+          content: Text('La section « ${s.titre} » et tout son contenu seront '
+              'retirés du modèle.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text('Supprimer'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    final i = _def.indexSection(s.uuid);
+    final def = _def.supprimerSection(s.uuid);
+    _maj(def);
+    // Active la section voisine (la précédente, sinon la nouvelle première).
+    _allerA(def.sections[math.max(0, i - 1)].uuid);
+  }
+
+  // ── Sauvegarde et sortie ─────────────────────────────────────────────────
+
+  Future<void> _sauvegarder() async {
+    final problemes = _def.problemes();
+    if (problemes.isNotEmpty) {
+      final continuer = await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog.adaptive(
+          title: const Text('Modèle incomplet'),
+          content: Text('Le modèle pourra être enregistré, mais il reste des '
+              'points à compléter :\n\n• ${problemes.join('\n• ')}'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Continuer l\'édition')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Sauvegarder quand même'),
+            ),
+          ],
+        ),
+      );
+      if (continuer != true) return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sauvegarde = true);
+    await ref
+        .read(templateRepositoryProvider)
+        .enregistrer(widget.templateUuid, nom: _nom, definition: _def);
+    if (!mounted) return;
+    setState(() => _sauvegarde = false);
+    showAppSnackBar(messenger, 'Modèle sauvegardé', type: TypeMessage.succes);
+  }
+
+  /// Quitte l'écran sans confirmation. Le retour est différé d'une frame pour
+  /// que `PopScope` soit reconstruit avec `canPop: true` avant le pop.
+  void _quitter() {
+    if (!mounted) return;
+    setState(() => _sortieForcee = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.pop();
+    });
+  }
+
+  Future<bool> _confirmerSortie() async {
+    final ok = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog.adaptive(
+        title: const Text('Quitter sans sauvegarder ?'),
+        content: const Text(
+            'Les modifications non sauvegardées de ce modèle seront perdues.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Rester')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Quitter'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  // ── Menu ─────────────────────────────────────────────────────────────────
+
+  Future<void> _onMenuAction(String action, Template template) async {
+    switch (action) {
+      case 'renommer':
+        final nom = await showAppFormModal<String>(
+          context: context,
+          title: 'Renommer le modèle',
+          body: (_) => NomForm(initial: _nom),
+        );
+        // Le renommage fait partie du brouillon (sauvegardé avec le reste).
+        if (nom != null && nom.isNotEmpty) setState(() => _nom = nom);
+      case 'onglets':
+        ref.read(presentationSectionsProvider.notifier).state =
+            PresentationSections.onglets;
+      case 'rail':
+        ref.read(presentationSectionsProvider.notifier).state =
+            PresentationSections.rail;
+        if (MediaQuery.sizeOf(context).width < SectionNavigator.largeurMinRail &&
+            mounted) {
+          showAppSnackBar(
+              ScaffoldMessenger.of(context),
+              'Écran trop étroit pour le rail : les sections restent en '
+              'onglets.');
+        }
+      case 'dupliquer':
+        final uuid =
+            await ref.read(templateRepositoryProvider).dupliquer(template);
+        if (mounted) context.pushReplacement('/base-bilan/modeles/$uuid');
+      case 'supprimer':
+        await _supprimer(template);
+    }
+  }
+
+  Future<void> _supprimer(Template template) async {
+    final confirm = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog.adaptive(
+        title: const Text('Supprimer ce modèle ?'),
+        content: Text('Le modèle « ${template.nom} » sera définitivement '
+            'supprimé. Les bilans déjà réalisés ne sont pas affectés.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    await ref.read(templateRepositoryProvider).supprimer(template.uuid);
+    _quitter();
+  }
+}
+
+class _Vide extends StatelessWidget {
+  const _Vide(this.texte);
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      child: Text(texte, style: TextStyle(color: Colors.grey.shade500)),
+    );
+  }
+}

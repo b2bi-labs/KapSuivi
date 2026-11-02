@@ -52,10 +52,22 @@ lib/
 │   │   └── presentation/
 │   │       ├── screens/
 │   │       │   ├── base_bilan_screen.dart     # 3 onglets (Modèles / Scores / Body Charts)
-│   │       │   └── score_detail_screen.dart   # Éditeur WYSIWYG d'un score (hors shell)
+│   │       │   ├── score_detail_screen.dart   # Éditeur WYSIWYG d'un score (hors shell)
+│   │       │   └── template_detail_screen.dart # Éditeur d'un modèle de bilan (hors shell)
 │   │       └── widgets/
 │   │           ├── body_charts_library_view.dart, scores_library_view.dart, templates_library_view.dart
 │   │           ├── nom_form.dart              # Saisie d'un nom (création / renommage)
+│   │           ├── choix_compact.dart         # Choix compact (bouton segmenté) — scores + modèles
+│   │           ├── modele/                    # Éditeur de modèle de bilan
+│   │           │   ├── palette_modele.dart    # Palette d'insertion (ElementPalette)
+│   │           │   ├── element_card.dart      # Carte d'élément (récursive pour les blocs)
+│   │           │   ├── champ_apercu.dart      # Rendu d'un champ / texte (aperçu, base de la saisie #7)
+│   │           │   ├── champ_form.dart        # Formulaire de champ (choix : type convertible)
+│   │           │   ├── texte_form.dart, bloc_form.dart
+│   │           │   └── element_form_commun.dart # Résultat, attributs, boutons, ligne à interrupteur
+│   │           ├── sections/                  # Partagé éditeur de modèle + réalisation
+│   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail)
+│   │           │   └── section_pager.dart     # Boutons section précédente / suivante
 │   │           └── score/                     # Éditeur de score
 │   │               ├── question_card.dart     # Bloc réordonnable (poignée, id, actions)
 │   │               ├── question_field.dart    # Rendu d'un élément (aperçu + saisie)
@@ -86,7 +98,7 @@ lib/
 - **Widgets partagés** transverses dans `core/widgets/` (ex. `SectionTabBar`).
 - **Getters métier** (`nomComplet`, `initiales`, `estActif`) en extensions dans `app_database.dart`, jamais dans le `.g.dart`.
 - Le **détail traitement** est hors ShellRoute (plein écran, rail principal masqué) et rappelle le nom du patient.
-- Les **éditeurs de la Base Bilan** (score : `/base-bilan/scores/:uuid` ; futur modèle de bilan) sont également **hors ShellRoute**, en plein écran.
+- Les **éditeurs de la Base Bilan** (score : `/base-bilan/scores/:uuid` ; modèle de bilan : `/base-bilan/modeles/:uuid`) sont également **hors ShellRoute**, en plein écran.
 - **Modèles métier JSON** (ex. `ScoreDefinition`) : classes **Dart pur** (sans Flutter) à côté des tables, avec `encode`/`decode`, une clé `version` et la **migration à la lecture** des anciens formats — testables isolément.
 
 ## Convention « sync-ready » (obligatoire pour toute nouvelle table)

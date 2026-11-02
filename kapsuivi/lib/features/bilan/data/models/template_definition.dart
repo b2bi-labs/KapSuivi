@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
 
-import 'score_definition.dart' show StyleTexte;
+import 'score_definition.dart' show SousChampScore;
 
 /// Générateur d'identifiants (injectable pour les tests).
 typedef GenerateurId = String Function();
@@ -30,9 +30,9 @@ String _uuidV4() => const Uuid().v4();
 ///         "params": { "unite": "mm" },
 ///         "attributs": { "desactive": false, "invisiblePdf": false,
 ///                        "memo": false, "suivi": true } },
-///       { "kind": "texte", "uuid": "…", "contenu": "Consigne", "style": "titre",
+///       { "kind": "texte", "uuid": "…", "contenu": "Consigne",
 ///         "gras": false, "italique": false,
-///         "attributs": { "desactive": false, "invisiblePdf": false } },
+///         "attributs": { "invisiblePdf": false } },
 ///       { "kind": "bloc", "uuid": "…", "titre": "Épaule", "attributs": {…},
 ///         "elements": [ … ] },
 ///       { "kind": "tableau", "uuid": "…", "titre": "Amplitudes",
@@ -425,6 +425,15 @@ class TemplateDefinition {
           if (c.type == TypeChamp.bodyChart && c.fondUuid == null) {
             p.add('$ou : « ${c.libelle} » n\'a pas de fond de body chart.');
           }
+          if (c.type.estChoix &&
+              !c.options.any((o) => o.libelle.trim().isNotEmpty)) {
+            p.add('$ou : « ${c.libelle} » n\'a aucune option.');
+          }
+          if (c.compact &&
+              !c.options.every((o) => SousChampScore.estUnSeulMot(o.libelle))) {
+            p.add('$ou : « ${c.libelle} » est compact mais a des options de '
+                'plusieurs mots.');
+          }
         case TexteModele t:
           if (t.contenu.trim().isEmpty) p.add('$ou : un texte est vide.');
         case BlocModele():
@@ -572,6 +581,20 @@ class AttributsModele {
         'suivi': suivi,
       };
 
+  bool valeur(Attribut a) => switch (a) {
+        Attribut.desactive => desactive,
+        Attribut.invisiblePdf => invisiblePdf,
+        Attribut.memo => memo,
+        Attribut.suivi => suivi,
+      };
+
+  AttributsModele avec(Attribut a, bool v) => switch (a) {
+        Attribut.desactive => copyWith(desactive: v),
+        Attribut.invisiblePdf => copyWith(invisiblePdf: v),
+        Attribut.memo => copyWith(memo: v),
+        Attribut.suivi => copyWith(suivi: v),
+      };
+
   AttributsModele copyWith({
     bool? desactive,
     bool? invisiblePdf,
@@ -584,6 +607,17 @@ class AttributsModele {
         memo: memo ?? this.memo,
         suivi: suivi ?? this.suivi,
       );
+}
+
+/// L'un des 4 attributs d'un élément (R6.1).
+enum Attribut {
+  desactive('Désactivé'),
+  invisiblePdf('Invisible dans le PDF'),
+  memo('Mémo'),
+  suivi('Suivi');
+
+  const Attribut(this.libelle);
+  final String libelle;
 }
 
 // ── Éléments ────────────────────────────────────────────────────────────────
@@ -610,6 +644,42 @@ enum TypeChamp {
 
   /// Insertion conditionnée au choix d'une référence en librairie (R2.19).
   bool get exigeReference => this == score || this == bodyChart;
+
+  /// Champ à options : choix multiple, choix unique ou liste déroulante. Ces
+  /// trois types partagent un même formulaire et se convertissent l'un en
+  /// l'autre (R2.23).
+  bool get estChoix =>
+      this == choixMultiple || this == choixUnique || this == listeDeroulante;
+
+  /// Types à choix, dans l'ordre du sélecteur du formulaire.
+  static const List<TypeChamp> typesChoix = [
+    choixUnique,
+    choixMultiple,
+    listeDeroulante,
+  ];
+
+  /// Affichable en **compact** (bouton segmenté sur la ligne du libellé),
+  /// comme les questions à options des scores. Pas la liste déroulante.
+  bool get compactable => this == choixUnique || this == choixMultiple;
+
+  /// Admet un **champ de précision** (texte court) : un seul pour le choix
+  /// unique (R3.7) ; un par option **cochée** pour le choix multiple (R3.6).
+  bool get precisable => this == choixUnique || this == choixMultiple;
+}
+
+/// Option d'un champ à choix (libellé).
+class OptionChamp {
+  const OptionChamp({required this.libelle});
+
+  final String libelle;
+
+  factory OptionChamp.fromJson(Object? json) {
+    if (json is String) return OptionChamp(libelle: json);
+    if (json is! Map) return const OptionChamp(libelle: '');
+    return OptionChamp(libelle: json['libelle'] as String? ?? '');
+  }
+
+  Map<String, Object?> toJson() => {'libelle': libelle};
 }
 
 /// Élément d'une section ou d'un bloc titré.
@@ -622,6 +692,41 @@ sealed class ElementModele {
 
   /// Copie profonde avec de nouveaux uuids (duplication).
   ElementModele copierAvecNouveauxIds(GenerateurId genererId);
+
+  /// Valeurs par défaut des attributs de l'élément.
+  AttributsModele get attributs;
+
+  /// Attributs qui s'appliquent à cet élément :
+  ///  - champ : les 4, `suivi` réservé aux valeurs chiffrées (R6.6) ;
+  ///  - texte : `invisiblePdf` seul (R2.21) ;
+  ///  - bloc titré / tableau : désactivé, invisible PDF, mémo (le suivi
+  ///    concerne une valeur chiffrée, pas un conteneur).
+  List<Attribut> get attributsApplicables => switch (this) {
+        ChampModele c => [
+            Attribut.desactive,
+            Attribut.invisiblePdf,
+            Attribut.memo,
+            if (c.type.suiviApplicable) Attribut.suivi,
+          ],
+        TexteModele() => const [Attribut.invisiblePdf],
+        BlocModele() || TableauModele() => const [
+            Attribut.desactive,
+            Attribut.invisiblePdf,
+            Attribut.memo,
+          ],
+      };
+
+  /// Copie avec l'attribut [a] à [valeur] (sans effet s'il ne s'applique pas).
+  ElementModele avecAttribut(Attribut a, bool valeur) {
+    if (!attributsApplicables.contains(a)) return this;
+    final at = attributs.avec(a, valeur);
+    return switch (this) {
+      ChampModele c => c.copyWith(attributs: at),
+      TexteModele t => t.copyWith(invisiblePdf: at.invisiblePdf),
+      BlocModele b => b.copyWith(attributs: at),
+      TableauModele t => t.copyWith(attributs: at),
+    };
+  }
 
   /// Bloc titré ou tableau (compte dans la profondeur d'imbrication).
   bool get estBloc => this is BlocModele || this is TableauModele;
@@ -670,16 +775,27 @@ class ChampModele extends ElementModele {
     return ChampModele(
       uuid: genererId(),
       type: type,
-      libelle: type.libelle,
-      params: params ?? const {},
+      // Un champ à choix change de type à volonté : libellé neutre.
+      libelle: type.estChoix ? 'Choix' : type.libelle,
+      params: params ?? _paramsParDefaut(type),
     );
   }
+
+  static Map<String, Object?> _paramsParDefaut(TypeChamp type) => type.estChoix
+      ? {
+          'options': [
+            const OptionChamp(libelle: 'Option 1').toJson(),
+            const OptionChamp(libelle: 'Option 2').toJson(),
+          ],
+        }
+      : const {};
 
   @override
   final String uuid;
   final TypeChamp type;
   final String libelle;
   final Map<String, Object?> params;
+  @override
   final AttributsModele attributs;
 
   /// Score référencé (type `score`).
@@ -689,6 +805,31 @@ class ChampModele extends ElementModele {
   /// Fond de body chart proposé par défaut (type `bodyChart`).
   String? get fondUuid =>
       type == TypeChamp.bodyChart ? params['fondUuid'] as String? : null;
+
+  // Paramètres typés (lecture de [params]) :
+
+  /// Unité fixée dans le modèle (mesure, R3.3).
+  String? get unite {
+    final u = params['unite'];
+    return u is String && u.trim().isNotEmpty ? u : null;
+  }
+
+  /// Options d'un champ à choix (R3.6–R3.8).
+  List<OptionChamp> get options => [
+        for (final o in (params['options'] as List? ?? const []))
+          OptionChamp.fromJson(o),
+      ];
+
+  /// Champ de **précision** activé pour tout le champ : un texte court pour le
+  /// choix unique (R3.7), un par option cochée pour le choix multiple (R3.6).
+  bool get precision => type.precisable && params['precision'] == true;
+
+  /// Affichage **compact** : bouton segmenté sur la ligne du libellé, options
+  /// d'un seul mot (choix unique / multiple).
+  bool get compact => type.compactable && params['compact'] == true;
+
+  /// Liste déroulante : texte choisi éditable à la saisie (R3.8).
+  bool get texteEditable => params['texteEditable'] == true;
 
   factory ChampModele.fromJson(Map<String, dynamic> json) => ChampModele(
         uuid: json['uuid'] as String,
@@ -710,14 +851,18 @@ class ChampModele extends ElementModele {
         'attributs': attributs.toJson(),
       };
 
+  /// Copie modifiée, **même uuid**. Changer [type] convertit le champ (ex.
+  /// liste déroulante → choix unique, R2.23) : l'appelant fournit les
+  /// [params] adaptés au nouveau type.
   ChampModele copyWith({
+    TypeChamp? type,
     String? libelle,
     Map<String, Object?>? params,
     AttributsModele? attributs,
   }) =>
       ChampModele(
         uuid: uuid,
-        type: type,
+        type: type ?? this.type,
         libelle: libelle ?? this.libelle,
         params: params ?? this.params,
         attributs: attributs ?? this.attributs,
@@ -733,16 +878,16 @@ class ChampModele extends ElementModele {
       );
 }
 
-/// Texte statique (titre ou paragraphe) : sans valeur ni lignée ; seuls
-/// `desactive` et `invisiblePdf` s'y appliquent (R2.21).
+/// Texte statique (paragraphe : consigne, information) : sans valeur ni
+/// lignée (R2.21). Pas de style « titre » (les **blocs titrés** structurent
+/// le modèle) et pas d'attribut désactivé : seul **invisible PDF** s'y
+/// applique.
 class TexteModele extends ElementModele {
   const TexteModele({
     required this.uuid,
     this.contenu = '',
-    this.style = StyleTexte.texte,
     this.gras = false,
     this.italique = false,
-    this.desactive = false,
     this.invisiblePdf = false,
   });
 
@@ -752,21 +897,22 @@ class TexteModele extends ElementModele {
   @override
   final String uuid;
   final String contenu;
-  final StyleTexte style;
   final bool gras;
   final bool italique;
-  final bool desactive;
   final bool invisiblePdf;
 
+  /// Attributs sous la forme commune (seul `invisiblePdf` peut être vrai).
+  @override
+  AttributsModele get attributs => AttributsModele(invisiblePdf: invisiblePdf);
+
+  /// Les anciennes clés `style` / `attributs.desactive` sont ignorées.
   factory TexteModele.fromJson(Map<String, dynamic> json) {
     final attributs = AttributsModele.fromJson(json['attributs']);
     return TexteModele(
       uuid: json['uuid'] as String,
       contenu: json['contenu'] as String? ?? '',
-      style: json['style'] == 'titre' ? StyleTexte.titre : StyleTexte.texte,
       gras: json['gras'] as bool? ?? false,
       italique: json['italique'] as bool? ?? false,
-      desactive: attributs.desactive,
       invisiblePdf: attributs.invisiblePdf,
     );
   }
@@ -776,27 +922,22 @@ class TexteModele extends ElementModele {
         'kind': 'texte',
         'uuid': uuid,
         'contenu': contenu,
-        'style': style.name,
         'gras': gras,
         'italique': italique,
-        'attributs': {'desactive': desactive, 'invisiblePdf': invisiblePdf},
+        'attributs': {'invisiblePdf': invisiblePdf},
       };
 
   TexteModele copyWith({
     String? contenu,
-    StyleTexte? style,
     bool? gras,
     bool? italique,
-    bool? desactive,
     bool? invisiblePdf,
   }) =>
       TexteModele(
         uuid: uuid,
         contenu: contenu ?? this.contenu,
-        style: style ?? this.style,
         gras: gras ?? this.gras,
         italique: italique ?? this.italique,
-        desactive: desactive ?? this.desactive,
         invisiblePdf: invisiblePdf ?? this.invisiblePdf,
       );
 
@@ -804,10 +945,8 @@ class TexteModele extends ElementModele {
   TexteModele copierAvecNouveauxIds(GenerateurId genererId) => TexteModele(
         uuid: genererId(),
         contenu: contenu,
-        style: style,
         gras: gras,
         italique: italique,
-        desactive: desactive,
         invisiblePdf: invisiblePdf,
       );
 }
@@ -827,6 +966,7 @@ class BlocModele extends ElementModele {
   @override
   final String uuid;
   final String titre;
+  @override
   final AttributsModele attributs;
   final List<ElementModele> elements;
 
@@ -901,6 +1041,7 @@ class TableauModele extends ElementModele {
   @override
   final String uuid;
   final String titre;
+  @override
   final AttributsModele attributs;
 
   /// En-têtes de colonne.

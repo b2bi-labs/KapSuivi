@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/text_utils.dart';
@@ -18,9 +19,8 @@ import 'nom_form.dart';
 /// - **Favoris en tête** puis ordre alphabétique (tri fourni par
 ///   [TemplateRepository.watchAll], R1.13). L'étoile de la carte bascule le
 ///   favori avec une **écriture immédiate** (R1.12).
-/// - Création (FAB), duplication et suppression (menu de la carte).
-///
-/// L'ouverture de l'éditeur au clic sur la carte arrive avec la tâche 6.3.
+/// - Création (FAB, puis ouverture de l'éditeur), duplication et suppression
+///   (menu de la carte). Un clic sur la carte ouvre l'éditeur plein écran.
 class TemplatesLibraryView extends ConsumerStatefulWidget {
   const TemplatesLibraryView({super.key});
 
@@ -66,6 +66,7 @@ class _TemplatesLibraryViewState extends ConsumerState<TemplatesLibraryView> {
                           return _TemplateCard(
                             key: ValueKey(t.uuid),
                             template: t,
+                            onOuvrir: () => _ouvrir(t.uuid),
                             onFavori: () =>
                                 _repo.definirFavori(t.uuid, !t.favori),
                             onDupliquer: () => _dupliquer(t),
@@ -97,10 +98,13 @@ class _TemplatesLibraryViewState extends ConsumerState<TemplatesLibraryView> {
           const NomForm(hint: 'Ex. Bilan de l\'épaule', actionLabel: 'Créer'),
     );
     if (nom == null || nom.isEmpty) return;
-    await _repo.creer(nom);
+    final uuid = await _repo.creer(nom);
     showAppSnackBar(messenger, 'Modèle « $nom » créé',
         type: TypeMessage.succes);
+    if (mounted) _ouvrir(uuid);
   }
+
+  void _ouvrir(String uuid) => context.push('/base-bilan/modeles/$uuid');
 
   Future<void> _dupliquer(Template t) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -142,12 +146,14 @@ class _TemplateCard extends StatelessWidget {
   const _TemplateCard({
     super.key,
     required this.template,
+    required this.onOuvrir,
     required this.onFavori,
     required this.onDupliquer,
     required this.onSupprimer,
   });
 
   final Template template;
+  final VoidCallback onOuvrir;
   final VoidCallback onFavori;
   final VoidCallback onDupliquer;
   final VoidCallback onSupprimer;
@@ -167,7 +173,10 @@ class _TemplateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final favori = template.favori;
     return AppCard(
+      onTap: onOuvrir,
       child: ListTile(
+        // Laisse l'InkWell d'AppCard imposer le curseur « main ».
+        mouseCursor: MouseCursor.defer,
         leading: const CircleAvatar(
           backgroundColor: AppColors.secondary,
           foregroundColor: AppColors.primaryDark,

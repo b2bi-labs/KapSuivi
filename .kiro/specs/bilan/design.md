@@ -321,8 +321,8 @@ imposeraient des requêtes récursives) :
 
 Element =
   | { kind: 'champ',   uuid, type, libelle, params, attributs }
-  | { kind: 'texte',   uuid, contenu, style: 'texte'|'titre', gras, italique,
-      attributs: { desactive, invisiblePdf } }                                 ← statique, sans valeur ni lignée
+  | { kind: 'texte',   uuid, contenu, gras, italique,
+      attributs: { invisiblePdf } }                                            ← paragraphe statique, sans valeur ni lignée
   | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
   | { kind: 'tableau', uuid, titre, attributs, colonnes: [en-têtes], lignes: [en-têtes],
       cases: [[ champ | null ]] }                                              ← un champ par case, jamais de bloc
@@ -421,8 +421,9 @@ Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
 
 #### 9.6.1 Onglets vs rail latéral — décision ouverte (à trancher à l'usage)
 
-Les deux présentations du navigateur sont implémentées en #6 ; une **bascule
-temporaire** (menu « ⋮ » de l'AppBar de l'éditeur, préférence locale non
+Les deux présentations du navigateur sont implémentées en #6, **rail par
+défaut** (préférence exprimée au premier essai, 6.3 ; repli en onglets sous
+1100 px) ; une **bascule temporaire** (menu « ⋮ » de l'AppBar de l'éditeur, préférence locale non
 synchronisée) permet de les comparer sur appareil réel. Une fois le choix fait,
 la présentation non retenue et la bascule sont **supprimées**, et ce paragraphe
 est remplacé par la décision.

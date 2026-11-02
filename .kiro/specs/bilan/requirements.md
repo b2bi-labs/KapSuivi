@@ -111,23 +111,31 @@ Template / Bilan
 > **Palette latérale d'insertion**
 >
 > 15. The éditeur SHALL présenter une **palette latérale** listant les éléments insérables, groupés :
->     - **Mise en forme** : **texte** (titre ou paragraphe statique : consigne, intertitre — sans valeur) ;
->     - **Blocs** : bloc titré, bloc tableau ;
->     - **Saisie** : texte court, texte long, mesure, échelle ;
->     - **Choix** : **une seule entrée « Choix »** couvrant choix multiple (cases à cocher), choix unique (radio) et liste déroulante — le type se choisit dans le formulaire du champ (R2.23) ;
+>     - **Mise en forme** : **texte** (paragraphe statique : consigne, information — sans valeur), **bloc titré**, **bloc tableau** ;
+>     - **Saisie** : texte court, texte long, mesure, échelle, et **une seule entrée « Choix »** couvrant choix multiple (cases à cocher), choix unique (radio) et liste déroulante — le type se choisit dans le formulaire du champ (R2.23) ;
 >     - **Médias** : photo, vidéo, body chart ;
 >     - **Score**.
+>
+>     Pas de texte d'aide en tête de palette.
 > 16. WHEN le kiné fait un **simple clic** sur un élément de la palette THEN le système SHALL l'insérer **en dernier** dans la section de l'onglet actif (au premier niveau).
 > 17. WHEN le kiné fait **glisser** un élément de la palette dans le formulaire THEN le système SHALL l'insérer à la **position de dépôt**, y compris **à l'intérieur d'un bloc titré** ou dans une **case vide** d'un bloc tableau (champ uniquement), un **indicateur d'insertion** matérialisant la position pendant le glissement. Un dépôt invalide (bloc dans une case, profondeur max dépassée) SHALL être refusé visuellement.
 > 18. WHEN un élément déjà placé est glissé THEN le système SHALL permettre de le **déplacer** au sein de la section, **entrer/sortir d'un bloc**, et le déposer sur un **onglet** de section pour le déplacer à la fin de cette section.
 > 19. WHEN l'élément inséré est un **score** ou un **body chart** THEN le système SHALL ouvrir immédiatement le sélecteur de score / de fond (référence obligatoire) ; annuler la sélection annule l'insertion. Les autres éléments SHALL être insérés avec une configuration par défaut, modifiable ensuite via **Modifier**.
-> 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un bouton de l'AppBar, en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
+> 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un **bouton « + » flottant** en bas à droite (FAB `accent`, comme « Nouveau modèle » dans la librairie), en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
 >
-> 21. The élément **texte** SHALL reprendre le texte statique de l'éditeur de score : contenu, style **Texte** ou **Titre**, **gras**, **italique**. Il n'a **aucune valeur** ni lignée : seuls les attributs **désactivé** et **invisible PDF** s'y appliquent (ni mémo ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est désactivé ou invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
+> 21. The élément **texte** SHALL être un **paragraphe** statique : contenu, **gras**, **italique** — **pas de style titre** (les **blocs titrés** structurent le modèle). Il n'a **aucune valeur** ni lignée : seul l'attribut **invisible PDF** s'y applique (ni désactivé, ni mémo, ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
 >
 > **Champs à choix — un seul formulaire (comme les questions du score)**
 >
-> 23. The **choix multiple**, **choix unique** et **liste déroulante** SHALL partager **un même formulaire** d'édition, avec un **sélecteur de type** (bouton segmenté, une icône par segment) en tête, sur le modèle du formulaire de question de l'éditeur de score. Changer de type SHALL **convertir** le champ en conservant son **libellé**, ses **options** (libellés), ses **attributs** et son identité (`uuid` local). Les paramètres **propres à un type** (précision par case R3.6, précision globale R3.7, texte éditable R3.8) SHALL rester disponibles le temps du formulaire (aller-retour entre types sans perte) ; seuls ceux du **type retenu** sont enregistrés. Une insertion depuis la palette SHALL créer un **choix unique** par défaut.
+> 23. The **choix multiple**, **choix unique** et **liste déroulante** SHALL partager **un même formulaire** d'édition, avec un **sélecteur de type** (bouton segmenté, une icône par segment) en tête, sur le modèle du formulaire de question de l'éditeur de score. Changer de type SHALL **convertir** le champ en conservant son **libellé**, ses **options** (libellés), ses **attributs** et son identité (`uuid` local). Les paramètres **propres à un type** (précision par case R3.6, précision globale R3.7, texte éditable R3.8) SHALL rester disponibles le temps du formulaire (aller-retour entre types sans perte) ; seuls ceux du **type retenu** sont enregistrés. Une insertion depuis la palette SHALL créer un **choix unique** par défaut, de libellé **« Choix »**.
+> 24. The **choix unique** et **choix multiple** SHALL proposer, comme les questions à options des scores, un mode **compact** : bouton segmenté sur la ligne du libellé, chaque option limitée à **un seul mot** (validé à la saisie). La **liste déroulante** n'a pas de mode compact. La **précision** (R3.6, R3.7) est un réglage **unique** du champ, partagé par le choix unique et le choix multiple.
+>
+> **Allègement visuel — principe du focus (retour d'essai 6.4)**
+>
+> 25. The éléments de l'éditeur SHALL s'afficher **sans cadre ni en-tête** par défaut (seul le rendu réel, contour léger au survol). Un clic / tap donne le **focus** à un élément : il est alors entouré (`primary`) et son **en-tête d'actions** apparaît (type, attributs actifs, Modifier / Dupliquer, puis poignée de glisser-déposer en 6.5). Un seul élément a le focus ; un clic hors des éléments ou un changement de section le retire ; un élément inséré ou dupliqué prend le focus. Le **bloc titré** garde toujours visibles son titre et son chevron de repli. Ceci précise R2.10 et R2.11 (la « carte » n'est matérialisée qu'au focus).
+> 27. The **attributs par défaut** (R2.5) SHALL se basculer depuis l'**en-tête d'actions** de l'élément qui a le focus — **boutons bascule** (icône outline / pleine, pastille `secondary` si actif, infobulle explicative) à droite, séparés des boutons Modifier / Dupliquer par un filet — et **non** dans le formulaire modal. Seuls les attributs applicables sont proposés : champ = désactivé, invisible PDF, mémo, et suivi pour une valeur chiffrée ; bloc titré / tableau = désactivé, invisible PDF, mémo ; texte = invisible PDF.
+> 28. WHEN le **choix multiple** a un champ de précision THEN chaque option SHALL porter son champ de précision **sur la même ligne** que sa case, en texte de même taille que l'option (saisi pour chaque option cochée). En compact, la ligne étant occupée par le bouton segmenté, la précision est placée sous le bouton.
+> 26. The **libellé** d'un champ SHALL être affiché **au-dessus** de sa zone de saisie (jamais en placeholder), pour tous les types — texte court / long, mesure et liste déroulante compris ; en compact, il est sur la même ligne que le bouton segmenté.
 
 ### Requirement 3 — Types de champs et leur configuration
 
@@ -140,7 +148,7 @@ Template / Bilan
 3. The **mesure** SHALL accepter un nombre réel ET porter une **unité fixée dans le template**.
 4. The **photo** SHALL permettre d'attacher une ou plusieurs images (capturées ou importées), stockées chiffrées.
 5. The **vidéo** SHALL permettre d'attacher une vidéo courte, stockée chiffrée, ET SHALL être **non exportable en PDF**.
-6. The **cases à cocher** (choix multiple) SHALL permettre, en option, un **champ texte court de précision par case**.
+6. The **cases à cocher** (choix multiple) SHALL permettre, en option, un **champ texte court de précision par case** — option activée **globalement** pour le champ dans le modèle (un seul réglage), la précision étant ensuite saisie **pour chaque option cochée** à la réalisation.
 7. The **bouton radio** (choix unique) SHALL permettre, en option, un **champ texte court de précision global**.
 8. The **liste déroulante** (choix unique) SHALL permettre, en option, l'**édition du texte** choisi (texte court pré-rempli par le modèle).
 9. The **échelle** (seekbar) SHALL être personnalisable : unité, minimum, maximum, pas, et **seuils de couleur**.

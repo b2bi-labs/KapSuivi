@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kapsuivi/features/bilan/data/models/score_definition.dart'
-    show StyleTexte;
 import 'package:kapsuivi/features/bilan/data/models/template_definition.dart';
 
 void main() {
@@ -36,7 +34,6 @@ void main() {
               TexteModele(
                   uuid: id(),
                   contenu: 'Consigne',
-                  style: StyleTexte.titre,
                   gras: true,
                   invisiblePdf: true),
               s)
@@ -52,7 +49,7 @@ void main() {
       expect(relu.toJson()['version'], TemplateDefinition.formatVersion);
 
       final texte = relu.sections.single.elements[1] as TexteModele;
-      expect(texte.style, StyleTexte.titre);
+      expect(texte.contenu, 'Consigne');
       expect(texte.gras, isTrue);
       expect(texte.invisiblePdf, isTrue);
 
@@ -363,6 +360,127 @@ void main() {
       expect(TypeChamp.score.suiviApplicable, isTrue);
       expect(TypeChamp.texteCourt.suiviApplicable, isFalse);
       expect(TypeChamp.photo.suiviApplicable, isFalse);
+    });
+  });
+
+  group('attributs applicables', () {
+    test('texte : invisible PDF seul ; anciennes clés style / désactivé '
+        'ignorées', () {
+      final t = TexteModele.fromJson({
+        'kind': 'texte',
+        'uuid': 't',
+        'contenu': 'Consigne',
+        'style': 'titre',
+        'attributs': {'desactive': true, 'invisiblePdf': true},
+      });
+      expect(t.attributsApplicables, [Attribut.invisiblePdf]);
+      expect(t.attributs.desactive, isFalse);
+      expect(t.invisiblePdf, isTrue);
+      expect(t.toJson().containsKey('style'), isFalse);
+      // Un attribut non applicable est sans effet.
+      expect(t.avecAttribut(Attribut.desactive, true).attributs.desactive,
+          isFalse);
+    });
+
+    test('champ : suivi réservé aux valeurs chiffrées ; bloc sans suivi', () {
+      expect(champ(TypeChamp.mesure).attributsApplicables,
+          contains(Attribut.suivi));
+      expect(champ(TypeChamp.texteCourt).attributsApplicables,
+          isNot(contains(Attribut.suivi)));
+      expect(BlocModele.nouveau(genererId: id).attributsApplicables,
+          [Attribut.desactive, Attribut.invisiblePdf, Attribut.memo]);
+
+      final c = champ(TypeChamp.mesure).avecAttribut(Attribut.memo, true);
+      expect(c.attributs.memo, isTrue);
+      expect((c as ChampModele).type, TypeChamp.mesure);
+    });
+  });
+
+  group('champs à choix (R2.23)', () {
+    test('un nouveau champ à choix : libellé « Choix », deux options', () {
+      for (final t in TypeChamp.typesChoix) {
+        expect(champ(t).libelle, 'Choix');
+        expect(champ(t).options.map((o) => o.libelle),
+            ['Option 1', 'Option 2']);
+      }
+      expect(champ(TypeChamp.mesure).libelle, 'Mesure');
+      expect(champ(TypeChamp.mesure).params, isEmpty);
+    });
+
+    test('conversion de type : même uuid, libellé, options, attributs', () {
+      final liste = champ(TypeChamp.listeDeroulante).copyWith(
+        libelle: 'Douleur',
+        attributs: const AttributsModele(memo: true),
+      );
+      final radio = liste.copyWith(type: TypeChamp.choixUnique);
+      expect(radio.uuid, liste.uuid);
+      expect(radio.type, TypeChamp.choixUnique);
+      expect(radio.libelle, 'Douleur');
+      expect(radio.options.map((o) => o.libelle), ['Option 1', 'Option 2']);
+      expect(radio.attributs.memo, isTrue);
+
+      // Remplacement dans l'arbre par uuid (« Modifier » de l'éditeur).
+      var def = TemplateDefinition.nouveau(genererId: id);
+      def = def.insererEnDernier(liste, def.sections.single.uuid);
+      def = def.remplacer(radio);
+      expect((def.trouver(liste.uuid) as ChampModele).type,
+          TypeChamp.choixUnique);
+    });
+
+    test('paramètres typés relus depuis le JSON', () {
+      ChampModele lire(String type, Map<String, Object?> params) =>
+          ChampModele.fromJson({
+            'kind': 'champ',
+            'uuid': 'c',
+            'type': type,
+            'libelle': 'Signes',
+            'params': params,
+          });
+      final params = {
+        'options': [
+          {'libelle': 'Rougeur'},
+          'Œdème', // forme courte tolérée
+        ],
+        'precision': true,
+        'compact': true,
+        'texteEditable': true,
+        'unite': ' ',
+      };
+
+      final multiple = lire('choixMultiple', params);
+      expect(multiple.options.map((o) => o.libelle), ['Rougeur', 'Œdème']);
+      expect(multiple.precision, isTrue); // une précision par option cochée
+      expect(multiple.compact, isTrue);
+      expect(multiple.unite, isNull); // unité blanche = pas d'unité
+
+      // Réglages sans effet hors des types concernés.
+      final liste = lire('listeDeroulante', params);
+      expect(liste.texteEditable, isTrue);
+      expect(liste.compact, isFalse); // pas de compact pour une liste
+      expect(liste.precision, isFalse);
+      expect(const OptionChamp(libelle: 'A').toJson(), {'libelle': 'A'});
+    });
+
+    test('compact : options d\'un seul mot exigées', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      def = def.insererEnDernier(
+          champ(TypeChamp.choixUnique, {
+            'compact': true,
+            'options': [
+              {'libelle': 'Droite'},
+              {'libelle': 'Les deux'},
+            ],
+          }),
+          def.sections.single.uuid);
+      expect(def.problemes().any((m) => m.contains('compact')), isTrue);
+    });
+
+    test('champ à choix sans option signalé', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      def = def.insererEnDernier(
+          champ(TypeChamp.choixUnique, {'options': <Object>[]}),
+          def.sections.single.uuid);
+      expect(def.problemes().any((m) => m.contains('aucune option')), isTrue);
     });
   });
 }

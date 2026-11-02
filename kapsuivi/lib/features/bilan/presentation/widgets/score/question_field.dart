@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/common/formula/formula.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/score_definition.dart';
+import '../choix_compact.dart';
 
 /// Rendu d'un élément du formulaire de score : question, texte ou résultat.
 ///
@@ -92,63 +93,21 @@ class _QuestionFieldState extends State<QuestionField> {
     );
   }
 
-  /// Ligne compacte : libellé à gauche, bouton segmenté aligné à droite (réduit
-  /// si la place manque, pour rester sur la même ligne).
-  Widget _ligneCompacte(String libelle, Widget segmente) {
-    return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Text(libelle, style: Theme.of(context).textTheme.titleSmall),
-          ),
-          const SizedBox(width: 12),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.7),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: segmente,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Taille de la coche de sélection d'un segment, et espace coche → libellé.
-  static const double _tailleCoche = 18;
-  static const double _espaceCoche = 6;
-
-  /// Segments d'une question compacte, avec un emplacement de coche **toujours
-  /// réservé** : la largeur du bouton ne varie pas à la sélection.
-  ///
-  /// - non sélectionné : libellé **centré**, l'espace de la coche réparti de
-  ///   part et d'autre ;
-  /// - sélectionné : coche + libellé, l'ensemble centré (comportement
-  ///   Material 3 : le libellé se décale d'une demi-coche).
-  List<ButtonSegment<int>> _segments(SousChampScore s, Set<int> selection) => [
-        for (var i = 0; i < s.options.length; i++)
-          ButtonSegment(
-            value: i,
-            label: selection.contains(i)
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.check, size: _tailleCoche),
-                      const SizedBox(width: _espaceCoche),
-                      Text(s.options[i].libelle),
-                    ],
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: (_tailleCoche + _espaceCoche) / 2),
-                    child: Text(s.options[i].libelle),
-                  ),
-            tooltip: widget.afficherValeurs
-                ? 'Valeur : ${formatNombre(s.options[i].valeur)}'
-                : null,
-          ),
-      ];
+  /// Question compacte : libellé + bouton segmenté sur la même ligne
+  /// ([ChoixCompact], partagé avec les champs à choix des modèles).
+  Widget _compacte(SousChampScore s, Set<int> selection,
+          {required bool multiple,
+          required ValueChanged<Set<int>> onChanged}) =>
+      ChoixCompact(
+        libelle: s.libelle,
+        options: [for (final o in s.options) o.libelle],
+        selection: selection,
+        multiple: multiple,
+        onChanged: onChanged,
+        infobulles: widget.afficherValeurs
+            ? [for (final o in s.options) 'Valeur : ${formatNombre(o.valeur)}']
+            : null,
+      );
 
   Widget _mesure(SousChampScore s) {
     final bornes = (s.min != null || s.max != null)
@@ -188,18 +147,8 @@ class _QuestionFieldState extends State<QuestionField> {
   Widget _cases(SousChampScore s) {
     final coches = (widget.valeur as Set<int>?) ?? const <int>{};
     if (s.compact) {
-      return _ligneCompacte(
-        s.libelle,
-        SegmentedButton<int>(
-          segments: _segments(s, coches),
-          selected: coches,
-          multiSelectionEnabled: true,
-          emptySelectionAllowed: true,
-          // Coche gérée par _segments (emplacement réservé, largeur stable).
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) => widget.onChanged?.call(sel),
-        ),
-      );
+      return _compacte(s, coches,
+          multiple: true, onChanged: (sel) => widget.onChanged?.call(sel));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,20 +177,11 @@ class _QuestionFieldState extends State<QuestionField> {
   Widget _radio(SousChampScore s) {
     if (s.compact) {
       final choisi = widget.valeur as int?;
-      return _ligneCompacte(
-        s.libelle,
-        SegmentedButton<int>(
-          segments:
-              _segments(s, choisi == null ? const <int>{} : {choisi}),
-          selected: choisi == null ? const <int>{} : {choisi},
-          // Re-cliquer l'option choisie la désélectionne (non renseigné).
-          emptySelectionAllowed: true,
-          // Coche gérée par _segments (emplacement réservé, largeur stable).
-          showSelectedIcon: false,
-          onSelectionChanged: (sel) =>
-              widget.onChanged?.call(sel.isEmpty ? null : sel.first),
-        ),
-      );
+      // Re-cliquer l'option choisie la désélectionne (non renseigné).
+      return _compacte(s, choisi == null ? const <int>{} : {choisi},
+          multiple: false,
+          onChanged: (sel) =>
+              widget.onChanged?.call(sel.isEmpty ? null : sel.first));
     }
     return RadioGroup<int>(
       groupValue: widget.valeur as int?,
