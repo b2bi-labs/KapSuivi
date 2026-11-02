@@ -140,7 +140,32 @@ réalisation ; l'export rend ce qui existe.
     - Insertion dans un bloc : par glisser-déposer (6.5).
     - Tests : `template_editor_elements_test.dart`, compléments
       `template_definition_test.dart`.
-  - [ ] 6.5 Glisser-déposer (palette + déplacement d'éléments).
+  - [x] **6.5 Glisser-déposer** (`widgets/modele/glisser_deposer.dart`, une
+    seule mécanique `Draggable` / `DragTarget`, design §9.6).
+    - **Sources** : entrées de la palette (glisser immédiat à la souris,
+      **appui long** sur tactile pour ne pas confisquer le défilement ; depuis
+      le tiroir : appui long, qui referme le tiroir — son voile masquerait les
+      cibles) ; **poignée** `drag_indicator` dans l'en-tête de l'élément qui a
+      le focus (immédiate). Aperçu compact (icône + libellé) ancré au
+      pointeur ; l'élément déplacé reste estompé à sa place.
+    - **Cibles** : chaque élément (moitié haute = **avant**, basse =
+      **après** ; la cible la plus profonde l'emporte → enfants d'un bloc) ;
+      **bloc vide**, **section vide**, **case vide de tableau** (champ seul) ;
+      **espace sous le contenu** = fin de section ; **section du rail / des
+      onglets** = fin de cette section (R2.18, message si autre section).
+      Indicateur : trait `accent` si valide, **rouge** si refusé (profondeur
+      max, bloc/texte dans une case, bloc dans son propre contenu — via
+      `TemplateDefinition.verifierInsertion`) ; une zone qui refuse ne laisse
+      pas le dépôt « retomber » sur la cible englobante.
+    - Dépôt depuis la palette = **copie à uuid neuf** (pas de doublon) ;
+      l'élément déposé prend le focus. **Défilement automatique** près du
+      haut / bas de la zone de contenu ; fin de glisser garantie par un
+      `Listener` (relâché hors cible, source démontée).
+    - `SectionNavigator` : paramètres `peutDeposer` / `onDeposer`
+      (indépendants de l'éditeur, réutilisables en réalisation).
+    - Tests : `template_editor_glisser_test.dart` (palette → section vide /
+      fin de section / bloc vide, poignée avant / dans un bloc, refus du 4e
+      niveau, dépôt sur une section du rail).
   - [ ] 6.6 Champs complexes : tableau, score, body chart, échelle.
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
   implémentation : format et extension du fichier d'échange, embarquement des
@@ -233,7 +258,7 @@ réalisation ; l'export rend ce qui existe.
     (tables créées, vue interrogeable, FK uuid appliquées).
 
 Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
-« Modèles ») — prochaine étape : **6.5** (glisser-déposer).
+« Modèles ») — prochaine étape : **6.6** (tableau, score, body chart, échelle).
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).

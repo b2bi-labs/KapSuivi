@@ -144,14 +144,14 @@ void main() {
     await monter(tester);
     await tester.tap(entree('Bloc titré'));
     await tester.pumpAndSettle();
-    expect(find.text('Bloc vide.'), findsOneWidget);
+    expect(find.textContaining('Bloc vide.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Replier'));
     await tester.pumpAndSettle();
-    expect(find.text('Bloc vide.'), findsNothing);
+    expect(find.textContaining('Bloc vide.'), findsNothing);
     await tester.tap(find.byTooltip('Déplier'));
     await tester.pumpAndSettle();
-    expect(find.text('Bloc vide.'), findsOneWidget);
+    expect(find.textContaining('Bloc vide.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Dupliquer'));
     await tester.pumpAndSettle();

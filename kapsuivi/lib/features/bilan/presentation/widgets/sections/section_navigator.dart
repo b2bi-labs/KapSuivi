@@ -53,7 +53,15 @@ class SectionNavigator extends StatelessWidget {
     this.onAdd,
     this.onRename,
     this.onDelete,
+    this.peutDeposer,
+    this.onDeposer,
   });
+
+  /// Dépôt d'un élément glissé **sur une section** (R2.18) : [peutDeposer]
+  /// valide la donnée pour la section, [onDeposer] l'applique (en fin de
+  /// section). Null = pas de dépôt.
+  final bool Function(String sectionId, Object donnee)? peutDeposer;
+  final void Function(String sectionId, Object donnee)? onDeposer;
 
   final List<SectionNavItem> sections;
   final String activeId;
@@ -151,12 +159,17 @@ class _SectionTabsState extends State<_SectionTabs> {
                   return ReorderableDelayedDragStartListener(
                     key: ValueKey(s.id),
                     index: i,
-                    child: _Onglet(
-                      key: actif ? _activeKey : null,
-                      titre: s.titre,
-                      actif: actif,
-                      onTap: () => nav.onSelect(s.id),
-                      menu: actif ? _MenuSection(navigator: nav) : null,
+                    child: _CibleSection(
+                      navigator: nav,
+                      sectionId: s.id,
+                      builder: (cible) => _Onglet(
+                        key: actif ? _activeKey : null,
+                        titre: s.titre,
+                        actif: actif,
+                        cible: cible,
+                        onTap: () => nav.onSelect(s.id),
+                        menu: actif ? _MenuSection(navigator: nav) : null,
+                      ),
                     ),
                   );
                 },
@@ -182,12 +195,16 @@ class _Onglet extends StatelessWidget {
     required this.titre,
     required this.actif,
     required this.onTap,
+    this.cible = false,
     this.menu,
   });
 
   final String titre;
   final bool actif;
   final VoidCallback onTap;
+
+  /// Survolé par un élément glissé déposable ici.
+  final bool cible;
   final Widget? menu;
 
   @override
@@ -202,6 +219,9 @@ class _Onglet extends StatelessWidget {
           decoration: BoxDecoration(
             color: actif ? AppColors.secondary : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+                color: cible ? AppColors.accent : Colors.transparent,
+                width: 2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -258,12 +278,17 @@ class _SectionRail extends StatelessWidget {
                   return ReorderableDelayedDragStartListener(
                     key: ValueKey(s.id),
                     index: i,
-                    child: _EntreeRail(
-                      numero: i + 1,
-                      titre: s.titre,
-                      actif: actif,
-                      onTap: () => nav.onSelect(s.id),
-                      menu: actif ? _MenuSection(navigator: nav) : null,
+                    child: _CibleSection(
+                      navigator: nav,
+                      sectionId: s.id,
+                      builder: (cible) => _EntreeRail(
+                        numero: i + 1,
+                        titre: s.titre,
+                        actif: actif,
+                        cible: cible,
+                        onTap: () => nav.onSelect(s.id),
+                        menu: actif ? _MenuSection(navigator: nav) : null,
+                      ),
                     ),
                   );
                 },
@@ -292,6 +317,7 @@ class _EntreeRail extends StatelessWidget {
     required this.titre,
     required this.actif,
     required this.onTap,
+    this.cible = false,
     this.menu,
   });
 
@@ -299,6 +325,9 @@ class _EntreeRail extends StatelessWidget {
   final String titre;
   final bool actif;
   final VoidCallback onTap;
+
+  /// Survolé par un élément glissé déposable ici.
+  final bool cible;
   final Widget? menu;
 
   @override
@@ -308,7 +337,11 @@ class _EntreeRail extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Material(
         color: actif ? AppColors.secondary : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+              color: cible ? AppColors.accent : Colors.transparent, width: 2),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -348,6 +381,32 @@ class _EntreeRail extends StatelessWidget {
 }
 
 // ── Commun ──────────────────────────────────────────────────────────────────
+
+/// Cible de dépôt d'une section (onglet ou entrée du rail) : un élément
+/// glissé dessus est déplacé / inséré en fin de section (R2.18).
+class _CibleSection extends StatelessWidget {
+  const _CibleSection({
+    required this.navigator,
+    required this.sectionId,
+    required this.builder,
+  });
+
+  final SectionNavigator navigator;
+  final String sectionId;
+  final Widget Function(bool cible) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final peut = navigator.peutDeposer;
+    final deposer = navigator.onDeposer;
+    if (peut == null || deposer == null) return builder(false);
+    return DragTarget<Object>(
+      onWillAcceptWithDetails: (d) => peut(sectionId, d.data),
+      onAcceptWithDetails: (d) => deposer(sectionId, d.data),
+      builder: (context, candidats, _) => builder(candidats.isNotEmpty),
+    );
+  }
+}
 
 /// Menu de la section active : Renommer / Supprimer.
 class _MenuSection extends StatelessWidget {

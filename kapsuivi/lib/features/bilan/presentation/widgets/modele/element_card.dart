@@ -3,6 +3,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/template_definition.dart';
 import 'champ_apercu.dart';
 import 'element_form_commun.dart';
+import 'glisser_deposer.dart';
 
 /// Actions et état de l'éditeur partagés par les éléments (portés par
 /// l'écran, qui tient le brouillon et la sélection).
@@ -15,7 +16,11 @@ class ActionsElement {
     required this.onAttribut,
     required this.estReplie,
     required this.onBasculerRepli,
+    required this.glisser,
   });
+
+  /// Glisser-déposer (poignée, cibles de dépôt).
+  final ControleurGlisser glisser;
 
   /// Élément qui a le **focus** (null = aucun).
   final String? selection;
@@ -39,16 +44,28 @@ class ActionsElement {
 ///
 /// Un **bloc titré** affiche toujours son titre (avec le chevron de repli,
 /// R2.11) et ses enfants, indentés derrière un filet `secondary` ; chaque
-/// enfant prend le focus indépendamment. La poignée de glisser-déposer arrive
-/// avec l'étape 6.5.
+/// enfant prend le focus indépendamment.
+///
+/// **Glisser-déposer** (R2.17, R2.18) : l'élément se déplace par la poignée de
+/// son en-tête ; il est aussi **cible** de dépôt — moitié haute = insertion
+/// avant, moitié basse = après, matérialisée par un trait (accent si valide,
+/// rouge si refusé). La cible la plus profonde l'emporte (enfant d'un bloc).
 class ElementCard extends StatefulWidget {
   const ElementCard({
     super.key,
     required this.element,
+    required this.conteneurUuid,
+    required this.index,
     required this.actions,
   });
 
   final ElementModele element;
+
+  /// Section ou bloc titré contenant l'élément, et sa position (dépôt avant /
+  /// après).
+  final String conteneurUuid;
+  final int index;
+
   final ActionsElement actions;
 
   @override
@@ -58,12 +75,35 @@ class ElementCard extends StatefulWidget {
 class _ElementCardState extends State<ElementCard> {
   bool _survol = false;
 
+  /// Dépôt en cours de survol : avant (true) / après (false), null sinon.
+  bool? _avant;
+  bool _depotValide = true;
+
+  DestinationModele _destination(bool avant) => DansConteneur(
+      widget.conteneurUuid,
+      index: widget.index + (avant ? 0 : 1));
+
+  void _survolDepot(DragTargetDetails<DonneeGlisser> d) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox) return;
+    final avant = box.globalToLocal(d.offset).dy < box.size.height / 2;
+    final valide =
+        widget.actions.glisser.verifier(d.data, _destination(avant)) == null;
+    if (avant != _avant || valide != _depotValide) {
+      setState(() {
+        _avant = avant;
+        _depotValide = valide;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = widget.element;
     final actions = widget.actions;
     final focus = actions.selection == e.uuid;
     final desactive = e.attributs.desactive;
+    final deplace = actions.glisser.enGlissement == e.uuid;
 
     final couleurBord = focus
         ? AppColors.primary
@@ -71,7 +111,7 @@ class _ElementCardState extends State<ElementCard> {
             ? Colors.grey.shade300
             : Colors.transparent;
 
-    return MouseRegion(
+    final element = MouseRegion(
       onEnter: (_) => setState(() => _survol = true),
       onExit: (_) => setState(() => _survol = false),
       child: GestureDetector(
@@ -101,6 +141,40 @@ class _ElementCardState extends State<ElementCard> {
         ),
       ),
     );
+
+    return DragTarget<DonneeGlisser>(
+      // Toujours candidat (la cible la plus profonde capte le survol) ; la
+      // validité dépend de la moitié survolée, évaluée dans onMove.
+      onWillAcceptWithDetails: (_) => true,
+      onMove: _survolDepot,
+      onLeave: (_) => setState(() => _avant = null),
+      onAcceptWithDetails: (d) {
+        final avant = _avant ?? true;
+        setState(() => _avant = null);
+        final dest = _destination(avant);
+        if (actions.glisser.verifier(d.data, dest) == null) {
+          actions.glisser.deposer(d.data, dest);
+        }
+      },
+      builder: (context, _, _) => Opacity(
+        // L'élément déplacé reste visible, estompé, à sa place d'origine.
+        opacity: deplace ? 0.4 : 1,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            element,
+            if (_avant != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _avant! ? 0 : null,
+                bottom: _avant! ? null : 0,
+                child: IndicateurInsertion(valide: _depotValide),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _contenu(ElementModele e) {
@@ -109,7 +183,9 @@ class _ElementCardState extends State<ElementCard> {
       ChampModele c => Padding(padding: p, child: ChampApercu(champ: c)),
       TexteModele t => Padding(padding: p, child: TexteApercu(texte: t)),
       BlocModele b => _ContenuBloc(bloc: b, actions: widget.actions),
-      TableauModele t => Padding(padding: p, child: _ApercuTableau(tableau: t)),
+      TableauModele t => Padding(
+          padding: p,
+          child: _ApercuTableau(tableau: t, glisser: widget.actions.glisser)),
     };
   }
 }
@@ -135,9 +211,29 @@ class _EnTete extends StatelessWidget {
 
     return Container(
       color: AppColors.secondaryLight.withValues(alpha: 0.35),
-      padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+      padding: const EdgeInsets.fromLTRB(0, 0, 4, 0),
       child: Row(
         children: [
+          // Poignée : glisser immédiat, souris comme tactile (c'est une
+          // poignée dédiée, elle ne gêne pas le défilement).
+          SourceGlisser(
+            donnee: () => ElementExistant(e.uuid),
+            icone: icone,
+            libelle: _libelleGlisse(e, type),
+            controleur: actions.glisser,
+            appuiLong: false,
+            child: const MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: Tooltip(
+                message: 'Glisser pour déplacer',
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  child: Icon(Icons.drag_indicator,
+                      size: 20, color: AppColors.primaryDark),
+                ),
+              ),
+            ),
+          ),
           Icon(icone, size: 16, color: AppColors.primaryDark),
           const SizedBox(width: 6),
           Expanded(
@@ -181,6 +277,17 @@ class _EnTete extends StatelessWidget {
     );
   }
 
+}
+
+/// Libellé de l'aperçu de glisser : titre / libellé / début du texte.
+String _libelleGlisse(ElementModele e, String type) {
+  final l = switch (e) {
+    ChampModele c => c.libelle,
+    TexteModele t => t.contenu,
+    BlocModele b => b.titre,
+    TableauModele t => t.titre,
+  };
+  return l.trim().isEmpty ? type : l.trim();
 }
 
 /// Bouton bascule d'un attribut par défaut : icône outline (inactif) /
@@ -278,19 +385,24 @@ class _ContenuBloc extends StatelessWidget {
                     left: BorderSide(color: AppColors.secondary, width: 3)),
               ),
               child: bloc.elements.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 10, horizontal: 4),
-                      child: Text('Bloc vide.',
-                          style: TextStyle(color: Colors.grey.shade500)),
+                  // Bloc vide : zone de dépôt (R2.17).
+                  ? ZoneDepot(
+                      destination: DansConteneur(bloc.uuid, index: 0),
+                      controleur: actions.glisser,
+                      builder: (context, survol) => _ZoneVide(
+                        texte: 'Bloc vide. Glissez-y des éléments.',
+                        survol: survol,
+                      ),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final e in bloc.elements)
+                        for (var i = 0; i < bloc.elements.length; i++)
                           ElementCard(
-                              key: ValueKey(e.uuid),
-                              element: e,
+                              key: ValueKey(bloc.elements[i].uuid),
+                              element: bloc.elements[i],
+                              conteneurUuid: bloc.uuid,
+                              index: i,
                               actions: actions),
                       ],
                     ),
@@ -301,12 +413,40 @@ class _ContenuBloc extends StatelessWidget {
   }
 }
 
+/// Zone vide recevant un dépôt (bloc vide, section vide) : bordure `accent`
+/// si le dépôt survolé est valide, rouge s'il est refusé.
+class _ZoneVide extends StatelessWidget {
+  const _ZoneVide({required this.texte, required this.survol});
+
+  final String texte;
+  final bool? survol;
+
+  @override
+  Widget build(BuildContext context) {
+    final couleur = switch (survol) {
+      true => AppColors.accent,
+      false => AppColors.error,
+      null => Colors.transparent,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: couleur, width: 1.5),
+      ),
+      child: Text(texte, style: TextStyle(color: Colors.grey.shade500)),
+    );
+  }
+}
+
 /// Aperçu d'un tableau : titre, en-têtes de colonnes / lignes et cases (vides
-/// ou libellé du champ). L'édition de la grille arrive à l'étape 6.6.
+/// ou libellé du champ). Une case **vide** reçoit un champ par dépôt (R2.17).
+/// L'édition de la grille arrive à l'étape 6.6.
 class _ApercuTableau extends StatelessWidget {
-  const _ApercuTableau({required this.tableau});
+  const _ApercuTableau({required this.tableau, required this.glisser});
 
   final TableauModele tableau;
+  final ControleurGlisser glisser;
 
   @override
   Widget build(BuildContext context) {
@@ -345,11 +485,23 @@ class _ApercuTableau extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     entete: true),
                 for (var c = 0; c < t.colonnes.length; c++)
-                  cellule(Text(
-                    t.cases[l][c]?.libelle ?? '—',
-                    style: TextStyle(
-                        color: t.cases[l][c] == null ? Colors.grey : null),
-                  )),
+                  t.cases[l][c] != null
+                      ? cellule(Text(t.cases[l][c]!.libelle))
+                      : ZoneDepot(
+                          destination:
+                              DansCase(t.uuid, ligne: l, colonne: c),
+                          controleur: glisser,
+                          builder: (context, survol) => Container(
+                            padding: const EdgeInsets.all(8),
+                            color: switch (survol) {
+                              true => AppColors.accent.withValues(alpha: 0.2),
+                              false => AppColors.error.withValues(alpha: 0.15),
+                              null => null,
+                            },
+                            child: const Text('—',
+                                style: TextStyle(color: Colors.grey)),
+                          ),
+                        ),
               ]),
           ],
         ),

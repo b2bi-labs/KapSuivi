@@ -64,6 +64,7 @@ lib/
 │   │           │   ├── champ_apercu.dart      # Rendu d'un champ / texte (aperçu, base de la saisie #7)
 │   │           │   ├── champ_form.dart        # Formulaire de champ (choix : type convertible)
 │   │           │   ├── texte_form.dart, bloc_form.dart
+│   │           │   ├── glisser_deposer.dart   # Sources / zones de dépôt, indicateur d'insertion
 │   │           │   └── element_form_commun.dart # Résultat, attributs, boutons, ligne à interrupteur
 │   │           ├── sections/                  # Partagé éditeur de modèle + réalisation
 │   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail)

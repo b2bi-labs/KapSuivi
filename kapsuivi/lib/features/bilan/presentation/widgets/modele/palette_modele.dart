@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/template_definition.dart';
+import 'glisser_deposer.dart';
 
 /// Groupe d'éléments de la palette (R2.15, regroupé après essai : blocs avec
 /// la mise en forme, choix avec la saisie).
@@ -70,10 +71,23 @@ enum ElementPalette {
 /// Affichée en panneau permanent à droite sur grand écran, ou dans un tiroir
 /// (`endDrawer`) sur écran étroit — la mise en page est à la charge de
 /// l'écran.
+///
+/// Un élément peut aussi être **glissé** vers sa position de dépôt (R2.17).
+/// Dans le tiroir, le glisser démarre par appui long et referme le tiroir
+/// ([onDebutGlisser]) pour dégager le formulaire.
 class PaletteModele extends StatelessWidget {
-  const PaletteModele({super.key, required this.onInserer});
+  const PaletteModele({
+    super.key,
+    required this.onInserer,
+    required this.glisser,
+    this.enTiroir = false,
+    this.onDebutGlisser,
+  });
 
   final ValueChanged<ElementPalette> onInserer;
+  final ControleurGlisser glisser;
+  final bool enTiroir;
+  final VoidCallback? onDebutGlisser;
 
   /// Largeur du panneau.
   static const double largeur = 260;
@@ -100,7 +114,18 @@ class PaletteModele extends StatelessWidget {
                     fontWeight: FontWeight.w600)),
           ),
           for (final e in ElementPalette.values)
-            if (e.groupe == g) _Entree(element: e, onTap: () => onInserer(e)),
+            if (e.groupe == g)
+              e.disponible
+                  ? SourceGlisser(
+                      donnee: () => NouvelElement(e.creer()),
+                      icone: e.icone,
+                      libelle: e.libelle,
+                      controleur: glisser,
+                      appuiLong: enTiroir ? true : null,
+                      onDebut: onDebutGlisser,
+                      child: _Entree(element: e, onTap: () => onInserer(e)),
+                    )
+                  : _Entree(element: e, onTap: () => onInserer(e)),
         ],
       ],
     );

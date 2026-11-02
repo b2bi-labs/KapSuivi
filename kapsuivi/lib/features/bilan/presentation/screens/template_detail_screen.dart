@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_form_modal.dart';
@@ -13,6 +15,7 @@ import '../widgets/modele/bloc_form.dart';
 import '../widgets/modele/champ_form.dart';
 import '../widgets/modele/element_card.dart';
 import '../widgets/modele/element_form_commun.dart';
+import '../widgets/modele/glisser_deposer.dart';
 import '../widgets/modele/palette_modele.dart';
 import '../widgets/modele/texte_form.dart';
 import '../widgets/nom_form.dart';
@@ -67,6 +70,14 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   /// Élément qui a le **focus** (en-tête d'actions affiché), ou null.
   String? _selection;
 
+  /// Élément existant en cours de déplacement (estompé), ou null.
+  String? _enGlissement;
+
+  /// Défilement automatique pendant un glisser, près des bords de la zone.
+  final _zoneScroll = GlobalKey();
+  Timer? _autoScroll;
+  double _vitesseScroll = 0;
+
   /// Largeur max du contenu sur grand écran (lisibilité).
   static const double _largeurMax = 860;
 
@@ -78,6 +89,7 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
 
   @override
   void dispose() {
+    _autoScroll?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -128,7 +140,12 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
             if (didPop) return;
             if (await _confirmerSortie()) _quitter();
           },
-          child: Scaffold(
+          // Fin de glisser garantie (relâché hors cible, source démontée
+          // — ex. tiroir de palette refermé pendant le glisser).
+          child: Listener(
+            onPointerUp: (_) => _finGlisser(),
+            onPointerCancel: (_) => _finGlisser(),
+            child: Scaffold(
             key: _scaffoldKey,
             appBar: _appBar(template),
             // Écran étroit : la palette s'ouvre par un « + » flottant.
@@ -147,11 +164,18 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
                 : Drawer(
                     width: PaletteModele.largeur + 20,
                     child: SafeArea(
-                      child: PaletteModele(onInserer: (e) {
-                        _inserer(e);
-                        // Refermé après une insertion par clic (R2.20).
-                        _scaffoldKey.currentState?.closeEndDrawer();
-                      }),
+                      child: PaletteModele(
+                        glisser: _glisser,
+                        enTiroir: true,
+                        // Le voile du tiroir masquerait les cibles de dépôt.
+                        onDebutGlisser: () =>
+                            _scaffoldKey.currentState?.closeEndDrawer(),
+                        onInserer: (e) {
+                          _inserer(e);
+                          // Refermé après une insertion par clic (R2.20).
+                          _scaffoldKey.currentState?.closeEndDrawer();
+                        },
+                      ),
                     ),
                   ),
             body: SectionNavigator(
@@ -166,6 +190,11 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
               onAdd: _ajouterSection,
               onRename: _renommerSection,
               onDelete: _def.sections.length > 1 ? _supprimerSection : null,
+              // Déposer sur une section : en fin de section (R2.18).
+              peutDeposer: (id, d) =>
+                  d is DonneeGlisser &&
+                  _verifierDepot(d, DansConteneur(id)) == null,
+              onDeposer: (id, d) => _deposerSurSection(id, d as DonneeGlisser),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -174,12 +203,14 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
                     const VerticalDivider(width: 1),
                     SizedBox(
                       width: PaletteModele.largeur,
-                      child: PaletteModele(onInserer: _inserer),
+                      child: PaletteModele(
+                          glisser: _glisser, onInserer: _inserer),
                     ),
                   ],
                 ],
               ),
             ),
+          ),
           ),
         );
       },
@@ -205,6 +236,7 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
       // Un clic hors des éléments retire le focus (les éléments, plus
       // profonds, gagnent l'arène des gestes).
       return GestureDetector(
+        key: _zoneScroll,
         behavior: HitTestBehavior.translucent,
         onTap: () {
           if (_selection != null) setState(() => _selection = null);
@@ -217,11 +249,19 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
           if (section.elements.isEmpty)
             _padded(
                 h,
-                _Vide(_palettePermanente
-                    ? 'Cette section est vide. Ajoutez des éléments depuis la '
-                        'palette.'
-                    : 'Cette section est vide. Ouvrez la palette pour ajouter '
-                        'des éléments.'))
+                // Section vide : zone de dépôt (R2.17).
+                ZoneDepot(
+                  destination: DansConteneur(section.uuid, index: 0),
+                  controleur: _glisser,
+                  builder: (context, survol) => _Vide(
+                    _palettePermanente
+                        ? 'Cette section est vide. Ajoutez des éléments '
+                            'depuis la palette (clic ou glisser).'
+                        : 'Cette section est vide. Ouvrez la palette pour '
+                            'ajouter des éléments.',
+                    survol: survol,
+                  ),
+                ))
           else
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: h),
@@ -230,24 +270,39 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
                 itemBuilder: (ctx, i) => ElementCard(
                   key: ValueKey(section.elements[i].uuid),
                   element: section.elements[i],
+                  conteneurUuid: section.uuid,
+                  index: i,
                   actions: _actions,
                 ),
               ),
             ),
           // Pager du bas : en bas de l'écran si la section est courte, à la
-          // suite du contenu sinon.
+          // suite du contenu sinon. L'espace libre au-dessus reçoit un dépôt
+          // **en fin de section**.
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: h),
             sliver: SliverFillRemaining(
               hasScrollBody: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                    // Écran étroit : place pour le « + » flottant, qui ne
-                    // doit pas masquer « Section suivante ».
-                    padding: EdgeInsets.only(
-                        top: 16, bottom: _palettePermanente ? 16 : 88),
-                    child: pager),
+              child: ZoneDepot(
+                destination: DansConteneur(section.uuid),
+                controleur: _glisser,
+                builder: (context, survol) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (survol != null && section.elements.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: IndicateurInsertion(valide: survol),
+                      ),
+                    const Spacer(),
+                    Padding(
+                        // Écran étroit : place pour le « + » flottant, qui ne
+                        // doit pas masquer « Section suivante ».
+                        padding: EdgeInsets.only(
+                            top: 16, bottom: _palettePermanente ? 16 : 88),
+                        child: pager),
+                  ],
+                ),
               ),
             ),
           ),
@@ -369,10 +424,110 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         onModifier: _modifier,
         onDupliquer: _dupliquer,
         onAttribut: (e, a, v) => _maj(_def.remplacer(e.avecAttribut(a, v))),
+        glisser: _glisser,
         estReplie: _replies.contains,
         onBasculerRepli: (uuid) => setState(
             () => _replies.contains(uuid) ? _replies.remove(uuid) : _replies.add(uuid)),
       );
+
+  // ── Glisser-déposer (R2.17, R2.18) ───────────────────────────────────────
+
+  ControleurGlisser get _glisser => ControleurGlisser(
+        verifier: _verifierDepot,
+        deposer: _deposer,
+        enGlissement: _enGlissement,
+        onDebut: (d) {
+          if (d is ElementExistant) setState(() => _enGlissement = d.uuid);
+        },
+        onFin: _finGlisser,
+        onDeplacement: _majAutoScroll,
+      );
+
+  /// Raison du refus du dépôt (profondeur, bloc dans une case, bloc dans son
+  /// propre contenu…), ou null s'il est valide.
+  RefusInsertion? _verifierDepot(DonneeGlisser d, DestinationModele dest) {
+    final element = switch (d) {
+      NouvelElement(:final element) => element,
+      ElementExistant(:final uuid) => _def.trouver(uuid),
+    };
+    if (element == null) return RefusInsertion.destinationIntrouvable;
+    return _def.verifierInsertion(element, dest);
+  }
+
+  /// Applique un dépôt : insertion d'une copie neuve (palette) ou
+  /// déplacement ; l'élément déposé prend le focus.
+  void _deposer(DonneeGlisser d, DestinationModele dest) {
+    _finGlisser();
+    try {
+      switch (d) {
+        case NouvelElement(:final element):
+          final e = element.copierAvecNouveauxIds(const Uuid().v4);
+          setState(() {
+            _def = _def.inserer(e, dest);
+            _selection = e.uuid;
+          });
+        case ElementExistant(:final uuid):
+          setState(() {
+            _def = _def.deplacer(uuid, dest);
+            _selection = uuid;
+          });
+      }
+    } on InsertionInvalideException catch (e) {
+      showAppSnackBar(ScaffoldMessenger.of(context), e.raison.message,
+          type: TypeMessage.erreur);
+    }
+  }
+
+  /// Dépôt sur une section du navigateur : en fin de section. Vers une autre
+  /// section que l'active, l'élément quitte la vue : on le signale.
+  void _deposerSurSection(String sectionId, DonneeGlisser d) {
+    _deposer(d, DansConteneur(sectionId));
+    if (sectionId != _section.uuid && mounted) {
+      setState(() => _selection = null);
+      final titre = _def.section(sectionId)?.titre ?? '';
+      showAppSnackBar(ScaffoldMessenger.of(context),
+          'Ajouté à la fin de la section « $titre »');
+    }
+  }
+
+  /// Défile quand le pointeur approche du haut / bas de la zone de contenu.
+  void _majAutoScroll(Offset global) {
+    final box = _zoneScroll.currentContext?.findRenderObject();
+    if (box is! RenderBox || !_scroll.hasClients) return;
+    final p = box.globalToLocal(global);
+    const marge = 60.0, max = 18.0;
+    var v = 0.0;
+    if (p.dx >= 0 && p.dx <= box.size.width) {
+      if (p.dy < marge) {
+        v = -((marge - p.dy) / marge).clamp(0.0, 1.0) * max;
+      } else if (p.dy > box.size.height - marge) {
+        v = ((p.dy - (box.size.height - marge)) / marge).clamp(0.0, 1.0) *
+            max;
+      }
+    }
+    _vitesseScroll = v;
+    if (v == 0) {
+      _autoScroll?.cancel();
+      _autoScroll = null;
+    } else {
+      _autoScroll ??=
+          Timer.periodic(const Duration(milliseconds: 16), (_) {
+        if (!_scroll.hasClients) return;
+        final pos = _scroll.position;
+        final cible = (pos.pixels + _vitesseScroll)
+            .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+        if (cible != pos.pixels) _scroll.jumpTo(cible);
+      });
+    }
+  }
+
+  void _finGlisser() {
+    _autoScroll?.cancel();
+    _autoScroll = null;
+    if (_enGlissement != null && mounted) {
+      setState(() => _enGlissement = null);
+    }
+  }
 
   /// Insertion par clic dans la palette : en dernier dans la section active,
   /// au premier niveau (R2.16), avec la configuration par défaut (R2.19).
@@ -633,14 +788,25 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   }
 }
 
+/// Message de section vide ; [survol] : dépôt valide (accent) / refusé (rouge).
 class _Vide extends StatelessWidget {
-  const _Vide(this.texte);
+  const _Vide(this.texte, {this.survol});
   final String texte;
+  final bool? survol;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+    final couleur = switch (survol) {
+      true => AppColors.accent,
+      false => AppColors.error,
+      null => Colors.transparent,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: couleur, width: 1.5),
+      ),
       child: Text(texte, style: TextStyle(color: Colors.grey.shade500)),
     );
   }
