@@ -90,7 +90,7 @@ Template / Bilan
 >
 > **Imbrication des blocs**
 >
-> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés ou tableaux), récursivement. La profondeur d'imbrication SHALL être **limitée** (cible : **3 niveaux** de blocs sous la section) ; au-delà, l'insertion SHALL être refusée avec un message explicite.
+> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés ou tableaux), récursivement. La profondeur d'imbrication SHALL être **limitée** à **3 niveaux** de blocs sous la section ; au-delà, l'insertion SHALL être refusée avec un message explicite.
 > 8. The **bloc tableau** SHALL contenir **un champ par case** (case vide autorisée) et SHALL **ne pas** contenir de bloc. Le changement du nombre de lignes/colonnes SHALL demander confirmation s'il supprime des cases non vides.
 > 9. WHEN un attribut **désactivé** ou **invisible PDF** est posé sur un bloc THEN il SHALL s'appliquer à **tous ses descendants** (à la réalisation et au PDF, R6.3/R6.4).
 >
@@ -108,6 +108,7 @@ Template / Bilan
 > **Palette latérale d'insertion**
 >
 > 15. The éditeur SHALL présenter une **palette latérale** listant les éléments insérables, groupés :
+>     - **Mise en forme** : **texte** (titre ou paragraphe statique : consigne, intertitre — sans valeur) ;
 >     - **Blocs** : bloc titré, bloc tableau ;
 >     - **Saisie** : texte court, texte long, mesure, échelle ;
 >     - **Choix** : choix multiple (cases à cocher), choix unique (radio), liste déroulante ;
@@ -117,7 +118,9 @@ Template / Bilan
 > 17. WHEN le kiné fait **glisser** un élément de la palette dans le formulaire THEN le système SHALL l'insérer à la **position de dépôt**, y compris **à l'intérieur d'un bloc titré** ou dans une **case vide** d'un bloc tableau (champ uniquement), un **indicateur d'insertion** matérialisant la position pendant le glissement. Un dépôt invalide (bloc dans une case, profondeur max dépassée) SHALL être refusé visuellement.
 > 18. WHEN un élément déjà placé est glissé THEN le système SHALL permettre de le **déplacer** au sein de la section, **entrer/sortir d'un bloc**, et le déposer sur un **onglet** de section pour le déplacer à la fin de cette section.
 > 19. WHEN l'élément inséré est un **score** ou un **body chart** THEN le système SHALL ouvrir immédiatement le sélecteur de score / de fond (référence obligatoire) ; annuler la sélection annule l'insertion. Les autres éléments SHALL être insérés avec une configuration par défaut, modifiable ensuite via **Modifier**.
-> 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (sous un seuil à fixer en design, cible : tablette portrait / smartphone), **masquée** par défaut et ouverte via un bouton de l'AppBar, en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
+> 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un bouton de l'AppBar, en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
+>
+> 21. The élément **texte** SHALL reprendre le texte statique de l'éditeur de score : contenu, style **Texte** ou **Titre**, **gras**, **italique**. Il n'a **aucune valeur** ni lignée : seuls les attributs **désactivé** et **invisible PDF** s'y appliquent (ni mémo ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est désactivé ou invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
 
 ### Requirement 3 — Types de champs et leur configuration
 
@@ -201,6 +204,7 @@ Template / Bilan
 7. The bilan réalisé SHALL rester **modifiable** à tout moment (pas de verrouillage).
 8. WHEN le kiné applique des **tags** à un bilan THEN le système SHALL les gérer sur le même principe que les tags de traitement, mais via une **librairie de tags de bilan distincte**.
 9. WHEN plusieurs bilans existent dans un traitement THEN le système SHALL tous les lister (titre, date, statut, tags) dans l'onglet Bilans du traitement.
+10. WHEN le kiné réalise un bilan THEN les **sections** SHALL s'afficher en **onglets** (une section à la fois, barre défilante horizontalement), comme dans l'éditeur de modèle (R2.12). Les sections ajoutées en enrichissement (R8.1) apparaissent comme de nouveaux onglets, **réordonnables** (R8.3). Le PDF, lui, enchaîne les sections (R10.3).
 
 ### Requirement 8 — Enrichissement en direct et copie de bilan
 

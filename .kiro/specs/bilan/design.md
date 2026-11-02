@@ -66,6 +66,9 @@ La structure est scindée en deux responsabilités :
   que la structure du template (§9.1), où chaque champ est remplacé par sa
   référence `{ ligneeUuid, desactive, invisiblePdf }` et chaque bloc porte ses
   propres `desactive` / `invisiblePdf` (hérités par ses descendants, R2.9).
+  Les éléments **texte** statiques (R2.21) sont **recopiés tels quels** dans
+  l'agencement (contenu + attributs) : sans valeur, ils n'ont pas de lignée ni de
+  ligne dans `traitement_champs_bilan`.
 
 La définition d'un champ (libellé, type, unité, params de rendu) est **immuable**
 par construction : aucune fonctionnalité ne permet de l'altérer dans un bilan
@@ -318,6 +321,8 @@ imposeraient des requêtes récursives) :
 
 Element =
   | { kind: 'champ',   uuid, type, libelle, params, attributs }
+  | { kind: 'texte',   uuid, contenu, style: 'texte'|'titre', gras, italique,
+      attributs: { desactive, invisiblePdf } }                                 ← statique, sans valeur ni lignée
   | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
   | { kind: 'tableau', uuid, titre, attributs, colonnes: [en-têtes], lignes: [en-têtes],
       cases: [[ champ | null ]] }                                              ← un champ par case, jamais de bloc
@@ -347,6 +352,7 @@ Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
 | Insertion | Clic = fin de la section active, premier niveau (R2.16). Glisser = position de dépôt avec **indicateur d'insertion** (trait `accent`) ; zones de dépôt : entre deux éléments, dans un bloc titré (y compris vide), dans une case vide de tableau (champ seul) (R2.17). |
 | Glisser-déposer | Arbre → `ReorderableListView` ne suffit pas (pas d'imbrication ni de déplacement inter-listes) : glisser-déposer **maison** (`Draggable` / `LongPressDraggable` sur tactile + `DragTarget` aux points d'insertion), une seule mécanique pour palette et éléments existants. |
 | Onglets de section | Barre **défilante** horizontalement, réordonnable (glisser ; appui long sur tactile), bouton « + » en fin de barre ; menu de l'onglet actif : Renommer / Supprimer. Style visuel aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** : `SectionTabBar` est à onglets fixes en largeur égale. Déposer un élément sur un onglet le déplace en fin de section (R2.18). |
+| Réalisation (#7) | Sections en **onglets** comme dans l'éditeur (R7.10) : même widget de barre d'onglets, sans palette ; réordonnancement des sections dans le bilan (R8.3). |
 | Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable. Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
 | Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
 
@@ -427,5 +433,5 @@ Choix volontaire : la **cohérence du suivi** prime sur la fraîcheur de la déf
 12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
-15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections en **onglets** réordonnables ; **blocs titrés imbricables** (3 niveaux max), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
+15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections en **onglets** réordonnables (éditeur **et** réalisation) ; **blocs titrés imbricables** (3 niveaux max) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
 ```
