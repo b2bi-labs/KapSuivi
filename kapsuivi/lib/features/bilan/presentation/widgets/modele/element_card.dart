@@ -179,17 +179,9 @@ class _ElementCardState extends State<ElementCard> {
 
   Widget _contenu(ElementModele e) {
     const p = EdgeInsets.fromLTRB(12, 10, 12, 10);
-    // Attributs actifs, rappelés discrètement sur la ligne du libellé de
-    // l'aperçu (en plus des bascules de l'en-tête).
-    final actifs = [
-      for (final a in e.attributsApplicables)
-        if (e.attributs.valeur(a)) a,
-    ];
     return switch (e) {
-      ChampModele c => Padding(
-          padding: p, child: ChampApercu(champ: c, attributsActifs: actifs)),
-      TexteModele t => Padding(
-          padding: p, child: TexteApercu(texte: t, attributsActifs: actifs)),
+      ChampModele c => Padding(padding: p, child: ChampApercu(champ: c)),
+      TexteModele t => Padding(padding: p, child: TexteApercu(texte: t)),
       BlocModele b => _ContenuBloc(bloc: b, actions: widget.actions),
       TableauModele t => Padding(
           padding: p,
@@ -212,7 +204,7 @@ class _EnTete extends StatelessWidget {
     final e = element;
     final (IconData icone, String type) = switch (e) {
       ChampModele c => (iconeChamp(c.type), c.type.libelle),
-      TexteModele() => (Icons.notes, 'Texte fixe'),
+      TexteModele() => (Icons.notes, 'Texte'),
       BlocModele() => (Icons.view_agenda_outlined, 'Bloc titré'),
       TableauModele() => (Icons.table_chart_outlined, 'Tableau'),
     };
@@ -376,23 +368,11 @@ class _ContenuBloc extends StatelessWidget {
                       color: AppColors.primary, fontWeight: FontWeight.w600),
                 ),
               ),
-              // Rappel discret des attributs actifs du bloc (en plus des
-              // bascules de l'en-tête), sur la ligne du titre.
-              AttributsActifsLigne(
-                attributs: [
-                  for (final a in bloc.attributsApplicables)
-                    if (bloc.attributs.valeur(a)) a,
-                ],
-                bloc: true,
-              ),
               if (replie)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Text(
-                    '${bloc.elements.length} élément'
-                    '${bloc.elements.length > 1 ? 's' : ''}',
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                  ),
+                Text(
+                  '${bloc.elements.length} élément'
+                  '${bloc.elements.length > 1 ? 's' : ''}',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
                 ),
             ],
           ),
