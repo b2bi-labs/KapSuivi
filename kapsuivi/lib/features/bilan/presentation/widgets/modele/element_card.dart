@@ -43,8 +43,8 @@ class ActionsElement {
 ///   (type, attributs actifs, Modifier / Dupliquer).
 ///
 /// Un **bloc titré** affiche toujours son titre (avec le chevron de repli,
-/// R2.11) et ses enfants, indentés derrière un filet `secondary` ; chaque
-/// enfant prend le focus indépendamment.
+/// R2.11) et ses enfants, posés sur un **fond clair** qui marque les limites
+/// du bloc ; chaque enfant prend le focus indépendamment.
 ///
 /// **Glisser-déposer** (R2.17, R2.18) : l'élément se déplace par la poignée de
 /// son en-tête ; il est aussi **cible** de dépôt — moitié haute = insertion
@@ -337,7 +337,7 @@ IconData iconeChamp(TypeChamp t) => switch (t) {
     };
 
 /// Bloc titré : titre (toujours visible, avec chevron de repli) puis enfants
-/// indentés derrière un filet `secondary` (lisibilité des niveaux).
+/// posés sur un **fond clair** qui marque les limites du bloc (lisibilité des niveaux).
 class _ContenuBloc extends StatelessWidget {
   const _ContenuBloc({required this.bloc, required this.actions});
 
@@ -378,11 +378,11 @@ class _ContenuBloc extends StatelessWidget {
           ),
           if (!replie)
             Container(
-              margin: const EdgeInsets.only(left: 18),
-              padding: const EdgeInsets.only(left: 8),
-              decoration: const BoxDecoration(
-                border: Border(
-                    left: BorderSide(color: AppColors.secondary, width: 3)),
+              margin: const EdgeInsets.only(left: 18, top: 2),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.secondaryLight.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: bloc.elements.isEmpty
                   // Bloc vide : zone de dépôt (R2.17).
