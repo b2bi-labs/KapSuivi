@@ -106,6 +106,42 @@ extension PresentationAttribut on Attribut {
   }
 }
 
+/// Rappel **discret et en lecture seule** des attributs **actifs** d'un
+/// élément, destiné à la **ligne du libellé** de l'aperçu (en plus des boutons
+/// bascule de l'en-tête, visibles seulement au focus). Petites icônes outline
+/// grisées + infobulle ; rien n'est affiché si aucun attribut n'est actif.
+class AttributsActifsLigne extends StatelessWidget {
+  const AttributsActifsLigne({
+    super.key,
+    required this.attributs,
+    this.bloc = false,
+  });
+
+  /// Attributs **actifs** à rappeler (dans l'ordre de l'enum `Attribut`).
+  final List<Attribut> attributs;
+
+  /// L'élément est un conteneur (bloc / tableau) : adapte l'infobulle.
+  final bool bloc;
+
+  @override
+  Widget build(BuildContext context) {
+    if (attributs.isEmpty) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final a in attributs)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Tooltip(
+              message: a.aide(bloc: bloc),
+              child: Icon(a.icone, size: 15, color: Colors.grey.shade500),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Boutons de bas de formulaire : Supprimer (avec confirmation) à gauche,
 /// Enregistrer à droite.
 class BoutonsFormulaire extends StatelessWidget {
