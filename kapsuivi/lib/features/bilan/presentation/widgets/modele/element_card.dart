@@ -204,7 +204,7 @@ class _EnTete extends StatelessWidget {
     final e = element;
     final (IconData icone, String type) = switch (e) {
       ChampModele c => (iconeChamp(c.type), c.type.libelle),
-      TexteModele() => (Icons.notes, 'Texte'),
+      TexteModele() => (Icons.notes, 'Texte fixe'),
       BlocModele() => (Icons.view_agenda_outlined, 'Bloc titré'),
       TableauModele() => (Icons.table_chart_outlined, 'Tableau'),
     };
@@ -378,11 +378,16 @@ class _ContenuBloc extends StatelessWidget {
           ),
           if (!replie)
             Container(
-              margin: const EdgeInsets.only(left: 18),
-              padding: const EdgeInsets.only(left: 8),
-              decoration: const BoxDecoration(
-                border: Border(
-                    left: BorderSide(color: AppColors.secondary, width: 3)),
+              margin: const EdgeInsets.only(left: 18, top: 2),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                // Fond (quasi) blanc selon la palette pour délimiter le
+                // contenu du bloc, à la place de l'ancien filet `secondary`.
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.cardDark
+                    : AppColors.cardLight,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade200),
               ),
               child: bloc.elements.isEmpty
                   // Bloc vide : zone de dépôt (R2.17).

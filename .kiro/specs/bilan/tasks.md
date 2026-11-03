@@ -99,7 +99,7 @@ réalisation ; l'export rend ce qui existe.
       en 6.4.
     - Tests : `template_detail_screen_test.dart`.
   - [x] **6.4 Palette, cartes, champs simples** (`widgets/modele/`).
-    - `PaletteModele` : 4 groupes (Mise en forme : texte, bloc titré,
+    - `PaletteModele` : 4 groupes (Mise en forme : « Texte fixe », bloc titré,
       tableau ; Saisie : texte court / long, mesure, échelle, choix ; Médias ;
       Score — R2.15), **clic = insertion en dernier** dans la section active
       (R2.16) avec configuration par défaut (R2.19) ; panneau permanent 260 px
@@ -113,7 +113,9 @@ réalisation ; l'export rend ce qui existe.
       Modifier / Dupliquer). Rendu `ChampApercu` / `TexteApercu`
       (réutilisables en #7), **libellé au-dessus** du champ (R2.26) ; aperçu
       grisé si désactivé par défaut ; **bloc titré** : titre + chevron de repli
-      toujours visibles, enfants derrière un filet `secondary` ; tableau :
+      toujours visibles, enfants regroupés sur un **fond (quasi) blanc**
+      (`cardLight` / `cardDark`, coins arrondis + bordure grise légère) qui les
+      délimite ; tableau :
       aperçu de la grille. Poignée de glisser-déposer : 6.5.
     - Formulaires (`showAppFormModal`, avec **Supprimer**) : `ChampForm`
       (libellé, unité de la mesure, options ; **sélecteur commun choix unique

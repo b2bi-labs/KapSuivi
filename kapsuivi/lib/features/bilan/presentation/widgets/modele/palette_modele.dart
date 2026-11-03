@@ -20,7 +20,7 @@ enum GroupePalette {
 /// Les champs à choix ont **une seule entrée** (« Choix » → choix unique par
 /// défaut, type modifiable dans le formulaire, R2.23).
 enum ElementPalette {
-  texte(GroupePalette.miseEnForme, 'Texte', Icons.notes),
+  texte(GroupePalette.miseEnForme, 'Texte fixe', Icons.notes),
   bloc(GroupePalette.miseEnForme, 'Bloc titré', Icons.view_agenda_outlined),
   tableau(GroupePalette.miseEnForme, 'Tableau', Icons.table_chart_outlined,
       disponible: false),

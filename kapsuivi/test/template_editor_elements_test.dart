@@ -250,8 +250,8 @@ void main() {
             find.ancestor(of: find.byIcon(Icons.insights), matching: find.byType(IconButton))),
         isA<IconButton>().having((b) => b.isSelected, 'isSelected', isTrue));
 
-    // Texte : invisible PDF seul.
-    await tester.tap(entree('Texte'));
+    // Texte fixe : invisible PDF seul.
+    await tester.tap(entree('Texte fixe'));
     await tester.pumpAndSettle();
     expect(find.byTooltip(Attribut.invisiblePdf.aide()), findsOneWidget);
     expect(find.byTooltip(Attribut.desactive.aide()), findsNothing);
