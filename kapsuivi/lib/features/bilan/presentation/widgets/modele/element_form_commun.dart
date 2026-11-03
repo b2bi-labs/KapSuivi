@@ -106,10 +106,14 @@ extension PresentationAttribut on Attribut {
   }
 }
 
+/// Largeur de la **gouttière d'attributs** à droite d'un élément de l'éditeur :
+/// deux boutons/icônes en largeur (grille 2×2 pour les 4 attributs max).
+const double kGouttiereAttributsLargeur = 76;
+
 /// Rappel **discret et en lecture seule** des attributs **actifs** d'un
-/// élément, destiné à la **ligne du libellé** de l'aperçu (en plus des boutons
-/// bascule de l'en-tête, visibles seulement au focus). Petites icônes outline
-/// grisées + infobulle ; rien n'est affiché si aucun attribut n'est actif.
+/// élément, affiché dans la **gouttière de droite** hors focus (au focus, les
+/// boutons bascule prennent sa place). Petites icônes outline grisées en
+/// **grille 2×2** + infobulle ; rien si aucun attribut n'est actif.
 class AttributsActifsLigne extends StatelessWidget {
   const AttributsActifsLigne({
     super.key,
@@ -126,15 +130,17 @@ class AttributsActifsLigne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (attributs.isEmpty) return const SizedBox.shrink();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
       children: [
         for (final a in attributs)
-          Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Tooltip(
-              message: a.aide(bloc: bloc),
-              child: Icon(a.icone, size: 15, color: Colors.grey.shade500),
+          Tooltip(
+            message: a.aide(bloc: bloc),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(a.icone, size: 16, color: Colors.grey.shade500),
             ),
           ),
       ],

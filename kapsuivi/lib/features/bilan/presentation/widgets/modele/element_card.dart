@@ -127,16 +127,33 @@ class _ElementCardState extends State<ElementCard> {
             // mise en page au focus / survol.
             border: Border.all(color: couleurBord, width: 1.5),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (focus) _EnTete(element: e, actions: actions),
-              // Désactivé par défaut : aperçu grisé, comme à la réalisation.
-              Opacity(
-                opacity: desactive ? 0.45 : 1,
-                child: _contenu(e),
-              ),
-            ],
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (focus) _EnTete(element: e, actions: actions),
+                      // Désactivé par défaut : aperçu grisé, comme à la
+                      // réalisation.
+                      Opacity(
+                        opacity: desactive ? 0.45 : 1,
+                        child: _contenu(e),
+                      ),
+                    ],
+                  ),
+                ),
+                // Gouttière d'attributs à droite, hors de la largeur de
+                // l'aperçu : icônes grises des attributs actifs hors focus ;
+                // boutons bascule sur fond coloré au focus. Le bloc titré gère
+                // ses attributs sur la ligne de son titre (voir _ContenuBloc).
+                if (e is! BlocModele)
+                  _GouttiereAttributs(
+                      element: e, actions: actions, focus: focus),
+              ],
+            ),
           ),
         ),
       ),
@@ -198,9 +215,9 @@ class _ElementCardState extends State<ElementCard> {
   }
 }
 
-/// En-tête d'actions, affiché seulement sur l'élément qui a le focus : type à
-/// gauche ; à droite, les **attributs** applicables en boutons bascule, un
-/// séparateur, puis Modifier / Dupliquer.
+/// En-tête d'actions, affiché seulement sur l'élément qui a le focus : poignée
+/// de glisser + type à gauche ; à droite, Modifier / Dupliquer. Les attributs
+/// sont dans la **gouttière** de droite (`_GouttiereAttributs`), pas ici.
 class _EnTete extends StatelessWidget {
   const _EnTete({required this.element, required this.actions});
 
@@ -255,19 +272,6 @@ class _EnTete extends StatelessWidget {
               ),
             ),
           ),
-          for (final a in e.attributsApplicables)
-            _BasculeAttribut(
-              attribut: a,
-              actif: e.attributs.valeur(a),
-              bloc: e is BlocModele || e is TableauModele,
-              onChanged: (v) => actions.onAttribut(e, a, v),
-            ),
-          Container(
-            width: 1,
-            height: 20,
-            margin: const EdgeInsets.symmetric(horizontal: 6),
-            color: AppColors.primaryDark.withValues(alpha: 0.25),
-          ),
           IconButton(
             tooltip: 'Modifier',
             visualDensity: VisualDensity.compact,
@@ -285,6 +289,70 @@ class _EnTete extends StatelessWidget {
     );
   }
 
+}
+
+/// Gouttière d'attributs à droite d'un élément (hors de la largeur de
+/// l'aperçu, largeur fixe `kGouttiereAttributsLargeur` = deux boutons de large).
+///
+///  - **hors focus** : rappel discret, en lecture seule, des attributs
+///    **actifs** (icônes grises en grille 2×2), fond transparent ;
+///  - **au focus** : **boutons bascule** de tous les attributs applicables
+///    (grille 2×2) sur fond coloré, comme l'en-tête.
+///
+/// Vide (mais de largeur constante) si l'élément n'a aucun attribut actif et
+/// n'a pas le focus → l'aperçu garde toujours la même largeur.
+class _GouttiereAttributs extends StatelessWidget {
+  const _GouttiereAttributs({
+    required this.element,
+    required this.actions,
+    required this.focus,
+  });
+
+  final ElementModele element;
+  final ActionsElement actions;
+  final bool focus;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = element;
+    final bloc = e is BlocModele || e is TableauModele;
+
+    final Widget contenu;
+    if (focus) {
+      // Tous les attributs applicables, en boutons bascule (grille 2×2).
+      contenu = Wrap(
+        spacing: 2,
+        runSpacing: 2,
+        alignment: WrapAlignment.center,
+        children: [
+          for (final a in e.attributsApplicables)
+            _BasculeAttribut(
+              attribut: a,
+              actif: e.attributs.valeur(a),
+              bloc: bloc,
+              onChanged: (v) => actions.onAttribut(e, a, v),
+            ),
+        ],
+      );
+    } else {
+      // Rappel discret des attributs actifs seulement.
+      contenu = AttributsActifsLigne(
+        attributs: [
+          for (final a in e.attributsApplicables)
+            if (e.attributs.valeur(a)) a,
+        ],
+        bloc: bloc,
+      );
+    }
+
+    return Container(
+      width: kGouttiereAttributsLargeur,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+      color: focus ? AppColors.secondaryLight.withValues(alpha: 0.35) : null,
+      child: contenu,
+    );
+  }
 }
 
 /// Libellé de l'aperçu de glisser : titre / libellé / début du texte.
@@ -320,6 +388,9 @@ class _BasculeAttribut extends StatelessWidget {
       isSelected: actif,
       visualDensity: VisualDensity.compact,
       iconSize: 18,
+      padding: const EdgeInsets.all(4),
+      // Taille bornée pour garantir deux boutons par ligne dans la gouttière.
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       icon: Icon(attribut.icone, color: Colors.grey.shade600),
       selectedIcon: Icon(attribut.iconeActive, color: AppColors.primaryDark),
       style: IconButton.styleFrom(
@@ -376,15 +447,6 @@ class _ContenuBloc extends StatelessWidget {
                       color: AppColors.primary, fontWeight: FontWeight.w600),
                 ),
               ),
-              // Rappel discret des attributs actifs du bloc (en plus des
-              // bascules de l'en-tête), sur la ligne du titre.
-              AttributsActifsLigne(
-                attributs: [
-                  for (final a in bloc.attributsApplicables)
-                    if (bloc.attributs.valeur(a)) a,
-                ],
-                bloc: true,
-              ),
               if (replie)
                 Padding(
                   padding: const EdgeInsets.only(left: 6),
@@ -393,6 +455,24 @@ class _ContenuBloc extends StatelessWidget {
                     '${bloc.elements.length > 1 ? 's' : ''}',
                     style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
                   ),
+                ),
+              // Attributs du bloc, sur la ligne du titre (le bloc est exclu de
+              // la gouttière globale) : bascules au focus, rappel gris sinon.
+              if (actions.selection == bloc.uuid)
+                for (final a in bloc.attributsApplicables)
+                  _BasculeAttribut(
+                    attribut: a,
+                    actif: bloc.attributs.valeur(a),
+                    bloc: true,
+                    onChanged: (v) => actions.onAttribut(bloc, a, v),
+                  )
+              else
+                AttributsActifsLigne(
+                  attributs: [
+                    for (final a in bloc.attributsApplicables)
+                      if (bloc.attributs.valeur(a)) a,
+                  ],
+                  bloc: true,
                 ),
             ],
           ),
