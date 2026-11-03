@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 import '../choix_compact.dart';
+import 'element_form_commun.dart';
 
 /// Rendu d'un **champ** de modèle tel qu'il apparaîtra à la saisie (aperçu
 /// WYSIWYG de l'éditeur, en lecture seule). Base du widget de saisie de la
@@ -10,14 +11,24 @@ import '../choix_compact.dart';
 /// (jamais en placeholder), pour tous les types — sauf en compact, où il est
 /// sur la même ligne que le bouton segmenté.
 class ChampApercu extends StatelessWidget {
-  const ChampApercu({super.key, required this.champ});
+  const ChampApercu({
+    super.key,
+    required this.champ,
+    this.attributsActifs = const [],
+  });
 
   final ChampModele champ;
+
+  /// Rappel discret des attributs actifs, affiché sur la ligne du libellé
+  /// (en plus des bascules de l'en-tête). Vide = rien affiché.
+  final List<Attribut> attributsActifs;
 
   @override
   Widget build(BuildContext context) {
     final c = champ;
-    if (c.compact) return IgnorePointer(child: _compact(c));
+    if (c.compact) {
+      return IgnorePointer(child: _compact(c, attributsActifs));
+    }
 
     final Widget saisie = switch (c.type) {
       TypeChamp.texteCourt => _champTexte(lignes: 1),
@@ -42,8 +53,10 @@ class ChampApercu extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(c.libelle,
-                style: Theme.of(context).textTheme.titleSmall),
+            child: _LigneLibelle(
+              libelle: c.libelle,
+              attributsActifs: attributsActifs,
+            ),
           ),
           saisie,
         ],
@@ -88,18 +101,31 @@ class ChampApercu extends StatelessWidget {
         ),
       );
 
-  static Widget _compact(ChampModele c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ChoixCompact(
-            libelle: c.libelle,
-            options: [for (final o in c.options) o.libelle],
-            selection: const {},
-            multiple: c.type == TypeChamp.choixMultiple,
-          ),
-          if (c.precision) _precisionDuType(c),
-        ],
-      );
+  static Widget _compact(ChampModele c, List<Attribut> attributsActifs) {
+    final compact = ChoixCompact(
+      libelle: c.libelle,
+      options: [for (final o in c.options) o.libelle],
+      selection: const {},
+      multiple: c.type == TypeChamp.choixMultiple,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // En compact, le libellé est pris par le bouton segmenté : les
+        // attributs actifs sont rappelés à droite, sur la même ligne.
+        if (attributsActifs.isNotEmpty)
+          Row(
+            children: [
+              Expanded(child: compact),
+              AttributsActifsLigne(attributs: attributsActifs),
+            ],
+          )
+        else
+          compact,
+        if (c.precision) _precisionDuType(c),
+      ],
+    );
+  }
 
   /// Sous les options : un texte de précision (choix unique), ou — en compact
   /// multiple, où la ligne est prise par le bouton segmenté — un champ
@@ -215,20 +241,57 @@ class ChampApercu extends StatelessWidget {
   }
 }
 
-/// Rendu d'un **texte** statique (paragraphe, R2.21) : gras / italique.
-class TexteApercu extends StatelessWidget {
-  const TexteApercu({super.key, required this.texte});
+/// Ligne du libellé d'un champ : libellé à gauche, rappel discret des
+/// attributs actifs à droite (en plus des bascules de l'en-tête).
+class _LigneLibelle extends StatelessWidget {
+  const _LigneLibelle({required this.libelle, required this.attributsActifs});
 
-  final TexteModele texte;
+  final String libelle;
+  final List<Attribut> attributsActifs;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final texte = Text(libelle, style: Theme.of(context).textTheme.titleSmall);
+    if (attributsActifs.isEmpty) return texte;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: texte),
+        AttributsActifsLigne(attributs: attributsActifs),
+      ],
+    );
+  }
+}
+
+/// Rendu d'un **texte** statique (paragraphe, R2.21) : gras / italique.
+/// Les attributs actifs (désactivé, invisible PDF) sont rappelés discrètement
+/// à droite de la première ligne.
+class TexteApercu extends StatelessWidget {
+  const TexteApercu({
+    super.key,
+    required this.texte,
+    this.attributsActifs = const [],
+  });
+
+  final TexteModele texte;
+  final List<Attribut> attributsActifs;
+
+  @override
+  Widget build(BuildContext context) {
+    final contenu = Text(
       texte.contenu,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: texte.gras ? FontWeight.w700 : null,
             fontStyle: texte.italique ? FontStyle.italic : null,
           ),
+    );
+    if (attributsActifs.isEmpty) return contenu;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: contenu),
+        AttributsActifsLigne(attributs: attributsActifs),
+      ],
     );
   }
 }

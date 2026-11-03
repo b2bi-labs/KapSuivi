@@ -233,7 +233,7 @@ void main() {
     await demonter(tester);
   });
 
-  testWidgets('attributs : boutons bascule de la gouttière, selon le type',
+  testWidgets('attributs : boutons bascule de l\'en-tête, selon le type',
       (tester) async {
     final uuid = await monter(tester);
     await tester.tap(entree('Mesure'));
@@ -250,8 +250,8 @@ void main() {
             find.ancestor(of: find.byIcon(Icons.insights), matching: find.byType(IconButton))),
         isA<IconButton>().having((b) => b.isSelected, 'isSelected', isTrue));
 
-    // Texte fixe : invisible PDF seul.
-    await tester.tap(entree('Texte fixe'));
+    // Texte : invisible PDF seul.
+    await tester.tap(entree('Texte'));
     await tester.pumpAndSettle();
     expect(find.byTooltip(Attribut.invisiblePdf.aide()), findsOneWidget);
     expect(find.byTooltip(Attribut.desactive.aide()), findsNothing);
