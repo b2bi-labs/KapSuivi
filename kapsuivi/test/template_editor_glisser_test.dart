@@ -158,7 +158,7 @@ void main() {
   testWidgets('dépôt sur une section du rail : en fin de cette section',
       (tester) async {
     final uuid = await monter(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'Ajouter une section'));
+    await tester.tap(find.byTooltip('Ajouter une section'));
     await tester.pumpAndSettle();
     await cliquer(tester, 'Mesure'); // dans la section 2 (active)
 

@@ -329,6 +329,13 @@ Element =
 attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (R2.5)
 ```
 
+- **Attributs applicables** (`ElementModele.attributsApplicables`) : champ = les 4
+  (`suivi` si valeur chiffrée) ; **bloc titré = désactivé + invisible PDF**
+  (`memo` / `suivi` ignorés à la lecture : `BlocModele.fromJson` les remet à
+  `false`, le JSON se nettoie à la prochaine sauvegarde) ; tableau = désactivé,
+  invisible PDF, mémo ; texte = invisible PDF. `attributsActifs` = applicables
+  **et** vrais (rappel visuel, R2.30).
+
 - `uuid` **local au document** sur chaque section / bloc / champ : identité stable
   dans l'éditeur (glisser-déposer, duplication) et, côté réalisation, base de la
   **naissance de lignée** (un `ligneeUuid` neuf est généré par champ à
@@ -416,12 +423,16 @@ Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
 | Navigateur de sections | Widget partagé `SectionNavigator` (éditeur + réalisation) à **deux présentations** (§9.6.1) : même modèle (liste ordonnée, section active, réordonnancement, « + », Renommer / Supprimer sur la section active), seul le rendu change. Style aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** (`SectionTabBar` est à onglets fixes en largeur égale). Déposer un élément sur une section du navigateur le déplace en fin de section (R2.18). |
 | Précédente / suivante | Barre `SectionPager` affichée **au-dessus et en dessous** du contenu : à gauche « ‹ Titre précédent », à droite « Titre suivant › » (titre tronqué par ellipsis), masqué aux extrémités ; au clic, changement de section + **défilement en haut** (R2.22). Même widget en réalisation. |
 | Réalisation (#7) | Même `SectionNavigator` + `SectionPager` que l'éditeur (R7.10), sans palette ; réordonnancement des sections dans le bilan (R8.3). |
-| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable. Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
+| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable, enfants sur un **fond (quasi) blanc** (`cardLight` / `cardDark`, bordure grise légère — R2.29). Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
+| Rappel des attributs | `IndicateursAttributs` : petites icônes pleines grises, sans bouton, à la fin du libellé (champ, y compris compact via `ChoixCompact.suffixeLibelle` ; titre de bloc / tableau) ou en préfixe (texte fixe, `TexteApercu.prefixe`) — R2.30. |
+| Gestion des sections | `SectionNavigator` (widget à état) porte le mode **Réorganiser** : poignées `drag_indicator` (`ReorderableDragStartListener`) à la place des numéros / en tête d'onglet, contenu enveloppé dans `IgnorePointer` + `AnimatedOpacity` (structure constante pour ne pas remonter l'éditeur et perdre son défilement). Rail : boutons icône Ajouter / Importer / Réorganiser en pied ; onglets : menu « ⋮ » (R2.13–R2.14). **Importer** : callback `onImport` (message « bientôt » en attendant la mécanique, R2.31). L'appui long ne réordonne plus. |
+| Rappel de sauvegarde | `BoutonSauvegarde` + `formaterDureeEcoulee` (`widgets/rappel_sauvegarde.dart`). L'écran mémorise l'instant de la **première modification non enregistrée** (`_modifieDepuis`) et rafraîchit un `Timer` de 15 s tant que le brouillon est modifié ; sous-titre « Dernier enregistrement il y a X » et pulsation du bouton à partir de `delaiRappelSauvegarde` (10 min) — R2.32–R2.33. Horloge injectable (`TemplateDetailScreen.horloge`) pour les tests. Éditeur de score : non repris. |
 | Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
 
 #### 9.6.1 Onglets vs rail latéral — décision ouverte (à trancher à l'usage)
 
-Les deux présentations du navigateur sont implémentées en #6, **rail par
+Les deux présentations du navigateur (actions et mode Réorganiser identiques,
+voir §9.6 « Gestion des sections ») sont implémentées en #6, **rail par
 défaut** (préférence exprimée au premier essai, 6.3 ; repli en onglets sous
 1100 px) ; une **bascule temporaire** (menu « ⋮ » de l'AppBar de l'éditeur, préférence locale non
 synchronisée) permet de les comparer sur appareil réel. Une fois le choix fait,

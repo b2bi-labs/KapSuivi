@@ -382,13 +382,42 @@ void main() {
           isFalse);
     });
 
-    test('champ : suivi réservé aux valeurs chiffrées ; bloc sans suivi', () {
+    test('bloc titré : ni mémo ni suivi ; ancien JSON nettoyé à la lecture',
+        () {
+      final bloc = BlocModele.nouveau(genererId: id);
+      expect(bloc.attributsApplicables,
+          [Attribut.desactive, Attribut.invisiblePdf]);
+      // Sans effet s'il ne s'applique pas.
+      expect(bloc.avecAttribut(Attribut.memo, true).attributs.memo, isFalse);
+
+      final ancien = BlocModele.fromJson({
+        'kind': 'bloc',
+        'uuid': 'b',
+        'titre': 'Épaule',
+        'attributs': {
+          'desactive': true,
+          'invisiblePdf': false,
+          'memo': true,
+          'suivi': true,
+        },
+        'elements': <Object>[],
+      });
+      expect(ancien.attributs.memo, isFalse);
+      expect(ancien.attributs.suivi, isFalse);
+      expect(ancien.attributs.desactive, isTrue);
+      expect(ancien.attributsActifs, [Attribut.desactive]);
+    });
+
+    test('tableau : désactivé, invisible PDF, mémo', () {
+      expect(TableauModele.nouveau(genererId: id).attributsApplicables,
+          [Attribut.desactive, Attribut.invisiblePdf, Attribut.memo]);
+    });
+
+    test('champ : suivi réservé aux valeurs chiffrées', () {
       expect(champ(TypeChamp.mesure).attributsApplicables,
           contains(Attribut.suivi));
       expect(champ(TypeChamp.texteCourt).attributsApplicables,
           isNot(contains(Attribut.suivi)));
-      expect(BlocModele.nouveau(genererId: id).attributsApplicables,
-          [Attribut.desactive, Attribut.invisiblePdf, Attribut.memo]);
 
       final c = champ(TypeChamp.mesure).avecAttribut(Attribut.memo, true);
       expect(c.attributs.memo, isTrue);

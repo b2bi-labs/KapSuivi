@@ -58,6 +58,7 @@ lib/
 │   │           ├── body_charts_library_view.dart, scores_library_view.dart, templates_library_view.dart
 │   │           ├── nom_form.dart              # Saisie d'un nom (création / renommage)
 │   │           ├── choix_compact.dart         # Choix compact (bouton segmenté) — scores + modèles
+│   │           ├── rappel_sauvegarde.dart     # BoutonSauvegarde (pulse après 10 min) + durée écoulée
 │   │           ├── modele/                    # Éditeur de modèle de bilan
 │   │           │   ├── palette_modele.dart    # Palette d'insertion (ElementPalette)
 │   │           │   ├── element_card.dart      # Carte d'élément (récursive pour les blocs)
@@ -65,9 +66,9 @@ lib/
 │   │           │   ├── champ_form.dart        # Formulaire de champ (choix : type convertible)
 │   │           │   ├── texte_form.dart, bloc_form.dart
 │   │           │   ├── glisser_deposer.dart   # Sources / zones de dépôt, indicateur d'insertion
-│   │           │   └── element_form_commun.dart # Résultat, attributs, boutons, ligne à interrupteur
+│   │           │   └── element_form_commun.dart # Résultat, attributs, indicateurs d'attributs, boutons, ligne à interrupteur
 │   │           ├── sections/                  # Partagé éditeur de modèle + réalisation
-│   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail)
+│   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail) + mode Réorganiser, Ajouter / Importer
 │   │           │   └── section_pager.dart     # Boutons section précédente / suivante
 │   │           └── score/                     # Éditeur de score
 │   │               ├── question_card.dart     # Bloc réordonnable (poignée, id, actions)

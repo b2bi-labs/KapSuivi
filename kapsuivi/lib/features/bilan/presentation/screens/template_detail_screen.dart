@@ -19,6 +19,7 @@ import '../widgets/modele/glisser_deposer.dart';
 import '../widgets/modele/palette_modele.dart';
 import '../widgets/modele/texte_form.dart';
 import '../widgets/nom_form.dart';
+import '../widgets/rappel_sauvegarde.dart';
 import '../widgets/sections/section_navigator.dart';
 import '../widgets/sections/section_pager.dart';
 
@@ -36,9 +37,16 @@ import '../widgets/sections/section_pager.dart';
 /// s'affichent en **cartes** (rendu réel, Modifier / Dupliquer). Le
 /// glisser-déposer arrive à l'étape 6.5.
 class TemplateDetailScreen extends ConsumerStatefulWidget {
-  const TemplateDetailScreen({super.key, required this.templateUuid});
+  const TemplateDetailScreen({
+    super.key,
+    required this.templateUuid,
+    this.horloge,
+  });
 
   final String templateUuid;
+
+  /// Horloge (injectable pour les tests) ; `DateTime.now` par défaut.
+  final DateTime Function()? horloge;
 
   @override
   ConsumerState<TemplateDetailScreen> createState() =>
@@ -87,8 +95,32 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   bool get _palettePermanente =>
       MediaQuery.sizeOf(context).width >= _largeurMinPalette;
 
+  /// Instant de la **première modification non enregistrée** (null si le
+  /// brouillon est à jour) : base du rappel de sauvegarde.
+  DateTime? _modifieDepuis;
+
+  /// Rafraîchit le temps écoulé tant que des modifications sont en attente.
+  Timer? _rappel;
+
+  DateTime _maintenant() => (widget.horloge ?? DateTime.now)();
+
+  /// Suit l'apparition / la disparition de modifications non enregistrées.
+  void _suivreModifications(bool modifie) {
+    if (modifie) {
+      _modifieDepuis ??= _maintenant();
+      _rappel ??= Timer.periodic(const Duration(seconds: 15), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _modifieDepuis = null;
+      _rappel?.cancel();
+      _rappel = null;
+    }
+  }
+
   @override
   void dispose() {
+    _rappel?.cancel();
     _autoScroll?.cancel();
     _scroll.dispose();
     super.dispose();
@@ -133,6 +165,7 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
           if (_def.sections.isEmpty) _def = TemplateDefinition.nouveau();
           _initialise = true;
         }
+        _suivreModifications(_modifie);
 
         return PopScope(
           canPop: !_modifie || _sortieForcee,
@@ -188,6 +221,7 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
               onSelect: _allerA,
               onReorder: (id, i) => _maj(_def.deplacerSection(id, i)),
               onAdd: _ajouterSection,
+              onImport: _importerSections,
               onRename: _renommerSection,
               onDelete: _def.sections.length > 1 ? _supprimerSection : null,
               // Déposer sur une section : en fin de section (R2.18).
@@ -335,6 +369,12 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   PreferredSizeWidget _appBar(Template template) {
     final modifie = _modifie;
     final presentation = ref.watch(presentationSectionsProvider);
+    // Temps écoulé depuis la première modification non enregistrée.
+    final depuis = _modifieDepuis;
+    final ecoule = modifie && depuis != null
+        ? _maintenant().difference(depuis)
+        : Duration.zero;
+    final rappel = modifie && ecoule >= delaiRappelSauvegarde;
     return AppBar(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
@@ -345,7 +385,8 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         children: [
           Text(
               modifie
-                  ? 'Modèle de bilan · modifications non sauvegardées'
+                  ? 'Modèle de bilan · Dernier enregistrement il y a '
+                      '${formaterDureeEcoulee(ecoule)}'
                   : 'Modèle de bilan',
               style: const TextStyle(
                   fontSize: 12,
@@ -359,16 +400,9 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: Colors.white24,
-              disabledForegroundColor: Colors.white54,
-            ),
+          child: BoutonSauvegarde(
+            rappel: rappel,
             onPressed: modifie && !_sauvegarde ? _sauvegarder : null,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Sauvegarder'),
           ),
         ),
         PopupMenuButton<String>(
@@ -618,6 +652,13 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
     final def = _def.ajouterSection('Section $n');
     _maj(def);
     _allerA(def.sections.last.uuid);
+  }
+
+  /// Import de sections depuis un autre modèle : mécanique à venir.
+  void _importerSections() {
+    showAppSnackBar(ScaffoldMessenger.of(context),
+        'L\'import de sections arrive bientôt.',
+        type: TypeMessage.info);
   }
 
   Future<void> _renommerSection() async {

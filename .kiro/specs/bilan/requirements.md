@@ -104,14 +104,14 @@ Template / Bilan
 > 12. The éditeur SHALL afficher **une section à la fois**, sélectionnée via un **navigateur de sections**. Deux présentations SHALL être réalisées puis **comparées à l'usage** avant d'en retenir une (décision ouverte, design §9.6.1) :
 >     - **Onglets** en tête de page, avec **défilement horizontal** quand ils dépassent la largeur ;
 >     - **Rail latéral large** (type navigation rail « étendu ») : liste verticale des sections, **titre en toutes lettres** à côté d'une pastille/numéro.
-> 13. The sections SHALL être **réordonnables** par glisser-déposer dans le navigateur (appui long sur écran tactile), quelle que soit la présentation.
-> 14. The navigateur SHALL comporter un bouton **« + »** pour ajouter une section (insérée en dernier et activée) ; la section active SHALL pouvoir être **renommée** et **supprimée** (confirmation si elle n'est pas vide). Un modèle neuf SHALL démarrer avec **une section** par défaut.
+> 13. The sections SHALL être **réordonnables** par glisser-déposer via un **mode « Réorganiser »** (bouton bascule), quelle que soit la présentation : tant qu'il est actif, des **poignées** de glisser remplacent les numéros du rail (ou précèdent chaque onglet), seules ces poignées démarrent le glisser (immédiat, souris et tactile), et le reste de l'éditeur est **grisé et inactif** (Ajouter, Importer, menu de la section désactivés). Hors de ce mode, aucun glisser ne déplace une section (pas de déplacement accidentel).
+> 14. The navigateur SHALL permettre d'**ajouter** une section (insérée en dernier et activée), d'en **importer** (R2.31) et de **réorganiser** (R2.13) : **rail** = trois boutons icône avec infobulle en pied de rail (Ajouter, Importer, Réorganiser) ; **onglets** = un **menu « ⋮ »** en fin de barre (Ajouter une section / Importer des sections / Réorganiser les sections, devenant « Terminer la réorganisation » en mode actif). La section active SHALL pouvoir être **renommée** et **supprimée** (confirmation si elle n'est pas vide). Un modèle neuf SHALL démarrer avec **une section** par défaut.
 > 22. The page SHALL présenter, **en haut et en bas** du contenu de la section, des boutons **« Section précédente »** / **« Section suivante »** affichant le **titre** de la section cible ; le bouton est **masqué** (ou désactivé) sur la première / dernière section. Changer de section par ces boutons SHALL ramener la vue **en haut** de la nouvelle section.
 >
 > **Palette latérale d'insertion**
 >
 > 15. The éditeur SHALL présenter une **palette latérale** listant les éléments insérables, groupés :
->     - **Mise en forme** : **texte** (paragraphe statique : consigne, information — sans valeur), **bloc titré**, **bloc tableau** ;
+>     - **Mise en forme** : **texte fixe** (paragraphe statique : consigne, information — sans valeur), **bloc titré**, **bloc tableau** ;
 >     - **Saisie** : texte court, texte long, mesure, échelle, et **une seule entrée « Choix »** couvrant choix multiple (cases à cocher), choix unique (radio) et liste déroulante — le type se choisit dans le formulaire du champ (R2.23) ;
 >     - **Médias** : photo, vidéo, body chart ;
 >     - **Score**.
@@ -123,7 +123,7 @@ Template / Bilan
 > 19. WHEN l'élément inséré est un **score** ou un **body chart** THEN le système SHALL ouvrir immédiatement le sélecteur de score / de fond (référence obligatoire) ; annuler la sélection annule l'insertion. Les autres éléments SHALL être insérés avec une configuration par défaut, modifiable ensuite via **Modifier**.
 > 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un **bouton « + » flottant** en bas à droite (FAB `accent`, comme « Nouveau modèle » dans la librairie), en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
 >
-> 21. The élément **texte** SHALL être un **paragraphe** statique : contenu, **gras**, **italique** — **pas de style titre** (les **blocs titrés** structurent le modèle). Il n'a **aucune valeur** ni lignée : seul l'attribut **invisible PDF** s'y applique (ni désactivé, ni mémo, ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
+> 21. The élément **texte fixe** (libellé de l'interface ; type `texte` dans le JSON) SHALL être un **paragraphe** statique : contenu, **gras**, **italique** — **pas de style titre** (les **blocs titrés** structurent le modèle). Il n'a **aucune valeur** ni lignée : seul l'attribut **invisible PDF** s'y applique (ni désactivé, ni mémo, ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
 >
 > **Champs à choix — un seul formulaire (comme les questions du score)**
 >
@@ -133,9 +133,17 @@ Template / Bilan
 > **Allègement visuel — principe du focus (retour d'essai 6.4)**
 >
 > 25. The éléments de l'éditeur SHALL s'afficher **sans cadre ni en-tête** par défaut (seul le rendu réel, contour léger au survol). Un clic / tap donne le **focus** à un élément : il est alors entouré (`primary`) et son **en-tête d'actions** apparaît (type, attributs actifs, Modifier / Dupliquer, puis poignée de glisser-déposer en 6.5). Un seul élément a le focus ; un clic hors des éléments ou un changement de section le retire ; un élément inséré ou dupliqué prend le focus. Le **bloc titré** garde toujours visibles son titre et son chevron de repli. Ceci précise R2.10 et R2.11 (la « carte » n'est matérialisée qu'au focus).
-> 27. The **attributs par défaut** (R2.5) SHALL se basculer depuis l'**en-tête d'actions** de l'élément qui a le focus — **boutons bascule** (icône outline / pleine, pastille `secondary` si actif, infobulle explicative) à droite, séparés des boutons Modifier / Dupliquer par un filet — et **non** dans le formulaire modal. Seuls les attributs applicables sont proposés : champ = désactivé, invisible PDF, mémo, et suivi pour une valeur chiffrée ; bloc titré / tableau = désactivé, invisible PDF, mémo ; texte = invisible PDF.
+> 27. The **attributs par défaut** (R2.5) SHALL se basculer depuis l'**en-tête d'actions** de l'élément qui a le focus — **boutons bascule** (icône outline / pleine, pastille `secondary` si actif, infobulle explicative) à droite, séparés des boutons Modifier / Dupliquer par un filet — et **non** dans le formulaire modal. Seuls les attributs applicables sont proposés : champ = désactivé, invisible PDF, mémo, et suivi pour une valeur chiffrée ; bloc titré = désactivé, invisible PDF (pas de mémo : il épingle une valeur, sans objet pour un conteneur) ; tableau = désactivé, invisible PDF, mémo ; texte = invisible PDF.
 > 28. WHEN le **choix multiple** a un champ de précision THEN chaque option SHALL porter son champ de précision **sur la même ligne** que sa case, en texte de même taille que l'option (saisi pour chaque option cochée). En compact, la ligne étant occupée par le bouton segmenté, la précision est placée sous le bouton.
 > 26. The **libellé** d'un champ SHALL être affiché **au-dessus** de sa zone de saisie (jamais en placeholder), pour tous les types — texte court / long, mesure et liste déroulante compris ; en compact, il est sur la même ligne que le bouton segmenté.
+>
+> **Retours d'essai 6.x — lisibilité, sections, sauvegarde**
+>
+> 29. The **bloc titré** SHALL regrouper ses enfants sur un **fond (quasi) blanc** (fond de carte du thème, clair / sombre, coins arrondis, bordure grise légère) qui délimite son contenu sur la surface de l'éditeur ; il n'y a plus de filet coloré à gauche (précise R2.11).
+> 30. The éditeur SHALL rappeler discrètement les **attributs activés** d'un élément par de **petites icônes grises** (versions pleines des icônes des boutons bascule), **sans bouton ni infobulle** (la bascule reste dans l'en-tête d'actions, R2.27), placées **à la fin du libellé** d'un champ (y compris en compact, avant le bouton segmenté) ou du titre d'un bloc titré / tableau, et **en préfixe** d'un texte fixe. Seuls les attributs applicables et activés sont rappelés.
+> 31. The navigateur de sections SHALL proposer **« Importer »** des sections (R2.14), destiné à charger des sections d'un autre modèle dans le modèle en cours. Tant que la mécanique n'est pas réalisée, l'action SHALL seulement informer que l'import arrive bientôt (aucune modification du brouillon).
+> 32. The **sous-titre** de la barre de l'éditeur SHALL, en présence de modifications non enregistrées, indiquer **« Dernier enregistrement il y a X »**, X étant le temps écoulé depuis la **première modification non enregistrée** (« moins d'une minute », « 1 minute », « N minutes », « 1 h », « 1 h 05 »), rafraîchi régulièrement (15 s). Sans modification, le sous-titre n'indique que « Modèle de bilan ».
+> 33. WHEN des modifications restent non enregistrées depuis **10 minutes ou plus** THEN le bouton **Sauvegarder** SHALL **pulser** (léger agrandissement + halo `accent`) jusqu'à l'enregistrement ; sans animation si le système a désactivé les animations.
 
 ### Requirement 3 — Types de champs et leur configuration
 
@@ -196,7 +204,7 @@ Template / Bilan
 
 #### Acceptance Criteria
 
-1. The chaque champ et chaque bloc SHALL porter quatre attributs : **désactivé**, **invisible à l'export PDF**, **mémo**, **suivi**.
+1. The chaque champ et chaque bloc SHALL porter quatre attributs : **désactivé**, **invisible à l'export PDF**, **mémo**, **suivi**. *Précision (retour d'essai 6.x, à reprendre en respécification)* : seuls les attributs **applicables** sont portés — **bloc titré** : désactivé et invisible PDF uniquement (mémo et suivi concernent une valeur, pas un conteneur ; un ancien `memo` / `suivi` posé sur un bloc est ignoré à la lecture) ; **tableau** : désactivé, invisible PDF, mémo ; **texte fixe** : invisible PDF ; **champ** : les quatre, `suivi` réservé aux valeurs chiffrées (R6.6).
 2. WHEN un template définit la valeur par défaut d'un attribut THEN cette valeur SHALL être **héritée** par le bilan réalisé, ET SHALL rester **modifiable** à la réalisation.
 3. WHEN un champ/bloc est **désactivé** à la réalisation THEN il SHALL se replier et se griser, ET SHALL ne pas apparaître à l'export PDF.
 4. WHEN un champ est **invisible à l'export PDF** THEN il SHALL rester renseignable et visible dans l'app, mais SHALL être exclu du PDF.

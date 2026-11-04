@@ -82,9 +82,18 @@ réalisation ; l'export rend ce qui existe.
     Dupliquer (grisé si modifié) / Supprimer.
     - `SectionNavigator` (`widgets/sections/`, partagé avec #7) : **onglets**
       (défilement horizontal, onglet actif gardé visible) **et rail** (220 px,
-      numéro + titre complet) ; réordonnancement par **appui long** puis
-      glisser (souris et tactile) ; « + » (section ajoutée en dernier et
-      activée) ; menu de la section active Renommer / Supprimer (confirmation
+      numéro + titre complet) ; réordonnancement : **appui long** puis glisser
+      en onglets ; en rail, bouton bascule **Réorganiser** (poignées à la
+      place des numéros, éditeur grisé et inactif tant que le mode est actif,
+      Ajouter / Importer désactivés). Pied du rail : trois **boutons icône**
+      avec infobulle — Ajouter (`add` ; section ajoutée en dernier et
+      activée), Importer (`file_download_outlined` ; mécanique à venir :
+      message « bientôt ») et bascule Réorganiser (`swap_vert`) ; en
+      onglets : le « + » est remplacé par un **menu « ⋮ »** (Ajouter une
+      section / Importer des sections / Réorganiser les sections — devient
+      « Terminer la réorganisation » en mode actif), même mode réorganiser
+      (poignée en tête de chaque onglet, éditeur grisé, Ajouter / Importer
+      grisés ; l'appui long ne réordonne plus). Menu de la section active Renommer / Supprimer (confirmation
       si non vide, désactivé s'il ne reste qu'une section). Rail replié en
       onglets sous 1100 px.
     - **Bascule temporaire** onglets / rail dans le menu « ⋮ »
@@ -97,6 +106,11 @@ réalisation ; l'export rend ce qui existe.
       courte (`SliverFillRemaining`). Changer de section ramène en haut.
     - Contenu de section : aperçu sommaire provisoire, remplacé par les cartes
       en 6.4.
+    - **Rappel de sauvegarde** (`widgets/rappel_sauvegarde.dart`) : sous-titre
+      « Dernier enregistrement il y a X » (X depuis la première modification non
+      enregistrée), bouton Sauvegarder qui **pulse après 10 min** sans
+      enregistrement (`BoutonSauvegarde`, horloge injectable pour les tests).
+      Éditeur de score : non repris à ce stade.
     - Tests : `template_detail_screen_test.dart`.
   - [x] **6.4 Palette, cartes, champs simples** (`widgets/modele/`).
     - `PaletteModele` : 4 groupes (Mise en forme : « Texte fixe », bloc titré,
@@ -109,10 +123,14 @@ réalisation ; l'export rend ce qui existe.
     - `ElementCard`, au **principe du focus** (R2.25, après essai) : sans
       focus, rendu réel seul (contour au survol) ; avec focus (clic), contour
       `primary` + en-tête d'actions (type ; **attributs en boutons bascule**
-      — R2.27, selon `ElementModele.attributsApplicables` — ; filet ;
+      — R2.27, selon `ElementModele.attributsApplicables` : bloc titré =
+      désactivé + invisible PDF seulement (mémo / suivi ignorés à la lecture) —
+      ; filet ;
       Modifier / Dupliquer). Rendu `ChampApercu` / `TexteApercu`
       (réutilisables en #7), **libellé au-dessus** du champ (R2.26) ; aperçu
-      grisé si désactivé par défaut ; **bloc titré** : titre + chevron de repli
+      grisé si désactivé par défaut ; **rappel des attributs activés** en
+      petites icônes grises sans bouton à la fin du libellé (champs, blocs,
+      tableaux ; `IndicateursAttributs`) ; **bloc titré** : titre + chevron de repli
       toujours visibles, enfants regroupés sur un **fond (quasi) blanc**
       (`cardLight` / `cardDark`, coins arrondis + bordure grise légère) qui les
       délimite ; tableau :

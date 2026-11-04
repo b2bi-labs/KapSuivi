@@ -17,9 +17,13 @@ class ChoixCompact extends StatelessWidget {
     required this.multiple,
     this.onChanged,
     this.infobulles,
+    this.suffixeLibelle,
   });
 
   final String libelle;
+
+  /// Widget facultatif placé à la fin du libellé (ex. indicateurs d'attributs).
+  final Widget? suffixeLibelle;
   final List<String> options;
 
   /// Index des options sélectionnées.
@@ -42,7 +46,17 @@ class ChoixCompact extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) => Row(
         children: [
-          Expanded(child: Text(libelle, style: style)),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(child: Text(libelle, style: style)),
+                if (suffixeLibelle != null) ...[
+                  const SizedBox(width: 6),
+                  suffixeLibelle!,
+                ],
+              ],
+            ),
+          ),
           const SizedBox(width: 12),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.7),

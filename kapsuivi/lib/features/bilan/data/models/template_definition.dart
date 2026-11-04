@@ -699,8 +699,9 @@ sealed class ElementModele {
   /// Attributs qui s'appliquent à cet élément :
   ///  - champ : les 4, `suivi` réservé aux valeurs chiffrées (R6.6) ;
   ///  - texte : `invisiblePdf` seul (R2.21) ;
-  ///  - bloc titré / tableau : désactivé, invisible PDF, mémo (le suivi
-  ///    concerne une valeur chiffrée, pas un conteneur).
+  ///  - bloc titré : désactivé, invisible PDF (ni mémo ni suivi : ils
+  ///    concernent une valeur, pas un conteneur) ;
+  ///  - tableau : désactivé, invisible PDF, mémo.
   List<Attribut> get attributsApplicables => switch (this) {
         ChampModele c => [
             Attribut.desactive,
@@ -709,12 +710,20 @@ sealed class ElementModele {
             if (c.type.suiviApplicable) Attribut.suivi,
           ],
         TexteModele() => const [Attribut.invisiblePdf],
-        BlocModele() || TableauModele() => const [
+        // Le mémo épingle une valeur : sans objet pour un bloc titré.
+        BlocModele() => const [Attribut.desactive, Attribut.invisiblePdf],
+        TableauModele() => const [
             Attribut.desactive,
             Attribut.invisiblePdf,
             Attribut.memo,
           ],
       };
+
+  /// Attributs applicables **et activés** (rappel visuel dans l'éditeur).
+  List<Attribut> get attributsActifs => [
+        for (final a in attributsApplicables)
+          if (attributs.valeur(a)) a,
+      ];
 
   /// Copie avec l'attribut [a] à [valeur] (sans effet s'il ne s'applique pas).
   ElementModele avecAttribut(Attribut a, bool valeur) {
@@ -970,10 +979,12 @@ class BlocModele extends ElementModele {
   final AttributsModele attributs;
   final List<ElementModele> elements;
 
+  /// Un ancien `memo` / `suivi` posé sur un bloc est ignoré à la lecture.
   factory BlocModele.fromJson(Map<String, dynamic> json) => BlocModele(
         uuid: json['uuid'] as String,
         titre: json['titre'] as String? ?? '',
-        attributs: AttributsModele.fromJson(json['attributs']),
+        attributs: AttributsModele.fromJson(json['attributs'])
+            .copyWith(memo: false, suivi: false),
         elements: ElementModele.listeFromJson(json['elements']),
       );
 

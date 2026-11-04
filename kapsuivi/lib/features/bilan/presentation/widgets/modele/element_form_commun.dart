@@ -106,6 +106,45 @@ extension PresentationAttribut on Attribut {
   }
 }
 
+/// Rappel discret des attributs **activés** d'un élément : petites icônes
+/// pleines grises, placées à la fin de son libellé. Simple indicateur, sans
+/// bouton (la bascule se fait dans l'en-tête d'actions).
+class IndicateursAttributs extends StatelessWidget {
+  const IndicateursAttributs({
+    super.key,
+    required this.attributs,
+    this.bloc = false,
+  });
+
+  final List<Attribut> attributs;
+  final bool bloc;
+
+  /// Indicateurs de [e], ou null si aucun attribut n'est activé.
+  static Widget? de(ElementModele e) {
+    final actifs = e.attributsActifs;
+    if (actifs.isEmpty) return null;
+    return IndicateursAttributs(
+        attributs: actifs, bloc: e is BlocModele || e is TableauModele);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final a in attributs)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(a.iconeActive,
+                size: 15,
+                color: Colors.grey.shade500,
+                semanticLabel: a.aide(bloc: bloc)),
+          ),
+      ],
+    );
+  }
+}
+
 /// Boutons de bas de formulaire : Supprimer (avec confirmation) à gauche,
 /// Enregistrer à droite.
 class BoutonsFormulaire extends StatelessWidget {

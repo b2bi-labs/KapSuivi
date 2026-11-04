@@ -33,15 +33,18 @@ class SectionNavItem {
 /// avec la liste des sections en **onglets** (au-dessus) ou en **rail** (à
 /// gauche). Même modèle quelle que soit la présentation :
 ///  - sélection de la section active ([onSelect]) ;
-///  - **réordonnancement** par glisser-déposer après un appui long
-///    ([onReorder], index dans la liste résultante) ;
-///  - bouton **« + »** ([onAdd]) ;
+///  - **réordonnancement** ([onReorder], index dans la liste résultante) via
+///    le mode **Réorganiser** : poignées de glisser (à la place des numéros
+///    du rail, en tête des onglets), éditeur grisé et inactif tant que le
+///    mode est actif ;
+///  - **Ajouter** / **Importer** ([onAdd], [onImport]) : boutons icône en bas
+///    du rail, entrées du menu « ⋮ » en onglets ;
 ///  - **Renommer** / **Supprimer** sur la section active ([onRename],
 ///    [onDelete] ; null = action indisponible).
 ///
 /// Sous [largeurMinRail] (tablette portrait, smartphone), le rail n'est pas
 /// tenable : repli en onglets.
-class SectionNavigator extends StatelessWidget {
+class SectionNavigator extends StatefulWidget {
   const SectionNavigator({
     super.key,
     required this.sections,
@@ -51,6 +54,7 @@ class SectionNavigator extends StatelessWidget {
     required this.presentation,
     required this.child,
     this.onAdd,
+    this.onImport,
     this.onRename,
     this.onDelete,
     this.peutDeposer,
@@ -70,6 +74,9 @@ class SectionNavigator extends StatelessWidget {
   final PresentationSections presentation;
   final Widget child;
   final VoidCallback? onAdd;
+
+  /// Import de sections (rail uniquement ; null = bouton masqué).
+  final VoidCallback? onImport;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
 
@@ -77,28 +84,7 @@ class SectionNavigator extends StatelessWidget {
   static const double largeurMinRail = 1100;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final rail = presentation == PresentationSections.rail &&
-          constraints.maxWidth >= largeurMinRail;
-      if (rail) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SectionRail(navigator: this),
-            Expanded(child: child),
-          ],
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SectionTabs(navigator: this),
-          Expanded(child: child),
-        ],
-      );
-    });
-  }
+  State<SectionNavigator> createState() => _SectionNavigatorState();
 
   void _reordonner(int from, int to) {
     if (from == to) return;
@@ -106,11 +92,70 @@ class SectionNavigator extends StatelessWidget {
   }
 }
 
+class _SectionNavigatorState extends State<SectionNavigator> {
+  /// Mode « réorganiser » (rail) : poignées à la place des numéros, éditeur
+  /// grisé et inactif tant qu'il est actif.
+  bool _reorganise = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final nav = widget;
+    return LayoutBuilder(builder: (context, constraints) {
+      final rail = nav.presentation == PresentationSections.rail &&
+          constraints.maxWidth >= SectionNavigator.largeurMinRail;
+      final actif = _reorganise && nav.sections.length > 1;
+      void basculer() => setState(() => _reorganise = !_reorganise);
+      // Structure constante (pas de remontage du contenu, qui conserverait
+      // mal son défilement) ; grisé et inactif pendant la réorganisation.
+      final contenu = Expanded(
+        child: IgnorePointer(
+          ignoring: actif,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 150),
+            opacity: actif ? 0.4 : 1,
+            child: nav.child,
+          ),
+        ),
+      );
+      if (rail) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionRail(
+                navigator: nav,
+                reorganise: actif,
+                onBasculerReorganise: basculer),
+            contenu,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTabs(
+              navigator: nav,
+              reorganise: actif,
+              onBasculerReorganise: basculer),
+          contenu,
+        ],
+      );
+    });
+  }
+}
+
 // ── Présentation « onglets » ────────────────────────────────────────────────
 
 class _SectionTabs extends StatefulWidget {
-  const _SectionTabs({required this.navigator});
+  const _SectionTabs({
+    required this.navigator,
+    required this.reorganise,
+    required this.onBasculerReorganise,
+  });
   final SectionNavigator navigator;
+
+  /// Mode réorganiser actif : poignées de glisser dans les onglets.
+  final bool reorganise;
+  final VoidCallback onBasculerReorganise;
 
   @override
   State<_SectionTabs> createState() => _SectionTabsState();
@@ -139,6 +184,8 @@ class _SectionTabsState extends State<_SectionTabs> {
   @override
   Widget build(BuildContext context) {
     final nav = widget.navigator;
+    final reorganise = widget.reorganise;
+    final onBasculerReorganise = widget.onBasculerReorganise;
     return Material(
       color: AppColors.primaryDark,
       child: SizedBox(
@@ -156,32 +203,80 @@ class _SectionTabsState extends State<_SectionTabs> {
                 itemBuilder: (ctx, i) {
                   final s = nav.sections[i];
                   final actif = s.id == nav.activeId;
-                  return ReorderableDelayedDragStartListener(
+                  return _CibleSection(
                     key: ValueKey(s.id),
-                    index: i,
-                    child: _CibleSection(
-                      navigator: nav,
-                      sectionId: s.id,
-                      builder: (cible) => _Onglet(
-                        key: actif ? _activeKey : null,
-                        titre: s.titre,
-                        actif: actif,
-                        cible: cible,
-                        onTap: () => nav.onSelect(s.id),
-                        menu: actif ? _MenuSection(navigator: nav) : null,
-                      ),
+                    navigator: nav,
+                    sectionId: s.id,
+                    builder: (cible) => _Onglet(
+                      key: actif ? _activeKey : null,
+                      titre: s.titre,
+                      actif: actif,
+                      cible: cible,
+                      onTap: () => nav.onSelect(s.id),
+                      menu: actif && !reorganise
+                          ? _MenuSection(navigator: nav)
+                          : null,
+                      // Réorganiser : poignée en tête d'onglet, seule à
+                      // démarrer le glisser (immédiat).
+                      poignee: reorganise
+                          ? ReorderableDragStartListener(
+                              index: i,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.grab,
+                                child: Icon(Icons.drag_indicator,
+                                    size: 20,
+                                    color: actif
+                                        ? AppColors.primaryDark
+                                        : Colors.white),
+                              ),
+                            )
+                          : null,
                     ),
                   );
                 },
               ),
             ),
-            if (nav.onAdd != null)
-              IconButton(
-                tooltip: 'Ajouter une section',
-                color: Colors.white,
-                icon: const Icon(Icons.add),
-                onPressed: nav.onAdd,
-              ),
+            // Menu des sections : Ajouter / Importer / Réorganiser.
+            PopupMenuButton<String>(
+              tooltip: 'Actions sur les sections',
+              icon: const Icon(Icons.more_vert, color: Colors.white),
+              onSelected: (v) => switch (v) {
+                'ajouter' => nav.onAdd?.call(),
+                'importer' => nav.onImport?.call(),
+                'reorganiser' => onBasculerReorganise(),
+                _ => null,
+              },
+              itemBuilder: (_) => [
+                if (nav.onAdd != null)
+                  PopupMenuItem(
+                    value: 'ajouter',
+                    enabled: !reorganise,
+                    child: const ListTile(
+                      leading: Icon(Icons.add),
+                      title: Text('Ajouter une section'),
+                    ),
+                  ),
+                if (nav.onImport != null)
+                  PopupMenuItem(
+                    value: 'importer',
+                    enabled: !reorganise,
+                    child: const ListTile(
+                      leading: Icon(Icons.file_download_outlined),
+                      title: Text('Importer des sections'),
+                    ),
+                  ),
+                PopupMenuItem(
+                  value: 'reorganiser',
+                  enabled: nav.sections.length > 1,
+                  child: ListTile(
+                    leading: const Icon(Icons.swap_vert),
+                    title: Text(reorganise
+                        ? 'Terminer la réorganisation'
+                        : 'Réorganiser les sections'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -197,6 +292,7 @@ class _Onglet extends StatelessWidget {
     required this.onTap,
     this.cible = false,
     this.menu,
+    this.poignee,
   });
 
   final String titre;
@@ -206,6 +302,9 @@ class _Onglet extends StatelessWidget {
   /// Survolé par un élément glissé déposable ici.
   final bool cible;
   final Widget? menu;
+
+  /// Poignée de glisser (mode réorganiser), en tête d'onglet.
+  final Widget? poignee;
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +325,10 @@ class _Onglet extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (poignee != null) ...[
+                poignee!,
+                const SizedBox(width: 6),
+              ],
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
                 child: Text(
@@ -250,10 +353,25 @@ class _Onglet extends StatelessWidget {
 // ── Présentation « rail » ───────────────────────────────────────────────────
 
 class _SectionRail extends StatelessWidget {
-  const _SectionRail({required this.navigator});
+  const _SectionRail({
+    required this.navigator,
+    required this.reorganise,
+    required this.onBasculerReorganise,
+  });
   final SectionNavigator navigator;
 
+  /// Mode réorganiser actif : poignées de glisser à la place des numéros.
+  final bool reorganise;
+  final VoidCallback onBasculerReorganise;
+
   static const double largeur = 220;
+
+  /// Style des boutons icône du pied du rail.
+  static final ButtonStyle _styleBouton = IconButton.styleFrom(
+    foregroundColor: Colors.white,
+    disabledForegroundColor: Colors.white38,
+    visualDensity: VisualDensity.compact,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -275,33 +393,76 @@ class _SectionRail extends StatelessWidget {
                 itemBuilder: (ctx, i) {
                   final s = nav.sections[i];
                   final actif = s.id == nav.activeId;
-                  return ReorderableDelayedDragStartListener(
+                  return _CibleSection(
                     key: ValueKey(s.id),
-                    index: i,
-                    child: _CibleSection(
-                      navigator: nav,
-                      sectionId: s.id,
-                      builder: (cible) => _EntreeRail(
-                        numero: i + 1,
-                        titre: s.titre,
-                        actif: actif,
-                        cible: cible,
-                        onTap: () => nav.onSelect(s.id),
-                        menu: actif ? _MenuSection(navigator: nav) : null,
-                      ),
+                    navigator: nav,
+                    sectionId: s.id,
+                    builder: (cible) => _EntreeRail(
+                      numero: i + 1,
+                      titre: s.titre,
+                      actif: actif,
+                      cible: cible,
+                      onTap: () => nav.onSelect(s.id),
+                      menu: actif && !reorganise
+                          ? _MenuSection(navigator: nav)
+                          : null,
+                      // Réorganiser : la poignée remplace le numéro et seule
+                      // elle démarre le glisser (immédiat).
+                      poignee: reorganise
+                          ? ReorderableDragStartListener(
+                              index: i,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.grab,
+                                child: Icon(Icons.drag_indicator,
+                                    size: 24,
+                                    color: actif
+                                        ? AppColors.primaryDark
+                                        : Colors.white),
+                              ),
+                            )
+                          : null,
                     ),
                   );
                 },
               ),
             ),
-            if (nav.onAdd != null)
+            if (nav.onAdd != null || nav.onImport != null)
               Padding(
                 padding: const EdgeInsets.all(8),
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: nav.onAdd,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter une section'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (nav.onAdd != null)
+                      IconButton(
+                        tooltip: 'Ajouter une section',
+                        icon: const Icon(Icons.add),
+                        style: _styleBouton,
+                        onPressed: reorganise ? null : nav.onAdd,
+                      ),
+                    if (nav.onImport != null)
+                      IconButton(
+                        tooltip: 'Importer des sections',
+                        icon: const Icon(Icons.file_download_outlined),
+                        style: _styleBouton,
+                        onPressed: reorganise ? null : nav.onImport,
+                      ),
+                    IconButton(
+                      tooltip: 'Réorganiser les sections',
+                      isSelected: reorganise,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.swap_vert),
+                      selectedIcon: const Icon(Icons.swap_vert),
+                      style: IconButton.styleFrom(
+                        foregroundColor:
+                            reorganise ? AppColors.primaryDark : Colors.white,
+                        backgroundColor:
+                            reorganise ? AppColors.secondary : null,
+                      ),
+                      onPressed: nav.sections.length > 1
+                          ? onBasculerReorganise
+                          : null,
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -319,7 +480,11 @@ class _EntreeRail extends StatelessWidget {
     required this.onTap,
     this.cible = false,
     this.menu,
+    this.poignee,
   });
+
+  /// Poignée de glisser (mode réorganiser) affichée à la place du numéro.
+  final Widget? poignee;
 
   final int numero;
   final String titre;
@@ -349,15 +514,16 @@ class _EntreeRail extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(10, 8, menu != null ? 0 : 10, 8),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor:
-                      actif ? AppColors.primaryDark : Colors.white24,
-                  foregroundColor: Colors.white,
-                  child: Text('$numero',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
+                poignee ??
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor:
+                          actif ? AppColors.primaryDark : Colors.white24,
+                      foregroundColor: Colors.white,
+                      child: Text('$numero',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700)),
+                    ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -386,6 +552,7 @@ class _EntreeRail extends StatelessWidget {
 /// glissé dessus est déplacé / inséré en fin de section (R2.18).
 class _CibleSection extends StatelessWidget {
   const _CibleSection({
+    super.key,
     required this.navigator,
     required this.sectionId,
     required this.builder,

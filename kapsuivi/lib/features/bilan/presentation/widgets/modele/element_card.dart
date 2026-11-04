@@ -180,8 +180,13 @@ class _ElementCardState extends State<ElementCard> {
   Widget _contenu(ElementModele e) {
     const p = EdgeInsets.fromLTRB(12, 10, 12, 10);
     return switch (e) {
-      ChampModele c => Padding(padding: p, child: ChampApercu(champ: c)),
-      TexteModele t => Padding(padding: p, child: TexteApercu(texte: t)),
+      ChampModele c => Padding(
+          padding: p,
+          child: ChampApercu(
+              champ: c, suffixeLibelle: IndicateursAttributs.de(c))),
+      TexteModele t => Padding(
+          padding: p,
+          child: TexteApercu(texte: t, prefixe: IndicateursAttributs.de(t))),
       BlocModele b => _ContenuBloc(bloc: b, actions: widget.actions),
       TableauModele t => Padding(
           padding: p,
@@ -362,10 +367,24 @@ class _ContenuBloc extends StatelessWidget {
                 onPressed: () => actions.onBasculerRepli(bloc.uuid),
               ),
               Expanded(
-                child: Text(
-                  bloc.titre.isEmpty ? 'Sans titre' : bloc.titre,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        bloc.titre.isEmpty ? 'Sans titre' : bloc.titre,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (IndicateursAttributs.de(bloc) case final ind?) ...[
+                      const SizedBox(width: 8),
+                      ind,
+                    ],
+                  ],
                 ),
               ),
               if (replie)
@@ -467,9 +486,20 @@ class _ApercuTableau extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text(t.titre.isEmpty ? 'Sans titre' : t.titre,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.primary, fontWeight: FontWeight.w600)),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(t.titre.isEmpty ? 'Sans titre' : t.titre,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600)),
+              ),
+              if (IndicateursAttributs.de(t) case final ind?) ...[
+                const SizedBox(width: 8),
+                ind,
+              ],
+            ],
+          ),
         ),
         Table(
           border: TableBorder.all(color: bord.color),

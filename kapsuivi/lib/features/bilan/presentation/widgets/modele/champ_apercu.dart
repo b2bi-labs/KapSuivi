@@ -10,14 +10,19 @@ import '../choix_compact.dart';
 /// (jamais en placeholder), pour tous les types — sauf en compact, où il est
 /// sur la même ligne que le bouton segmenté.
 class ChampApercu extends StatelessWidget {
-  const ChampApercu({super.key, required this.champ});
+  const ChampApercu({super.key, required this.champ, this.suffixeLibelle});
 
   final ChampModele champ;
+
+  /// Widget facultatif à la fin du libellé (indicateurs d'attributs activés).
+  final Widget? suffixeLibelle;
 
   @override
   Widget build(BuildContext context) {
     final c = champ;
-    if (c.compact) return IgnorePointer(child: _compact(c));
+    if (c.compact) {
+      return IgnorePointer(child: _compact(c, suffixeLibelle));
+    }
 
     final Widget saisie = switch (c.type) {
       TypeChamp.texteCourt => _champTexte(lignes: 1),
@@ -42,8 +47,18 @@ class ChampApercu extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(c.libelle,
-                style: Theme.of(context).textTheme.titleSmall),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(c.libelle,
+                      style: Theme.of(context).textTheme.titleSmall),
+                ),
+                if (suffixeLibelle != null) ...[
+                  const SizedBox(width: 6),
+                  suffixeLibelle!,
+                ],
+              ],
+            ),
           ),
           saisie,
         ],
@@ -88,11 +103,12 @@ class ChampApercu extends StatelessWidget {
         ),
       );
 
-  static Widget _compact(ChampModele c) => Column(
+  static Widget _compact(ChampModele c, Widget? suffixeLibelle) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ChoixCompact(
             libelle: c.libelle,
+            suffixeLibelle: suffixeLibelle,
             options: [for (final o in c.options) o.libelle],
             selection: const {},
             multiple: c.type == TypeChamp.choixMultiple,
@@ -217,18 +233,30 @@ class ChampApercu extends StatelessWidget {
 
 /// Rendu d'un **texte** statique (paragraphe, R2.21) : gras / italique.
 class TexteApercu extends StatelessWidget {
-  const TexteApercu({super.key, required this.texte});
+  const TexteApercu({super.key, required this.texte, this.prefixe});
 
   final TexteModele texte;
 
+  /// Widget facultatif placé **avant** le texte (indicateurs d'attributs).
+  final Widget? prefixe;
+
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final contenu = Text(
       texte.contenu,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: texte.gras ? FontWeight.w700 : null,
             fontStyle: texte.italique ? FontStyle.italic : null,
           ),
+    );
+    if (prefixe == null) return contenu;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 2), child: prefixe!),
+        const SizedBox(width: 4),
+        Expanded(child: contenu),
+      ],
     );
   }
 }
