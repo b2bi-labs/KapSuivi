@@ -186,7 +186,40 @@ réalisation ; l'export rend ce qui existe.
     - Tests : `template_editor_glisser_test.dart` (palette → section vide /
       fin de section / bloc vide, poignée avant / dans un bloc, refus du 4e
       niveau, dépôt sur une section du rail).
-  - [ ] 6.6 Champs complexes : tableau, score, body chart, échelle.
+  - [ ] **6.6 Blocs et champs complexes** — découpée (les **blocs d'abord**) :
+    - [ ] **6.6a Bloc tableau** *(spécifié : R2.34–R2.42, design §9.6.2 ;
+      **livraison en un seul lot**)*.
+      - Modèle : `TableauModele` sans en-têtes (dimensions dérivées de
+        `cases`), `cases` en `ElementModele?` (champ admis ou texte fixe),
+        `typesAdmisEnCase` (texte court, mesure, choix, échelle + texte fixe),
+        `RefusInsertion.typeNonAdmisEnCase`, `TemplateDefinition.echanger`.
+      - Palette : activer l'entrée « Tableau ».
+      - Formulaire : titre (facultatif) + 2 champs numériques lignes (1–20) /
+        colonnes (1–6), confirmation si cases non vides perdues (`casesPerdues`).
+      - Grille : sélection d'une case vide + insertion par clic palette ;
+        rendu réel compact **sans libellé** ; en-tête d'actions de la case
+        sans bascules d'attributs ; Supprimer vide la case ; largeur
+        adaptative avec retour à la ligne, défilement horizontal local si l'écran
+        est trop étroit (largeur prévue conservée, R2.42) ; titre
+        vide toléré, icônes d'attributs en suffixe même sans titre.
+      - Glisser-déposer : état d'**échange** symbolisé (icône `swap_horiz`,
+        surlignage `accent`) sur case occupée ; refus depuis la palette.
+      - ⚠ **Dépendance** : l'**échelle** est admise en case mais sa
+        configuration est en 6.6c. Soit 6.6c précède 6.6a, soit 6.6a est livrée
+        avec l'échelle temporairement refusée en case (à trancher).
+    - [ ] **6.6b Bloc colonnes** *(spécifié : R2.43–R2.51, design §9.6.3)*.
+      - Modèle : `ColonnesModele` (2–4 colonnes, sans titre ni attribut),
+        destinations `DansColonne`, refus (bloc / colonnes en colonne, colonnes
+        en case), `avecNbColonnes` (report sans perte), copie à uuid neufs.
+      - Palette : entrée « Colonnes » ; formulaire : nombre de colonnes.
+      - Éditeur : colonnes égales avec filets, empilement < 600 px, zones de
+        dépôt par colonne, sélection de colonne + clic palette, en-tête
+        d'actions réduit (sans bascules d'attributs).
+      - Dépend de 6.6a pour la généralisation de la sélection d'emplacement
+        (case de tableau / colonne) : à livrer **après** 6.6a.
+    - [ ] 6.6c Échelle (unité, min, max, pas, seuils de couleur — R3.9).
+    - [ ] 6.6d Score (référence à la librairie, sélecteur à l'insertion — R2.19, R3.11).
+    - [ ] 6.6e Body chart (fond de la librairie, sélecteur à l'insertion — R3.10).
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
   implémentation : format et extension du fichier d'échange, embarquement des
   scores et des images de fonds, versionnement, résolution des conflits à

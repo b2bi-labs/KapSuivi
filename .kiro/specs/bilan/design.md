@@ -324,8 +324,9 @@ Element =
   | { kind: 'texte',   uuid, contenu, gras, italique,
       attributs: { invisiblePdf } }                                            ← paragraphe statique, sans valeur ni lignée
   | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
-  | { kind: 'tableau', uuid, titre, attributs, colonnes: [en-têtes], lignes: [en-têtes],
-      cases: [[ champ | null ]] }                                              ← un champ par case, jamais de bloc
+  | { kind: 'tableau', uuid, titre, attributs,
+      cases: [[ champ | texte | null ]] }                                      ← grille SANS en-têtes ; un élément par case, jamais de bloc
+  | { kind: 'colonnes', uuid, colonnes: [[ champ | texte ]] }                  ← 2 à 4 colonnes ; mise en page pure : ni titre ni attributs ; jamais de bloc
 attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (R2.5)
 ```
 
@@ -423,7 +424,7 @@ Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
 | Navigateur de sections | Widget partagé `SectionNavigator` (éditeur + réalisation) à **deux présentations** (§9.6.1) : même modèle (liste ordonnée, section active, réordonnancement, « + », Renommer / Supprimer sur la section active), seul le rendu change. Style aligné sur `SectionTabBar` (fond `primaryDark`, pastille `secondary`), mais **widget distinct** (`SectionTabBar` est à onglets fixes en largeur égale). Déposer un élément sur une section du navigateur le déplace en fin de section (R2.18). |
 | Précédente / suivante | Barre `SectionPager` affichée **au-dessus et en dessous** du contenu : à gauche « ‹ Titre précédent », à droite « Titre suivant › » (titre tronqué par ellipsis), masqué aux extrémités ; au clic, changement de section + **défilement en haut** (R2.22). Même widget en réalisation. |
 | Réalisation (#7) | Même `SectionNavigator` + `SectionPager` que l'éditeur (R7.10), sans palette ; réordonnancement des sections dans le bilan (R8.3). |
-| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable, enfants sur un **fond (quasi) blanc** (`cardLight` / `cardDark`, bordure grise légère — R2.29). Bloc tableau : grille éditable, chaque case montrant l'aperçu de son champ (ou une zone de dépôt si vide). |
+| Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable, enfants sur un **fond (quasi) blanc** (`cardLight` / `cardDark`, bordure grise légère — R2.29). Bloc tableau : voir §9.6.2. |
 | Rappel des attributs | `IndicateursAttributs` : petites icônes pleines grises, sans bouton, à la fin du libellé (champ, y compris compact via `ChoixCompact.suffixeLibelle` ; titre de bloc / tableau) ou en préfixe (texte fixe, `TexteApercu.prefixe`) — R2.30. |
 | Gestion des sections | `SectionNavigator` (widget à état) porte le mode **Réorganiser** : poignées `drag_indicator` (`ReorderableDragStartListener`) à la place des numéros / en tête d'onglet, contenu enveloppé dans `IgnorePointer` + `AnimatedOpacity` (structure constante pour ne pas remonter l'éditeur et perdre son défilement). Rail : boutons icône Ajouter / Importer / Réorganiser en pied ; onglets : menu « ⋮ » (R2.13–R2.14). **Importer** : callback `onImport` (message « bientôt » en attendant la mécanique, R2.31). L'appui long ne réordonne plus. |
 | Rappel de sauvegarde | `BoutonSauvegarde` + `formaterDureeEcoulee` (`widgets/rappel_sauvegarde.dart`). L'écran mémorise l'instant de la **première modification non enregistrée** (`_modifieDepuis`) et rafraîchit un `Timer` de 15 s tant que le brouillon est modifié ; sous-titre « Dernier enregistrement il y a X » et pulsation du bouton à partir de `delaiRappelSauvegarde` (10 min) — R2.32–R2.33. Horloge injectable (`TemplateDetailScreen.horloge`) pour les tests. Éditeur de score : non repris. |
@@ -450,6 +451,80 @@ est remplacé par la décision.
 Critères d'évaluation : nombre réel de sections par modèle, longueur des titres,
 confort sur tablette paysage (cible prioritaire) et en réalisation pendant la
 séance.
+
+#### 9.6.2 Bloc tableau (étape 6.6 — R2.34–R2.42)
+
+- **Structure** : plus d'en-têtes. Les dimensions sont **dérivées** de `cases`
+  (`nbLignes = cases.length`, `nbColonnes = cases[0].length`, min 1×1) ; aucune
+  redondance à désynchroniser. Les clés historiques `colonnes` / `lignes` ne sont
+  plus écrites ; à la lecture elles servent seulement à inférer les dimensions si
+  `cases` est incomplet (aucun tableau n'a pu être inséré avant 6.6 : palette
+  grisée, pas de migration de données réelles).
+- **Contenu d'une case** : `ChampModele` (types `texteCourt`, `mesure`,
+  `choixUnique|choixMultiple|listeDeroulante`, `echelle`) **ou** `TexteModele`
+  (intitulés). `cases` passe donc de `ChampModele?` à `ElementModele?`
+  (restreint par `TableauModele.typesAdmisEnCase`). `verifierInsertion` refuse
+  les autres types (`RefusInsertion.typeNonAdmisEnCase`).
+- **Champ en case** : `libelle` vide et **non éditable**, attributs individuels
+  **neutralisés** (`attributsApplicables` vide pour un élément en case ; le JSON
+  ne les porte pas). Les attributs du tableau (désactivé, invisible PDF, mémo)
+  se propagent à toutes les cases (réalisation / PDF, comme R2.9). Conséquence
+  assumée : **pas de `suivi` en case** — un indicateur à suivre se place hors tableau.
+  À la réalisation, « case = champ = lignée = valeur » reste vrai (§8) : seule
+  la définition est privée de libellé et d'attributs propres.
+- **Sélection de case** : état d'écran `caseSelectionnee (tableauUuid, ligne,
+  colonne)?`, exclusif du focus d'élément ; levé par changement de section,
+  clic hors tableau ou insertion. Clic palette : si une case vide est
+  sélectionnée → insertion dans la case (type admis, sinon message), sinon
+  comportement R2.16.
+- **Échange** (R2.41) : `ZoneDepot` d'une case occupée renvoie un 3ᵉ état de
+  survol « échange » (en plus valide / refusé) : surlignage `accent`, icône
+  `swap_horiz` sur la case et sur l'aperçu glissé. Opération modèle
+  `TemplateDefinition.echanger(...)` atomique ; validité vérifiée **dans les
+  deux sens**. Depuis la palette : refus.
+- **Disposition** (R2.42) : `Table` aux largeurs de colonnes fondées sur le
+  contenu (`IntrinsicColumnWidth` borné), chaque colonne ayant une **largeur
+  minimale** (proposition : 120 px ; 6 colonnes = 720 px, soit tenable dans les
+  860 px de la zone d'édition) et des contenus à retour à la ligne.
+  `LayoutBuilder` : si `somme des minimales ≤ largeur disponible`, le tableau
+  s'étire pour remplir la largeur ; sinon il garde sa **largeur prévue**
+  (somme des largeurs de contenu, plafonnée à la largeur nominale de 860 px) et
+  est enveloppé dans un `SingleChildScrollView(scrollDirection: horizontal)`
+  avec `Scrollbar` visible — le défilement est local au tableau. Pas
+  d'empilement (contraste avec §9.6.3). PDF : dimensionné à la page, sans défilement.
+- **Titre vide** : toléré (pas d'« incomplet »). La ligne de titre porte les
+  `IndicateursAttributs` en suffixe même sans texte ; elle est omise si ni
+  titre ni attribut actif.
+
+#### 9.6.3 Bloc colonnes (étape 6.6b — R2.43–R2.51)
+
+- **Modèle** : `ColonnesModele extends ElementModele` ; `colonnes: List<List<ElementModele>>`
+  (champ ou `TexteModele`), `2 ≤ colonnes.length ≤ 4`. `attributs` constant
+  vide : `attributsApplicables` = `[]` (le JSON ne porte pas d'`attributs`, ignorés
+  à la lecture si présents). `estBloc = true`, `profondeur = 1` ; contenu =
+  aucun bloc. Largeurs **égales** (pas de réglage en v1).
+- **Insertion / refus** : nouvelles destinations `DansColonne(colonnesUuid,
+  colonne, index)` ; `verifierInsertion` refuse blocs, tableaux et colonnes
+  dans une colonne, et un `ColonnesModele` dans une case de tableau ou une
+  colonne (`RefusInsertion.horsChampDansColonne`, réutilise la règle de
+  profondeur). Aucun type de champ n'est exclu (contrairement à la case de
+  tableau, §9.6.2).
+- **Réduction du nombre de colonnes** : `ColonnesModele.avecNbColonnes(n)` ;
+  les éléments des colonnes retirées sont concaténés, dans l'ordre, à la fin de
+  la dernière colonne conservée (opération sans perte, donc sans confirmation).
+- **Rendu / disposition** : `LayoutBuilder` ; `Row` de `Expanded` (une `Column`
+  par colonne, filets verticaux discrets en éditeur) si largeur ≥ 600 px, sinon
+  `Column` empilée dans l'ordre de lecture. Chaque colonne est une zone de dépôt
+  (liste vide incluse), sur le modèle de `BlocModele`.
+- **Sélection de colonne** : même état d'écran que la sélection de case
+  (§9.6.2) généralisé en « emplacement sélectionné » (case de tableau ou
+  colonne) ; clic palette → fin de la colonne.
+- **Réalisation / PDF** : le bloc est **transparent** (aucune valeur, aucune
+  lignée, aucun attribut) ; seuls ses descendants portent lignée et attributs.
+  L'agencement figé garde sa structure (uuid du bloc recopié, comme les autres
+  blocs). PDF : colonnes côte à côte (tableau invisible sans bordure).
+- **Palette** : entrée « Colonnes » (groupe Mise en forme, icône
+  `view_column_outlined`).
 
 ## 10. Traçabilité des décisions
 

@@ -26,8 +26,11 @@ Template / Bilan
     │   ├── Champ
     │   ├── Bloc titré           ← un bloc peut contenir un autre bloc
     │   │   └── …
-    │   └── Bloc tableau
-    └── Bloc tableau             ← grille ; chaque case contient UN champ (pas de bloc)
+    │   ├── Bloc tableau
+    │   └── Bloc colonnes        ← mise en page pure (2 à 4 colonnes), sans attribut
+    ├── Bloc colonnes            ← chaque colonne = liste de champs / textes fixes (pas de bloc)
+    │   └── Colonne → Champ…
+    └── Bloc tableau             ← grille sans en-têtes ; chaque case contient UN champ de saisie ou un texte fixe (pas de bloc)
         └── Case → Champ
 ```
 
@@ -39,7 +42,8 @@ Template / Bilan
 ### Glossaire
 
 - **Section** : regroupement de premier niveau dans un template/bilan, présenté sous forme d'**onglet**.
-- **Bloc** : conteneur avec mise en forme. **Bloc titré** (classique) : titre + liste ordonnée d'éléments (champs **et/ou autres blocs**, imbrication possible). **Bloc tableau** : grille lignes × colonnes avec en-têtes, chaque case contenant un champ.
+- **Bloc** : conteneur avec mise en forme. **Bloc titré** (classique) : titre + liste ordonnée d'éléments (champs **et/ou autres blocs**, imbrication possible). **Bloc tableau** : grille lignes × colonnes **sans en-têtes** (les intitulés se posent avec des textes fixes dans les cases), chaque case contenant un champ de saisie ou un texte fixe.
+- **Bloc colonnes** : bloc de **mise en forme pure** (aucun attribut, aucun titre) disposant des champs en **2 à 4 colonnes** côte à côte ; chaque colonne est une liste ordonnée de champs et de textes fixes, jamais de bloc.
 - **Élément** : champ ou bloc (ce qu'on insère, déplace, duplique, supprime dans l'éditeur).
 - **Palette** : menu latéral de l'éditeur listant les éléments insérables.
 - **Champ** : unité de saisie typée.
@@ -81,17 +85,17 @@ Template / Bilan
 
 1. WHEN le kiné édite un template THEN le système SHALL permettre d'ajouter, renommer, réordonner et supprimer des **sections**.
 2. WHEN le kiné édite une section THEN le système SHALL permettre d'y ajouter des **champs** directs et des **blocs**, dans un ordre libre.
-3. WHEN le kiné ajoute un bloc THEN le système SHALL permettre de choisir sa mise en forme : **bloc titré** (classique : titre + éléments en liste) ou **bloc tableau** (nombre de colonnes, nombre de lignes, en-têtes de ligne et de colonne).
+3. WHEN le kiné ajoute un bloc THEN le système SHALL permettre de choisir sa mise en forme : **bloc titré** (classique : titre + éléments en liste) **bloc tableau** (nombre de lignes, nombre de colonnes ; pas d'en-têtes, cf. R2.34) ou **bloc colonnes** (mise en page en 2 à 4 colonnes, cf. R2.43).
 4. WHEN le kiné ajoute un champ THEN le système SHALL proposer les types suivants : texte court, texte long, mesure, photo, vidéo, cases à cocher, bouton radio, liste déroulante, échelle personnalisée, body chart, score.
 5. WHEN le kiné configure un champ ou un bloc THEN le système SHALL permettre de définir la **valeur par défaut des 4 attributs** (désactivé, invisible PDF, mémo, suivi).
-6. WHEN le kiné réordonne ou déplace des éléments THEN le système SHALL préserver la cohérence de la hiérarchie (Section → éléments ; bloc titré → éléments ; bloc tableau → cases → champ).
+6. WHEN le kiné réordonne ou déplace des éléments THEN le système SHALL préserver la cohérence de la hiérarchie (Section → éléments ; bloc titré → éléments ; bloc tableau → cases → champ de saisie ou texte fixe).
 
 > **Amendement (tâche #6 — conception de l'éditeur de modèle).** Précise R2 :
 >
 > **Imbrication des blocs**
 >
-> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés ou tableaux), récursivement. La profondeur d'imbrication SHALL être **limitée** à **3 niveaux** de blocs sous la section ; au-delà, l'insertion SHALL être refusée avec un message explicite.
-> 8. The **bloc tableau** SHALL contenir **un champ par case** (case vide autorisée) et SHALL **ne pas** contenir de bloc. Le changement du nombre de lignes/colonnes SHALL demander confirmation s'il supprime des cases non vides.
+> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés, tableaux ou colonnes), récursivement. La profondeur d'imbrication SHALL être **limitée** à **3 niveaux** de blocs sous la section ; au-delà, l'insertion SHALL être refusée avec un message explicite.
+> 8. The **bloc tableau** SHALL contenir **un élément par case** — champ de saisie ou texte fixe, cf. R2.36 (case vide autorisée) — et SHALL **ne pas** contenir de bloc. Le changement du nombre de lignes/colonnes SHALL demander confirmation s'il supprime des cases non vides.
 > 9. WHEN un attribut **désactivé** ou **invisible PDF** est posé sur un bloc THEN il SHALL s'appliquer à **tous ses descendants** (à la réalisation et au PDF, R6.3/R6.4).
 >
 > **Principe WYSIWYG (repris de l'éditeur de score, steering `design.md`)**
@@ -111,19 +115,19 @@ Template / Bilan
 > **Palette latérale d'insertion**
 >
 > 15. The éditeur SHALL présenter une **palette latérale** listant les éléments insérables, groupés :
->     - **Mise en forme** : **texte fixe** (paragraphe statique : consigne, information — sans valeur), **bloc titré**, **bloc tableau** ;
+>     - **Mise en forme** : **texte fixe** (paragraphe statique : consigne, information — sans valeur), **bloc titré**, **bloc tableau**, **bloc colonnes** ;
 >     - **Saisie** : texte court, texte long, mesure, échelle, et **une seule entrée « Choix »** couvrant choix multiple (cases à cocher), choix unique (radio) et liste déroulante — le type se choisit dans le formulaire du champ (R2.23) ;
 >     - **Médias** : photo, vidéo, body chart ;
 >     - **Score**.
 >
 >     Pas de texte d'aide en tête de palette.
 > 16. WHEN le kiné fait un **simple clic** sur un élément de la palette THEN le système SHALL l'insérer **en dernier** dans la section de l'onglet actif (au premier niveau).
-> 17. WHEN le kiné fait **glisser** un élément de la palette dans le formulaire THEN le système SHALL l'insérer à la **position de dépôt**, y compris **à l'intérieur d'un bloc titré** ou dans une **case vide** d'un bloc tableau (champ uniquement), un **indicateur d'insertion** matérialisant la position pendant le glissement. Un dépôt invalide (bloc dans une case, profondeur max dépassée) SHALL être refusé visuellement.
+> 17. WHEN le kiné fait **glisser** un élément de la palette dans le formulaire THEN le système SHALL l'insérer à la **position de dépôt**, y compris **à l'intérieur d'un bloc titré** ou dans une **case vide** d'un bloc tableau (champ de saisie autorisé ou texte fixe, R2.36), un **indicateur d'insertion** matérialisant la position pendant le glissement. Un dépôt invalide (bloc dans une case, type non autorisé en case, case occupée depuis la palette, profondeur max dépassée) SHALL être refusé visuellement.
 > 18. WHEN un élément déjà placé est glissé THEN le système SHALL permettre de le **déplacer** au sein de la section, **entrer/sortir d'un bloc**, et le déposer sur un **onglet** de section pour le déplacer à la fin de cette section.
 > 19. WHEN l'élément inséré est un **score** ou un **body chart** THEN le système SHALL ouvrir immédiatement le sélecteur de score / de fond (référence obligatoire) ; annuler la sélection annule l'insertion. Les autres éléments SHALL être insérés avec une configuration par défaut, modifiable ensuite via **Modifier**.
 > 20. The palette SHALL être **escamotable** : affichée en **panneau latéral permanent** sur écran large ; sur écran **peu large** (largeur **< 1100 px** : tablette portrait, smartphone ; panneau permanent à partir de 1100 px), **masquée** par défaut et ouverte via un **bouton « + » flottant** en bas à droite (FAB `accent`, comme « Nouveau modèle » dans la librairie), en **surimpression** (tiroir), et refermée automatiquement après une insertion par clic.
 >
-> 21. The élément **texte fixe** (libellé de l'interface ; type `texte` dans le JSON) SHALL être un **paragraphe** statique : contenu, **gras**, **italique** — **pas de style titre** (les **blocs titrés** structurent le modèle). Il n'a **aucune valeur** ni lignée : seul l'attribut **invisible PDF** s'y applique (ni désactivé, ni mémo, ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est invisible PDF). Il peut être placé partout où un champ est admis, sauf dans une case de tableau.
+> 21. The élément **texte fixe** (libellé de l'interface ; type `texte` dans le JSON) SHALL être un **paragraphe** statique : contenu, **gras**, **italique** — **pas de style titre** (les **blocs titrés** structurent le modèle). Il n'a **aucune valeur** ni lignée : seul l'attribut **invisible PDF** s'y applique (ni désactivé, ni mémo, ni suivi). Il SHALL être rendu dans l'app et au PDF (sauf s'il est invisible PDF). Il peut être placé partout où un champ est admis, **y compris dans une case de tableau** (R2.36) où il sert d'intitulé de ligne ou de colonne (R2.34).
 >
 > **Champs à choix — un seul formulaire (comme les questions du score)**
 >
@@ -144,6 +148,30 @@ Template / Bilan
 > 31. The navigateur de sections SHALL proposer **« Importer »** des sections (R2.14), destiné à charger des sections d'un autre modèle dans le modèle en cours. Tant que la mécanique n'est pas réalisée, l'action SHALL seulement informer que l'import arrive bientôt (aucune modification du brouillon).
 > 32. The **sous-titre** de la barre de l'éditeur SHALL, en présence de modifications non enregistrées, indiquer **« Dernier enregistrement il y a X »**, X étant le temps écoulé depuis la **première modification non enregistrée** (« moins d'une minute », « 1 minute », « N minutes », « 1 h », « 1 h 05 »), rafraîchi régulièrement (15 s). Sans modification, le sous-titre n'indique que « Modèle de bilan ».
 > 33. WHEN des modifications restent non enregistrées depuis **10 minutes ou plus** THEN le bouton **Sauvegarder** SHALL **pulser** (léger agrandissement + halo `accent`) jusqu'à l'enregistrement ; sans animation si le système a désactivé les animations.
+>
+> **Bloc tableau (étape 6.6) — structure, cases, échange**
+>
+> 34. The **bloc tableau** SHALL être une grille **sans en-têtes** de ligne ni de colonne : il ne porte que son **titre** (facultatif), son **nombre de lignes**, son **nombre de colonnes** et ses **cases**. Les intitulés éventuels sont réalisés par l'utilisateur au moyen de **textes fixes** placés dans les cases (R2.36). *(Remplace la notion d'en-têtes de R2.3 et du glossaire.)*
+> 35. The **titre** du tableau SHALL pouvoir rester **vide** (un titre vide n'est pas un défaut de complétude à la sauvegarde, R2.10). Les **icônes de rappel d'attributs** (R2.30) SHALL s'afficher en **suffixe de la ligne de titre même lorsque le titre est vide**. Sans titre ni attribut actif, aucune ligne de titre n'est affichée.
+> 36. The **case** d'un tableau SHALL accepter un **texte fixe** ou un champ de saisie limité à : **texte court, mesure, choix** (unique, multiple, liste déroulante) et **échelle**. Les autres types (texte long, photo, vidéo, body chart, score) et les blocs SHALL être **refusés** en case (refus visuel au glisser, message à l'insertion par clic).
+> 37. The **champ en case** SHALL n'avoir **aucun libellé** (ni affiché, ni saisissable : son formulaire ne propose pas ce réglage) ET SHALL ne porter **aucun attribut individuel** : pas de bascule dans son en-tête d'actions, pas d'icône de rappel. Seuls les attributs **du tableau** s'appliquent — **désactivé, invisible PDF, mémo** — et SHALL valoir pour **toutes ses cases** (même principe que R2.9). Le champ en case n'est donc jamais **suivi** (R6.6) ; un indicateur à suivre se place hors tableau.
+> 38. The **dimensions** du tableau SHALL se régler dans son **formulaire modal** par deux **champs numériques** (lignes, colonnes ; minimum 1 chacun, maximum **20 lignes** et **6 colonnes**). WHEN la réduction supprime des cases **non vides** THEN le système SHALL demander une **confirmation** indiquant le nombre de cases perdues (R2.8) ; refusée, aucune modification n'est appliquée. L'agrandissement ajoute des cases vides.
+> 39. WHEN une **case vide** est sélectionnée (clic / tap) THEN elle SHALL être mise en évidence ET un **clic sur une entrée de la palette** SHALL y insérer l'élément correspondant (si son type est admis en case, R2.36 ; sinon message explicite et aucune insertion). Sans case sélectionnée, le clic palette garde son comportement (insertion en fin de section, R2.16). Un changement de section, un clic hors du tableau ou l'insertion lèvent la sélection.
+> 40. The **rendu en case** SHALL être le **rendu réel compact** du champ, sans libellé (R2.10 / R2.25). Un clic donne le focus à l'élément de la case, dont l'en-tête d'actions propose **Modifier, Dupliquer** (vers une case vide, sinon refus), **Supprimer** (vide la case) et la poignée de glisser-déposer — **sans** bascules d'attributs (R2.37).
+> 41. WHEN un élément de case (ou tout élément admis en case) est glissé sur une **case occupée** THEN le système SHALL proposer un **échange** : les deux éléments permutent leurs emplacements. L'échange SHALL être **symbolisé** pendant le survol (icône d'échange sur la case cible et sur l'élément déplacé, case cible surlignée `accent`, distincte du trait d'insertion et du rouge de refus) et n'être appliqué qu'au dépôt. L'échange SHALL être refusé (rouge) si l'un des deux éléments n'est pas admis à l'emplacement de l'autre (type, profondeur, bloc dans son contenu). Depuis la **palette**, un dépôt sur une case occupée SHALL être **refusé** (pas de remplacement silencieux).
+> 42. The **disposition** d'un tableau SHALL s'adapter à la largeur disponible : la largeur de chaque colonne s'adapte au contenu de ses cases, et les contenus **passent à la ligne** (textes fixes, options de choix) lorsque la place manque, **jusqu'à une largeur minimale par colonne**. WHEN la somme des largeurs minimales dépasse la largeur disponible (écran trop étroit) THEN le tableau SHALL **conserver la largeur prévue** (celle qu'il aurait sur la largeur nominale de la page) et s'afficher dans une zone à **défilement horizontal** propre au tableau — ni la page ni les autres éléments ne défilent, et les colonnes ne s'écrasent pas. À l'inverse du bloc colonnes (R2.50), un tableau **ne s'empile jamais** (la grille doit rester lisible). Cette disposition s'applique à l'éditeur et à la réalisation ; le **PDF** n'a pas de défilement (le tableau y est dimensionné à la largeur de la page).
+>
+> **Bloc colonnes (étape 6.6b) — mise en page**
+>
+> 43. The **bloc colonnes** SHALL être un bloc de **mise en forme uniquement** : il n'a **ni titre, ni attribut** (ni désactivé, ni invisible PDF, ni mémo, ni suivi), donc ni bascule dans son en-tête d'actions, ni icône de rappel. Il dispose son contenu en **2 à 4 colonnes** (défaut : 2) de **largeurs égales**.
+> 44. The **colonne** SHALL contenir une **liste ordonnée** de **champs de saisie (tous types)** et de **textes fixes** ; elle SHALL **ne pas** contenir de bloc (titré, tableau ou colonnes). Chaque champ garde son **libellé et ses attributs propres** (contrairement à une case de tableau, R2.37). Une colonne peut rester vide.
+> 45. The **bloc colonnes** SHALL pouvoir être placé en **section** ou dans un **bloc titré**, mais **pas** dans une case de tableau ni dans un autre bloc colonnes. Il compte pour **un niveau** de blocs dans la limite de profondeur (R2.7).
+> 46. The **nombre de colonnes** SHALL se régler dans le formulaire modal du bloc (2, 3 ou 4). WHEN la réduction retire des colonnes non vides THEN leurs éléments SHALL être **reportés, dans l'ordre, à la fin de la dernière colonne conservée** (aucune perte, aucune confirmation) ; l'augmentation ajoute des colonnes vides.
+> 47. The glisser-déposer (R2.17–R2.18) SHALL admettre comme destination **chaque colonne** — entre deux éléments, en fin de colonne et dans une colonne vide —, avec le même indicateur d'insertion. Un dépôt invalide (bloc dans une colonne, bloc colonnes dans une colonne, profondeur max dépassée) SHALL être refusé visuellement.
+> 48. WHEN une **colonne** est sélectionnée (clic sur sa zone vide ou son en-tête de colonne) THEN un clic sur une entrée de la palette SHALL insérer l'élément **en fin de cette colonne** (si admis, sinon message explicite) ; même règle de sélection que R2.39 (exclusive du focus, levée par changement de section / clic ailleurs / insertion). Sans colonne sélectionnée, R2.16 s'applique.
+> 49. The **focus** d'un bloc colonnes SHALL afficher un en-tête d'actions réduit : type, **Modifier** (nombre de colonnes), **Dupliquer** (copie de tout le contenu, uuid neufs), **Supprimer** (confirmation s'il n'est pas vide) et la poignée de glisser-déposer. Le contour de focus entoure l'ensemble des colonnes ; des filets verticaux discrets séparent les colonnes dans l'éditeur.
+> 50. WHEN la largeur disponible est **insuffisante** (< 600 px pour la zone du bloc) THEN les colonnes SHALL s'**empiler** verticalement (de la première à la dernière) ; l'**ordre de lecture** est toujours colonne 1, colonne 2, etc. Cette règle vaut pour l'éditeur et la réalisation ; le **PDF** conserve les colonnes côte à côte.
+> 51. WHEN un ancêtre (bloc titré) est **désactivé** ou **invisible PDF** THEN ces attributs SHALL s'appliquer aux éléments du bloc colonnes comme à tout descendant (R2.9) ; le bloc colonnes lui-même est transparent (il ne porte rien).
 
 ### Requirement 3 — Types de champs et leur configuration
 
