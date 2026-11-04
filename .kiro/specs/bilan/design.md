@@ -579,11 +579,12 @@ séance.
   (copie, non liée). Pas de snapshot dans le modèle de bilan : la définition
   est lue à la volée dans la librairie (R4.7) ; le gel par lignée n'intervient
   qu'à l'instanciation en réalisation (#7, §9.4).
-- **Sélecteur** `SelecteurScore` (dialogue modal, deux étapes dans le même
-  dialogue) : *liste* (`AppSearchField` + cartes nom) → *aperçu* (`ScoreTester`
+- **Sélecteur** `SelecteurScore` (dialogue modal) : *liste* (`AppSearchField`
+  + lignes) où **toucher une ligne sélectionne directement** le score et un
+  **bouton « Aperçu »** (icône) par ligne ouvre l'*aperçu* (`ScoreTester`
   existant, `widgets/score/score_tester.dart`, sans enregistrement) avec
   actions **Choisir ce score** / **Retour à la recherche** (requête et défilement
-  conservés). Retour : `Future<Score?>` ; `null` = annulé. Réutilisé par
+  conservés). Retour : `Future<String?>` (uuid) ; `null` = annulé. Réutilisé par
   l'insertion (R2.19) et par le formulaire Modifier (R3.30). Source :
   `ScoreRepository` (flux/liste existant des scores).
 - **Aperçu de champ** (`champ_apercu.dart`, branche `score`) : libellé, bouton

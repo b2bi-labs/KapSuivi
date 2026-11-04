@@ -12,8 +12,12 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/models/template_definition.dart';
 import '../../data/repositories/template_repository.dart';
 import '../widgets/modele/bloc_form.dart';
+import '../widgets/modele/body_chart_apercu.dart';
 import '../widgets/modele/champ_form.dart';
+import '../widgets/modele/colonnes_form.dart';
 import '../widgets/modele/element_card.dart';
+import '../widgets/modele/score_selecteur.dart';
+import '../widgets/modele/tableau_form.dart';
 import '../widgets/modele/element_form_commun.dart';
 import '../widgets/modele/glisser_deposer.dart';
 import '../widgets/modele/palette_modele.dart';
@@ -77,6 +81,10 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
 
   /// Élément qui a le **focus** (en-tête d'actions affiché), ou null.
   String? _selection;
+
+  /// Emplacement sélectionné (case de tableau ou colonne) pour l'insertion par
+  /// clic depuis la palette (R2.39, R2.48), ou null.
+  EmplacementSelectionne? _emplacement;
 
   /// Élément existant en cours de déplacement (estompé), ou null.
   String? _enGlissement;
@@ -454,7 +462,10 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
 
   ActionsElement get _actions => ActionsElement(
         selection: _selection,
-        onSelectionner: (uuid) => setState(() => _selection = uuid),
+        onSelectionner: (uuid) => setState(() {
+          _selection = uuid;
+          _emplacement = null;
+        }),
         onModifier: _modifier,
         onDupliquer: _dupliquer,
         onAttribut: (e, a, v) => _maj(_def.remplacer(e.avecAttribut(a, v))),
@@ -462,6 +473,11 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         estReplie: _replies.contains,
         onBasculerRepli: (uuid) => setState(
             () => _replies.contains(uuid) ? _replies.remove(uuid) : _replies.add(uuid)),
+        emplacement: _emplacement,
+        onSelectionnerEmplacement: (e) => setState(() {
+          _emplacement = e;
+          if (e != null) _selection = null;
+        }),
       );
 
   // ── Glisser-déposer (R2.17, R2.18) ───────────────────────────────────────
@@ -495,12 +511,46 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
     try {
       switch (d) {
         case NouvelElement(:final element):
-          final e = element.copierAvecNouveauxIds(const Uuid().v4);
+          var e = element.copierAvecNouveauxIds(const Uuid().v4);
+          // Score / body chart déposé : sélecteur obligatoire (R2.19).
+          if (e is ChampModele && e.type.exigeReference) {
+            _choisirReference(e).then((avecRef) {
+              if (avecRef == null || !mounted) return;
+              try {
+                setState(() {
+                  _def = _def.inserer(avecRef, dest);
+                  _selection = avecRef.uuid;
+                });
+              } on InsertionInvalideException catch (ex) {
+                showAppSnackBar(ScaffoldMessenger.of(context), ex.raison.message,
+                    type: TypeMessage.erreur);
+              }
+            });
+            return;
+          }
           setState(() {
             _def = _def.inserer(e, dest);
             _selection = e.uuid;
           });
         case ElementExistant(:final uuid):
+          // Dépôt sur une case occupée d'un tableau : échange (R2.41).
+          if (dest case DansCase(:final tableauUuid, :final ligne, :final colonne)) {
+            final t = _def.trouver(tableauUuid);
+            final n = _def.noeud(uuid);
+            if (t is TableauModele &&
+                t.cases[ligne][colonne] != null &&
+                n?.caseTableau != null) {
+              final src = n!.caseTableau!;
+              setState(() {
+                _def = _def.echanger(
+                  DansCase(tableauUuid, ligne: src.ligne, colonne: src.colonne),
+                  DansCase(tableauUuid, ligne: ligne, colonne: colonne),
+                );
+                _selection = uuid;
+              });
+              return;
+            }
+          }
           setState(() {
             _def = _def.deplacer(uuid, dest);
             _selection = uuid;
@@ -565,9 +615,21 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
 
   /// Insertion par clic dans la palette : en dernier dans la section active,
   /// au premier niveau (R2.16), avec la configuration par défaut (R2.19).
-  void _inserer(ElementPalette p) {
-    if (!p.disponible) return;
-    final element = p.creer();
+  Future<void> _inserer(ElementPalette p) async {
+    var element = p.creer();
+    // Score / body chart : sélecteur obligatoire ; annuler = pas d'insertion
+    // (R2.19).
+    if (element is ChampModele && element.type.exigeReference) {
+      final avecRef = await _choisirReference(element);
+      if (avecRef == null) return;
+      element = avecRef;
+    }
+    // Emplacement sélectionné (case / colonne) : insertion ciblée (R2.39/R2.48).
+    final empl = _emplacement;
+    if (empl != null) {
+      _insererDansEmplacement(element, empl);
+      return;
+    }
     setState(() {
       _def = _def.insererEnDernier(element, _section.uuid);
       _selection = element.uuid; // l'élément inséré prend le focus
@@ -581,6 +643,48 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
     });
   }
 
+  /// Ouvre le sélecteur de score / fond pour un champ qui l'exige (R2.19).
+  /// Retourne le champ complété (libellé = nom de la référence), ou null si
+  /// la sélection est annulée.
+  Future<ChampModele?> _choisirReference(ChampModele champ) async {
+    if (champ.type == TypeChamp.score) {
+      final score = await choisirScore(context);
+      if (score == null || !mounted) return null;
+      return champ.copyWith(
+        libelle: score.nom,
+        params: {'scoreUuid': score.uuid},
+      );
+    }
+    final fond = await choisirFond(context);
+    if (fond == null || !mounted) return null;
+    return champ.copyWith(
+      libelle: fond.nom,
+      params: {'fondUuid': fond.uuid},
+    );
+  }
+
+  /// Insertion d'un élément dans l'emplacement sélectionné (case ou colonne).
+  void _insererDansEmplacement(
+      ElementModele element, EmplacementSelectionne empl) {
+    final DestinationModele dest = switch (empl) {
+      CaseSelectionnee(:final tableauUuid, :final ligne, :final colonne) =>
+        DansCase(tableauUuid, ligne: ligne, colonne: colonne),
+      ColonneSelectionnee(:final colonnesUuid, :final colonne) =>
+        DansColonne(colonnesUuid, colonne: colonne),
+    };
+    final refus = _def.verifierInsertion(element, dest);
+    if (refus != null) {
+      showAppSnackBar(ScaffoldMessenger.of(context), refus.message,
+          type: TypeMessage.erreur);
+      return;
+    }
+    setState(() {
+      _def = _def.inserer(element, dest);
+      _selection = element.uuid;
+      _emplacement = null;
+    });
+  }
+
   /// « Modifier » : formulaire du type d'élément, qui porte aussi Supprimer.
   Future<void> _modifier(ElementModele e) async {
     final (String titre, double largeur, Widget Function() form) = switch (e) {
@@ -591,8 +695,10 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         ),
       TexteModele t => ('Modifier le texte', 640.0, () => TexteForm(texte: t)),
       BlocModele() => ('Modifier le bloc', 520.0, () => BlocForm(bloc: e)),
-      TableauModele() =>
-        ('Modifier le tableau', 520.0, () => BlocForm(bloc: e)),
+      TableauModele t =>
+        ('Modifier le tableau', 520.0, () => TableauForm(tableau: t)),
+      ColonnesModele c =>
+        ('Modifier les colonnes', 420.0, () => ColonnesForm(colonnes: c)),
     };
     final result = await showAppFormModal<ElementFormResult>(
       context: context,
@@ -613,19 +719,16 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
 
   /// Duplique l'élément juste en dessous ; la copie prend le focus.
   void _dupliquer(ElementModele e) {
+    final avant = {for (final n in _def.noeuds) n.element.uuid};
     final def = _def.dupliquer(e.uuid);
-    final n = def.noeud(e.uuid);
-    String? copie;
-    if (n != null) {
-      final freres = switch (def.trouver(n.conteneurUuid)) {
-        BlocModele b => b.elements,
-        _ => def.section(n.conteneurUuid)?.elements ?? const [],
-      };
-      if (n.index + 1 < freres.length) copie = freres[n.index + 1].uuid;
-    }
+    // La copie est le seul uuid apparu (nouveaux uuids profonds compris).
+    final copie = [
+      for (final n in def.noeuds)
+        if (!avant.contains(n.element.uuid)) n.element.uuid,
+    ];
     setState(() {
       _def = def;
-      _selection = copie ?? _selection;
+      if (copie.isNotEmpty) _selection = copie.first;
     });
   }
 

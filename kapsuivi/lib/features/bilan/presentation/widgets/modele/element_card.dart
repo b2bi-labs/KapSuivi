@@ -17,6 +17,8 @@ class ActionsElement {
     required this.estReplie,
     required this.onBasculerRepli,
     required this.glisser,
+    this.emplacement,
+    this.onSelectionnerEmplacement,
   });
 
   /// Glisser-déposer (poignée, cibles de dépôt).
@@ -33,6 +35,50 @@ class ActionsElement {
   final ValueChanged<ElementModele> onDupliquer;
   final bool Function(String uuid) estReplie;
   final ValueChanged<String> onBasculerRepli;
+
+  /// Emplacement sélectionné (case de tableau ou colonne) pour l'insertion par
+  /// clic depuis la palette (R2.39, R2.48), ou null.
+  final EmplacementSelectionne? emplacement;
+
+  /// Sélectionne / désélectionne un emplacement (case vide ou colonne).
+  final ValueChanged<EmplacementSelectionne?>? onSelectionnerEmplacement;
+}
+
+/// Emplacement d'insertion sélectionné : une case de tableau, ou une colonne.
+sealed class EmplacementSelectionne {
+  const EmplacementSelectionne();
+}
+
+class CaseSelectionnee extends EmplacementSelectionne {
+  const CaseSelectionnee(this.tableauUuid, this.ligne, this.colonne);
+  final String tableauUuid;
+  final int ligne;
+  final int colonne;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CaseSelectionnee &&
+      other.tableauUuid == tableauUuid &&
+      other.ligne == ligne &&
+      other.colonne == colonne;
+
+  @override
+  int get hashCode => Object.hash(tableauUuid, ligne, colonne);
+}
+
+class ColonneSelectionnee extends EmplacementSelectionne {
+  const ColonneSelectionnee(this.colonnesUuid, this.colonne);
+  final String colonnesUuid;
+  final int colonne;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ColonneSelectionnee &&
+      other.colonnesUuid == colonnesUuid &&
+      other.colonne == colonne;
+
+  @override
+  int get hashCode => Object.hash(colonnesUuid, colonne);
 }
 
 /// Élément de l'éditeur de modèle, au principe du **focus** :
@@ -57,16 +103,27 @@ class ElementCard extends StatefulWidget {
     required this.conteneurUuid,
     required this.index,
     required this.actions,
+    this.enCase = false,
+    this.colonne,
   });
 
   final ElementModele element;
 
-  /// Section ou bloc titré contenant l'élément, et sa position (dépôt avant /
-  /// après).
+  /// Section, bloc titré ou bloc colonnes contenant l'élément, et sa position
+  /// (dépôt avant / après).
   final String conteneurUuid;
   final int index;
 
+  /// Index de la colonne si le conteneur est un bloc colonnes (le dépôt
+  /// avant / après vise alors cette colonne).
+  final int? colonne;
+
   final ActionsElement actions;
+
+  /// L'élément occupe une **case de tableau** (R2.37) : pas de libellé affiché,
+  /// pas de bascules d'attributs, pas de cible de dépôt avant / après (le
+  /// tableau gère ses propres dépôts par case).
+  final bool enCase;
 
   @override
   State<ElementCard> createState() => _ElementCardState();
@@ -79,9 +136,13 @@ class _ElementCardState extends State<ElementCard> {
   bool? _avant;
   bool _depotValide = true;
 
-  DestinationModele _destination(bool avant) => DansConteneur(
-      widget.conteneurUuid,
-      index: widget.index + (avant ? 0 : 1));
+  DestinationModele _destination(bool avant) {
+    final index = widget.index + (avant ? 0 : 1);
+    return widget.colonne != null
+        ? DansColonne(widget.conteneurUuid,
+            colonne: widget.colonne!, index: index)
+        : DansConteneur(widget.conteneurUuid, index: index);
+  }
 
   void _survolDepot(DragTargetDetails<DonneeGlisser> d) {
     final box = context.findRenderObject();
@@ -130,7 +191,7 @@ class _ElementCardState extends State<ElementCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (focus) _EnTete(element: e, actions: actions),
+              if (focus) _EnTete(element: e, actions: actions, enCase: widget.enCase),
               // Désactivé par défaut : aperçu grisé, comme à la réalisation.
               Opacity(
                 opacity: desactive ? 0.45 : 1,
@@ -141,6 +202,12 @@ class _ElementCardState extends State<ElementCard> {
         ),
       ),
     );
+
+    // En case de tableau, pas de cible avant / après : les dépôts et échanges
+    // sont gérés par la case elle-même (R2.41). La poignée reste une source.
+    if (widget.enCase) {
+      return Opacity(opacity: deplace ? 0.4 : 1, child: element);
+    }
 
     return DragTarget<DonneeGlisser>(
       // Toujours candidat (la cible la plus profonde capte le survol) ; la
@@ -179,6 +246,17 @@ class _ElementCardState extends State<ElementCard> {
 
   Widget _contenu(ElementModele e) {
     const p = EdgeInsets.fromLTRB(12, 10, 12, 10);
+    // En case : rendu compact, sans libellé ni indicateurs (R2.37).
+    if (widget.enCase) {
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: switch (e) {
+          ChampModele c => ChampApercu(champ: c, masquerLibelle: true),
+          TexteModele t => TexteApercu(texte: t),
+          _ => const SizedBox.shrink(),
+        },
+      );
+    }
     return switch (e) {
       ChampModele c => Padding(
           padding: p,
@@ -190,7 +268,9 @@ class _ElementCardState extends State<ElementCard> {
       BlocModele b => _ContenuBloc(bloc: b, actions: widget.actions),
       TableauModele t => Padding(
           padding: p,
-          child: _ApercuTableau(tableau: t, glisser: widget.actions.glisser)),
+          child: _ApercuTableau(tableau: t, actions: widget.actions)),
+      ColonnesModele col =>
+        Padding(padding: p, child: _ContenuColonnes(colonnes: col, actions: widget.actions)),
     };
   }
 }
@@ -199,10 +279,17 @@ class _ElementCardState extends State<ElementCard> {
 /// gauche ; à droite, les **attributs** applicables en boutons bascule, un
 /// séparateur, puis Modifier / Dupliquer.
 class _EnTete extends StatelessWidget {
-  const _EnTete({required this.element, required this.actions});
+  const _EnTete({
+    required this.element,
+    required this.actions,
+    this.enCase = false,
+  });
 
   final ElementModele element;
   final ActionsElement actions;
+
+  /// En case de tableau : pas de bascules d'attributs (R2.40).
+  final bool enCase;
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +299,7 @@ class _EnTete extends StatelessWidget {
       TexteModele() => (Icons.notes, 'Texte fixe'),
       BlocModele() => (Icons.view_agenda_outlined, 'Bloc titré'),
       TableauModele() => (Icons.table_chart_outlined, 'Tableau'),
+      ColonnesModele() => (Icons.view_column_outlined, 'Colonnes'),
     };
 
     return Container(
@@ -252,13 +340,14 @@ class _EnTete extends StatelessWidget {
               ),
             ),
           ),
-          for (final a in e.attributsApplicables)
-            _BasculeAttribut(
-              attribut: a,
-              actif: e.attributs.valeur(a),
-              bloc: e is BlocModele || e is TableauModele,
-              onChanged: (v) => actions.onAttribut(e, a, v),
-            ),
+          if (!enCase)
+            for (final a in e.attributsApplicables)
+              _BasculeAttribut(
+                attribut: a,
+                actif: e.attributs.valeur(a),
+                bloc: e is BlocModele || e is TableauModele,
+                onChanged: (v) => actions.onAttribut(e, a, v),
+              ),
           Container(
             width: 1,
             height: 20,
@@ -291,6 +380,7 @@ String _libelleGlisse(ElementModele e, String type) {
     TexteModele t => t.contenu,
     BlocModele b => b.titre,
     TableauModele t => t.titre,
+    ColonnesModele() => '',
   };
   return l.trim().isEmpty ? type : l.trim();
 }
@@ -396,19 +486,24 @@ class _ContenuBloc extends StatelessWidget {
             ],
           ),
           if (!replie)
-            Container(
-              margin: const EdgeInsets.only(left: 18, top: 2),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                // Fond (quasi) blanc selon la palette pour délimiter le
-                // contenu du bloc, à la place de l'ancien filet `secondary`.
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.cardDark
-                    : AppColors.cardLight,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: bloc.elements.isEmpty
+            // Material (type.transparency) pour que les ListTile / Radio /
+            // Checkbox des aperçus peignent leur fond et leur ink sur ce fond
+            // blanc, sans masquage (avertissement « background may be invisible »).
+            Material(
+              type: MaterialType.transparency,
+              child: Container(
+                margin: const EdgeInsets.only(left: 18, top: 2),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  // Fond (quasi) blanc selon la palette pour délimiter le
+                  // contenu du bloc, à la place de l'ancien filet `secondary`.
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.cardDark
+                      : AppColors.cardLight,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: bloc.elements.isEmpty
                   // Bloc vide : zone de dépôt (R2.17).
                   ? ZoneDepot(
                       destination: DansConteneur(bloc.uuid, index: 0),
@@ -430,9 +525,124 @@ class _ContenuBloc extends StatelessWidget {
                               actions: actions),
                       ],
                     ),
+              ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Bloc colonnes : 2 à 4 colonnes de largeurs égales séparées par des filets,
+/// empilées sous 600 px (R2.50). Chaque colonne est une liste d'éléments +
+/// une zone de dépôt / sélection en fin.
+class _ContenuColonnes extends StatelessWidget {
+  const _ContenuColonnes({required this.colonnes, required this.actions});
+
+  final ColonnesModele colonnes;
+  final ActionsElement actions;
+
+  @override
+  Widget build(BuildContext context) {
+    // Filet gauche sur chaque colonne sauf la première (remplace un
+    // VerticalDivider sous IntrinsicHeight, incompatible avec le LayoutBuilder
+    // de l'échelle).
+    Widget colonne(int i, {bool filet = false}) {
+      final elements = colonnes.colonnes[i];
+      return Container(
+        padding: EdgeInsets.only(left: filet ? 8 : 0),
+        decoration: filet
+            ? const BoxDecoration(
+                border: Border(
+                    left: BorderSide(color: Color(0x22000000), width: 1)))
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var j = 0; j < elements.length; j++)
+              ElementCard(
+                key: ValueKey(elements[j].uuid),
+                element: elements[j],
+                conteneurUuid: colonnes.uuid,
+                index: j,
+                colonne: i,
+                actions: actions,
+              ),
+            _ZoneColonne(colonnes: colonnes, colonne: i, actions: actions),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final empile = constraints.maxWidth < 600;
+      if (empile) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (var i = 0; i < colonnes.nbColonnes; i++) colonne(i)],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < colonnes.nbColonnes; i++)
+            Expanded(child: colonne(i, filet: i > 0)),
+        ],
+      );
+    });
+  }
+}
+
+/// Zone de fin de colonne : sélection (clic → insertion palette) + dépôt.
+class _ZoneColonne extends StatelessWidget {
+  const _ZoneColonne({
+    required this.colonnes,
+    required this.colonne,
+    required this.actions,
+  });
+
+  final ColonnesModele colonnes;
+  final int colonne;
+  final ActionsElement actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final empl = ColonneSelectionnee(colonnes.uuid, colonne);
+    final selectionnee = actions.emplacement == empl;
+    final vide = colonnes.colonnes[colonne].isEmpty;
+    return ZoneDepot(
+      destination: DansColonne(colonnes.uuid, colonne: colonne),
+      controleur: actions.glisser,
+      builder: (context, survol) {
+        final couleur = switch (survol) {
+          true => AppColors.accent.withValues(alpha: 0.15),
+          false => AppColors.error.withValues(alpha: 0.12),
+          null => selectionnee
+              ? AppColors.secondary.withValues(alpha: 0.3)
+              : null,
+        };
+        return InkWell(
+          onTap: () => actions.onSelectionnerEmplacement
+              ?.call(selectionnee ? null : empl),
+          child: Container(
+            margin: const EdgeInsets.all(2),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: couleur,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: selectionnee ? AppColors.primary : Colors.grey.shade300,
+                style: vide ? BorderStyle.solid : BorderStyle.none,
+              ),
+            ),
+            child: Text(
+              vide ? 'Colonne vide' : '+ ici',
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -464,83 +674,149 @@ class _ZoneVide extends StatelessWidget {
 }
 
 /// Aperçu d'un tableau : titre, en-têtes de colonnes / lignes et cases (vides
-/// ou libellé du champ). Une case **vide** reçoit un champ par dépôt (R2.17).
-/// L'édition de la grille arrive à l'étape 6.6.
+/// grille sans en-têtes (R2.34), chaque case montrant le rendu réel compact de
+/// son contenu (R2.40) ou une zone de dépôt / sélection si elle est vide.
+/// Trop étroit : défilement horizontal local, largeur prévue conservée (R2.42).
 class _ApercuTableau extends StatelessWidget {
-  const _ApercuTableau({required this.tableau, required this.glisser});
+  const _ApercuTableau({required this.tableau, required this.actions});
 
   final TableauModele tableau;
-  final ControleurGlisser glisser;
+  final ActionsElement actions;
+
+  /// Largeur minimale d'une colonne (R2.42).
+  static const double _largeurColonne = 150;
 
   @override
   Widget build(BuildContext context) {
     final t = tableau;
-    final bord = BorderSide(color: Colors.grey.shade300);
-    Widget cellule(Widget child, {bool entete = false}) => Container(
-          padding: const EdgeInsets.all(8),
-          color: entete ? AppColors.secondaryLight.withValues(alpha: 0.25) : null,
-          child: child,
-        );
+    final titre = Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          if (t.titre.isNotEmpty)
+            Flexible(
+              child: Text(t.titre,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.primary, fontWeight: FontWeight.w600)),
+            ),
+          if (IndicateursAttributs.de(t) case final ind?) ...[
+            if (t.titre.isNotEmpty) const SizedBox(width: 8),
+            ind,
+          ],
+        ],
+      ),
+    );
+
+    // TODO(dette, R2.42) : améliorer la largeur des colonnes du tableau.
+    // Actuellement toutes les colonnes ont la même largeur fixe
+    // (_largeurColonne) ou se partagent l'espace à égalité (FlexColumnWidth) ;
+    // la spec demande une largeur **adaptée au contenu** de chaque colonne
+    // (IntrinsicColumnWidth bornée à un minimum), avec retour à la ligne, et le
+    // basculement vers le défilement horizontal seulement quand la somme des
+    // largeurs minimales dépasse la place. À retravailler.
+    final grille = LayoutBuilder(builder: (context, constraints) {
+      final largeurPrevue = t.nbColonnes * _largeurColonne;
+      final tient = largeurPrevue <= constraints.maxWidth;
+      final table = Table(
+        border: TableBorder.all(color: Colors.grey.shade300),
+        defaultColumnWidth: tient
+            ? const FlexColumnWidth()
+            : const FixedColumnWidth(_largeurColonne),
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          for (var l = 0; l < t.nbLignes; l++)
+            TableRow(children: [
+              for (var c = 0; c < t.nbColonnes; c++) _cellule(context, l, c),
+            ]),
+        ],
+      );
+      if (tient) return table;
+      // Largeur prévue conservée, défilement horizontal propre au tableau.
+      return Scrollbar(
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: largeurPrevue, child: table),
+        ),
+      );
+    });
+
+    final afficherTitre = t.titre.isNotEmpty || IndicateursAttributs.de(t) != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(t.titre.isEmpty ? 'Sans titre' : t.titre,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600)),
-              ),
-              if (IndicateursAttributs.de(t) case final ind?) ...[
-                const SizedBox(width: 8),
-                ind,
-              ],
-            ],
+      children: [if (afficherTitre) titre, grille],
+    );
+  }
+
+  Widget _cellule(BuildContext context, int ligne, int colonne) {
+    final contenu = tableau.cases[ligne][colonne];
+    if (contenu != null) {
+      return Padding(
+        padding: const EdgeInsets.all(4),
+        child: ElementCard(
+          key: ValueKey(contenu.uuid),
+          element: contenu,
+          conteneurUuid: tableau.uuid,
+          index: ligne * tableau.nbColonnes + colonne,
+          actions: actions,
+          enCase: true,
+        ),
+      );
+    }
+    return _CaseVide(
+      tableau: tableau,
+      ligne: ligne,
+      colonne: colonne,
+      actions: actions,
+    );
+  }
+}
+
+/// Case vide d'un tableau : sélectionnable (clic → insertion palette, R2.39)
+/// et cible de dépôt (champ admis / texte fixe).
+class _CaseVide extends StatelessWidget {
+  const _CaseVide({
+    required this.tableau,
+    required this.ligne,
+    required this.colonne,
+    required this.actions,
+  });
+
+  final TableauModele tableau;
+  final int ligne;
+  final int colonne;
+  final ActionsElement actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final empl = CaseSelectionnee(tableau.uuid, ligne, colonne);
+    final selectionnee = actions.emplacement == empl;
+    return ZoneDepot(
+      destination: DansCase(tableau.uuid, ligne: ligne, colonne: colonne),
+      controleur: actions.glisser,
+      builder: (context, survol) {
+        final couleur = switch (survol) {
+          true => AppColors.accent.withValues(alpha: 0.2),
+          false => AppColors.error.withValues(alpha: 0.15),
+          null => selectionnee
+              ? AppColors.secondary.withValues(alpha: 0.3)
+              : null,
+        };
+        return InkWell(
+          onTap: () => actions.onSelectionnerEmplacement
+              ?.call(selectionnee ? null : empl),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            color: couleur,
+            child: Icon(
+              selectionnee ? Icons.add : Icons.add_box_outlined,
+              size: 18,
+              color: selectionnee ? AppColors.primary : Colors.grey.shade400,
+            ),
           ),
-        ),
-        Table(
-          border: TableBorder.all(color: bord.color),
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            TableRow(children: [
-              cellule(const SizedBox.shrink(), entete: true),
-              for (final c in t.colonnes)
-                cellule(
-                    Text(c,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    entete: true),
-            ]),
-            for (var l = 0; l < t.lignes.length; l++)
-              TableRow(children: [
-                cellule(
-                    Text(t.lignes[l],
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    entete: true),
-                for (var c = 0; c < t.colonnes.length; c++)
-                  t.cases[l][c] != null
-                      ? cellule(Text(t.cases[l][c]!.libelle))
-                      : ZoneDepot(
-                          destination:
-                              DansCase(t.uuid, ligne: l, colonne: c),
-                          controleur: glisser,
-                          builder: (context, survol) => Container(
-                            padding: const EdgeInsets.all(8),
-                            color: switch (survol) {
-                              true => AppColors.accent.withValues(alpha: 0.2),
-                              false => AppColors.error.withValues(alpha: 0.15),
-                              null => null,
-                            },
-                            child: const Text('—',
-                                style: TextStyle(color: Colors.grey)),
-                          ),
-                        ),
-              ]),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }

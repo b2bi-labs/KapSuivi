@@ -188,8 +188,8 @@ réalisation ; l'export rend ce qui existe.
     - Tests : `template_editor_glisser_test.dart` (palette → section vide /
       fin de section / bloc vide, poignée avant / dans un bloc, refus du 4e
       niveau, dépôt sur une section du rail).
-  - [ ] **6.6 Blocs et champs complexes** — découpée (les **blocs d'abord**) :
-    - [ ] **6.6a Bloc tableau** *(spécifié : R2.34–R2.42, design §9.6.2 ;
+  - [x] **6.6 Blocs et champs complexes** — faites (ordre livré : 6.6c → 6.6a → 6.6b → 6.6d → 6.6e ; `flutter analyze` propre, 145 tests au vert) :
+    - [x] **6.6a Bloc tableau** *(spécifié : R2.34–R2.42, design §9.6.2 ;
       **livraison en un seul lot**)*.
       - Modèle : `TableauModele` sans en-têtes (dimensions dérivées de
         `cases`), `cases` en `ElementModele?` (champ admis ou texte fixe),
@@ -208,7 +208,14 @@ réalisation ; l'export rend ce qui existe.
         surlignage `accent`) sur case occupée ; refus depuis la palette.
       - **Dépendance (tranchée)** : l'**échelle** est admise en case ; **6.6c
         est donc livrée avant 6.6a**.
-    - [ ] **6.6b Bloc colonnes** *(spécifié : R2.43–R2.51, design §9.6.3)*.
+      - ⚠️ **Dette (R2.42)** : la largeur des colonnes est pour l'instant
+        **égale / fixe** (`_largeurColonne`, `FlexColumnWidth`), pas **adaptée
+        au contenu** de chaque colonne comme spécifié (largeur intrinsèque bornée
+        à un minimum, retour à la ligne, défilement horizontal seulement si la
+        somme des minimales dépasse la place). Comportement correct et sans
+        plantage, mais à retravailler. TODO posé dans `_ApercuTableau`
+        (`element_card.dart`).
+    - [x] **6.6b Bloc colonnes** *(spécifié : R2.43–R2.51, design §9.6.3)*.
       - Modèle : `ColonnesModele` (2–4 colonnes, sans titre ni attribut),
         destinations `DansColonne`, refus (bloc / colonnes en colonne, colonnes
         en case), `avecNbColonnes` (report sans perte), copie à uuid neufs.
@@ -218,7 +225,7 @@ réalisation ; l'export rend ce qui existe.
         d'actions réduit (sans bascules d'attributs).
       - Dépend de 6.6a pour la généralisation de la sélection d'emplacement
         (case de tableau / colonne) : à livrer **après** 6.6a.
-    - [ ] **6.6c Échelle** *(spécifiée : R3.12–R3.26, design §9.6.4 ;
+    - [x] **6.6c Échelle** *(spécifiée : R3.12–R3.26, design §9.6.4 ;
       **à livrer en premier**)*.
       - Modèle : params `min / max / pas / plages`, `PlageEchelle`,
         `GrilleEchelle` (indice, arrondi, recalage), validation, `plageDe`.
@@ -232,7 +239,7 @@ réalisation ; l'export rend ce qui existe.
       - Palette : activer l'entrée « Échelle ».
       - Hors 6.6c : saisie à la réalisation (#7), courbe de suivi colorée (2b),
         rendu PDF (#9) — critères posés ici (R3.25–R3.26).
-    - [ ] **6.6d Score** *(spécifié : R3.27–R3.34, design §9.6.5)*.
+    - [x] **6.6d Score** *(spécifié : R3.27–R3.34, design §9.6.5)*.
       - `SelecteurScore` : modal en deux temps (recherche par nom → aperçu
         `ScoreTester` → Choisir ce score / Retour à la recherche) ; annuler à
         l'insertion = pas d'insertion.
@@ -246,7 +253,7 @@ réalisation ; l'export rend ce qui existe.
       - Palette : activer l'entrée « Score ».
       - Hors 6.6d : le dialogue **Réaliser** en mode saisie réelle et la
         persistance des saisies (#7), historique de suivi (2b), rendu PDF (#9).
-    - [ ] **6.6e Body chart** *(spécifié : R3.35–R3.46, design §9.6.6 ;
+    - [x] **6.6e Body chart** *(spécifié : R3.35–R3.46, design §9.6.6 ;
       point ouvert : palette réduite, tampons, épaisseurs — R3.46)*.
       - `SelecteurFond` : grille de miniatures des fonds non masqués +
         recherche par nom ; un toucher choisit ; annuler à l'insertion = pas

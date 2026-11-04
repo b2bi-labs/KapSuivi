@@ -37,6 +37,13 @@ class FondBodyChartRepository {
         .get();
   }
 
+  /// Résout un fond par son `uuid`, **masqué compris** (R5.4 : un fond
+  /// référencé reste résolvable même retiré du picker).
+  Stream<FondBodyChart?> watchByUuid(String uuid) {
+    return (_db.select(_db.fondsBodyChart)..where((f) => f.uuid.equals(uuid)))
+        .watchSingleOrNull();
+  }
+
   /// Importe un fond **perso** (R5.2) : copie l'image NON chiffrée dans
   /// `body_charts/<uuid><ext>` et crée la ligne (`origine = 'importe'`).
   /// Retourne l'uuid du fond créé.
@@ -154,4 +161,9 @@ final fondBodyChartRepositoryProvider =
 final fondsBodyChartActifsProvider =
     StreamProvider<List<FondBodyChart>>((ref) {
   return ref.watch(fondBodyChartRepositoryProvider).watchActifs();
+});
+
+final fondBodyChartByUuidProvider =
+    StreamProvider.family<FondBodyChart?, String>((ref, uuid) {
+  return ref.watch(fondBodyChartRepositoryProvider).watchByUuid(uuid);
 });

@@ -43,23 +43,29 @@ class ChoixCompact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleSmall;
+    // Libellé vide (ex. case de tableau) : on n'occupe pas d'espace à gauche,
+    // le bouton segmenté prend toute la largeur.
+    final sansLibelle = libelle.isEmpty && suffixeLibelle == null;
     return LayoutBuilder(
       builder: (context, constraints) => Row(
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(child: Text(libelle, style: style)),
-                if (suffixeLibelle != null) ...[
-                  const SizedBox(width: 6),
-                  suffixeLibelle!,
+          if (!sansLibelle)
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(child: Text(libelle, style: style)),
+                  if (suffixeLibelle != null) ...[
+                    const SizedBox(width: 6),
+                    suffixeLibelle!,
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+          if (!sansLibelle) const SizedBox(width: 12),
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.7),
+            constraints: BoxConstraints(
+                maxWidth:
+                    constraints.maxWidth * (sansLibelle ? 1.0 : 0.7)),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,

@@ -22,36 +22,29 @@ enum GroupePalette {
 enum ElementPalette {
   texte(GroupePalette.miseEnForme, 'Texte fixe', Icons.notes),
   bloc(GroupePalette.miseEnForme, 'Bloc titré', Icons.view_agenda_outlined),
-  tableau(GroupePalette.miseEnForme, 'Tableau', Icons.table_chart_outlined,
-      disponible: false),
+  colonnes(GroupePalette.miseEnForme, 'Colonnes', Icons.view_column_outlined),
+  tableau(GroupePalette.miseEnForme, 'Tableau', Icons.table_chart_outlined),
   texteCourt(GroupePalette.saisie, 'Texte court', Icons.short_text),
   texteLong(GroupePalette.saisie, 'Texte long', Icons.subject),
   mesure(GroupePalette.saisie, 'Mesure', Icons.straighten),
-  echelle(GroupePalette.saisie, 'Échelle', Icons.linear_scale,
-      disponible: false),
+  echelle(GroupePalette.saisie, 'Échelle', Icons.linear_scale),
   choix(GroupePalette.saisie, 'Choix', Icons.checklist),
   photo(GroupePalette.medias, 'Photo', Icons.photo_camera_outlined),
   video(GroupePalette.medias, 'Vidéo', Icons.videocam_outlined),
-  bodyChart(GroupePalette.medias, 'Body chart', Icons.accessibility_new,
-      disponible: false),
-  score(GroupePalette.score, 'Score', Icons.calculate_outlined,
-      disponible: false);
+  bodyChart(GroupePalette.medias, 'Body chart', Icons.accessibility_new),
+  score(GroupePalette.score, 'Score', Icons.calculate_outlined);
 
-  const ElementPalette(this.groupe, this.libelle, this.icone,
-      {this.disponible = true});
+  const ElementPalette(this.groupe, this.libelle, this.icone);
 
   final GroupePalette groupe;
   final String libelle;
   final IconData icone;
 
-  /// Faux pour les éléments dont la configuration arrive à l'étape 6.6
-  /// (tableau, échelle, body chart, score) : affichés mais grisés.
-  final bool disponible;
-
   /// Nouvel élément avec sa configuration par défaut (R2.19).
   ElementModele creer() => switch (this) {
         texte => TexteModele.nouveau(),
         bloc => BlocModele.nouveau(),
+        colonnes => ColonnesModele.nouveau(),
         tableau => TableauModele.nouveau(),
         texteCourt => ChampModele.nouveau(TypeChamp.texteCourt),
         texteLong => ChampModele.nouveau(TypeChamp.texteLong),
@@ -115,17 +108,15 @@ class PaletteModele extends StatelessWidget {
           ),
           for (final e in ElementPalette.values)
             if (e.groupe == g)
-              e.disponible
-                  ? SourceGlisser(
-                      donnee: () => NouvelElement(e.creer()),
-                      icone: e.icone,
-                      libelle: e.libelle,
-                      controleur: glisser,
-                      appuiLong: enTiroir ? true : null,
-                      onDebut: onDebutGlisser,
-                      child: _Entree(element: e, onTap: () => onInserer(e)),
-                    )
-                  : _Entree(element: e, onTap: () => onInserer(e)),
+              SourceGlisser(
+                donnee: () => NouvelElement(e.creer()),
+                icone: e.icone,
+                libelle: e.libelle,
+                controleur: glisser,
+                appuiLong: enTiroir ? true : null,
+                onDebut: onDebutGlisser,
+                child: _Entree(element: e, onTap: () => onInserer(e)),
+              ),
         ],
       ],
     );
@@ -140,16 +131,11 @@ class _Entree extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tile = ListTile(
+    return ListTile(
       dense: true,
-      enabled: element.disponible,
-      leading: Icon(element.icone,
-          color: element.disponible ? AppColors.primaryDark : null),
+      leading: Icon(element.icone, color: AppColors.primaryDark),
       title: Text(element.libelle),
-      onTap: element.disponible ? onTap : null,
+      onTap: onTap,
     );
-    return element.disponible
-        ? tile
-        : Tooltip(message: 'Disponible prochainement', child: tile);
   }
 }

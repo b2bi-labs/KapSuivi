@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 import '../choix_compact.dart';
+import 'body_chart_apercu.dart';
+import 'champ_echelle.dart';
+import 'score_apercu.dart';
 
 /// Rendu d'un **champ** de modèle tel qu'il apparaîtra à la saisie (aperçu
 /// WYSIWYG de l'éditeur, en lecture seule). Base du widget de saisie de la
@@ -10,18 +13,27 @@ import '../choix_compact.dart';
 /// (jamais en placeholder), pour tous les types — sauf en compact, où il est
 /// sur la même ligne que le bouton segmenté.
 class ChampApercu extends StatelessWidget {
-  const ChampApercu({super.key, required this.champ, this.suffixeLibelle});
+  const ChampApercu({
+    super.key,
+    required this.champ,
+    this.suffixeLibelle,
+    this.masquerLibelle = false,
+  });
 
   final ChampModele champ;
 
   /// Widget facultatif à la fin du libellé (indicateurs d'attributs activés).
   final Widget? suffixeLibelle;
 
+  /// Masque le libellé (champ en case de tableau, R2.37).
+  final bool masquerLibelle;
+
   @override
   Widget build(BuildContext context) {
     final c = champ;
     if (c.compact) {
-      return IgnorePointer(child: _compact(c, suffixeLibelle));
+      // En case : pas de libellé (R2.37), le bouton segmenté occupe la ligne.
+      return IgnorePointer(child: _compact(c, suffixeLibelle, masquerLibelle));
     }
 
     final Widget saisie = switch (c.type) {
@@ -35,16 +47,29 @@ class ChampApercu extends StatelessWidget {
         _zoneMedia(Icons.add_a_photo_outlined, 'Ajouter des photos'),
       TypeChamp.video => _zoneMedia(Icons.videocam_outlined,
           'Ajouter une vidéo courte (non exportée en PDF)'),
-      TypeChamp.echelle => _zoneMedia(Icons.linear_scale, c.type.libelle),
-      TypeChamp.bodyChart =>
-        _zoneMedia(Icons.accessibility_new, c.type.libelle),
-      TypeChamp.score => _zoneMedia(Icons.calculate_outlined, c.type.libelle),
+      TypeChamp.echelle => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ChampEchelle(
+              min: c.echelleMin,
+              max: c.echelleMax,
+              pas: c.echellePas,
+              plages: c.echellePlages,
+              unite: c.unite,
+            ),
+            if (c.precision) _precision(),
+          ],
+        ),
+      TypeChamp.bodyChart => BodyChartApercu(champ: c),
+      TypeChamp.score => ScoreApercu(champ: c),
     };
-    // Aperçu fidèle mais sans interaction.
-    return IgnorePointer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    // Score et body chart gèrent eux-mêmes leur unique zone interactive
+    // (bouton Réaliser / Annoter, R3.32) ; les autres aperçus sont inertes.
+    final interactif = c.type == TypeChamp.score || c.type == TypeChamp.bodyChart;
+    final colonne = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!masquerLibelle)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
@@ -60,10 +85,10 @@ class ChampApercu extends StatelessWidget {
               ],
             ),
           ),
-          saisie,
-        ],
-      ),
+        interactif ? saisie : IgnorePointer(child: saisie),
+      ],
     );
+    return colonne;
   }
 
   static Widget _champTexte({required int lignes}) => TextField(
@@ -103,12 +128,14 @@ class ChampApercu extends StatelessWidget {
         ),
       );
 
-  static Widget _compact(ChampModele c, Widget? suffixeLibelle) => Column(
+  static Widget _compact(
+          ChampModele c, Widget? suffixeLibelle, bool masquerLibelle) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ChoixCompact(
-            libelle: c.libelle,
-            suffixeLibelle: suffixeLibelle,
+            libelle: masquerLibelle ? '' : c.libelle,
+            suffixeLibelle: masquerLibelle ? null : suffixeLibelle,
             options: [for (final o in c.options) o.libelle],
             selection: const {},
             multiple: c.type == TypeChamp.choixMultiple,

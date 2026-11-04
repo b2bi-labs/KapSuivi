@@ -79,15 +79,17 @@ void main() {
     expect(find.text('Option 1'), findsOneWidget); // rendu réel
     expect(await elementsEnBase(tester, uuid), isEmpty); // pas encore écrit
 
-    // Éléments de l'étape 6.6 : affichés mais inactifs.
-    await tester.tap(entree('Tableau'), warnIfMissed: false);
+    // Tableau désormais disponible (6.6a) : une 3e carte au premier niveau.
+    await tester.tap(entree('Tableau'));
     await tester.pumpAndSettle();
-    expect(cartes(), findsNWidgets(2));
+    expect(cartes(), findsNWidgets(3));
 
     await sauvegarder(tester);
     final elements = await elementsEnBase(tester, uuid);
-    expect([for (final e in elements) (e as ChampModele).type],
-        [TypeChamp.mesure, TypeChamp.choixUnique]);
+    expect(elements[0], isA<ChampModele>());
+    expect((elements[0] as ChampModele).type, TypeChamp.mesure);
+    expect((elements[1] as ChampModele).type, TypeChamp.choixUnique);
+    expect(elements[2], isA<TableauModele>());
     await demonter(tester);
   });
 

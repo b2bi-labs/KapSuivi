@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
 
+import 'echelle_definition.dart';
 import 'score_definition.dart' show SousChampScore;
 
 /// Générateur d'identifiants (injectable pour les tests).
@@ -176,16 +177,31 @@ class TemplateDefinition {
         case TableauModele t:
           for (var l = 0; l < t.cases.length; l++) {
             for (var c = 0; c < t.cases[l].length; c++) {
-              final champ = t.cases[l][c];
-              if (champ == null) continue;
+              final contenu = t.cases[l][c];
+              if (contenu == null) continue;
               yield NoeudModele(
-                element: champ,
+                element: contenu,
                 sectionUuid: sectionUuid,
                 conteneurUuid: t.uuid,
-                index: l * t.colonnes.length + c,
+                index: l * t.nbColonnes + c,
                 niveauConteneur: niveau + 1,
                 caseTableau: (ligne: l, colonne: c),
               );
+            }
+          }
+        case ColonnesModele col:
+          for (var ci = 0; ci < col.colonnes.length; ci++) {
+            final liste = col.colonnes[ci];
+            for (var i = 0; i < liste.length; i++) {
+              yield NoeudModele(
+                element: liste[i],
+                sectionUuid: sectionUuid,
+                conteneurUuid: col.uuid,
+                index: i,
+                niveauConteneur: niveau + 1,
+                colonne: ci,
+              );
+              // Pas de bloc dans une colonne : pas de récursion plus profonde.
             }
           }
         case ChampModele():
@@ -252,17 +268,31 @@ class TemplateDefinition {
       case DansCase(:final tableauUuid, :final ligne, :final colonne):
         final t = trouver(tableauUuid);
         if (t is! TableauModele) return RefusInsertion.destinationIntrouvable;
-        if (element is! ChampModele) return RefusInsertion.horsChampDansCase;
+        if (!TableauModele.admisEnCase(element)) {
+          return element.estBloc
+              ? RefusInsertion.horsChampDansCase
+              : RefusInsertion.typeNonAdmisEnCase;
+        }
         if (ligne < 0 ||
-            ligne >= t.lignes.length ||
+            ligne >= t.nbLignes ||
             colonne < 0 ||
-            colonne >= t.colonnes.length) {
+            colonne >= t.nbColonnes) {
           return RefusInsertion.destinationIntrouvable;
         }
         final occupant = t.cases[ligne][colonne];
         if (occupant != null && occupant.uuid != element.uuid) {
           return RefusInsertion.caseOccupee;
         }
+        return null;
+      case DansColonne(:final colonnesUuid, :final colonne):
+        final bloc = trouver(colonnesUuid);
+        if (bloc is! ColonnesModele ||
+            colonne < 0 ||
+            colonne >= bloc.colonnes.length) {
+          return RefusInsertion.destinationIntrouvable;
+        }
+        // Une colonne n'accepte aucun bloc (R2.44).
+        if (element.estBloc) return RefusInsertion.horsChampDansColonne;
         return null;
     }
   }
@@ -299,8 +329,17 @@ class TemplateDefinition {
             : e);
       case DansCase(:final tableauUuid, :final ligne, :final colonne):
         return _transformer((e) => e is TableauModele && e.uuid == tableauUuid
-            ? e.avecCase(ligne, colonne, element as ChampModele)
+            ? e.avecCase(ligne, colonne, element)
             : e);
+      case DansColonne(:final colonnesUuid, :final colonne, :final index):
+        return _transformer((e) {
+          if (e is! ColonnesModele || e.uuid != colonnesUuid) return e;
+          final cols = [for (final c in e.colonnes) [...c]];
+          cols[colonne].insert(
+              (index ?? cols[colonne].length).clamp(0, cols[colonne].length),
+              element);
+          return e.copyWith(colonnes: cols);
+        });
     }
   }
 
@@ -336,23 +375,80 @@ class TemplateDefinition {
     if (dest case DansConteneur(:final conteneurUuid, :final index?)
         when conteneurUuid == n.conteneurUuid &&
             n.caseTableau == null &&
+            n.colonne == null &&
             n.index < index) {
       dest = DansConteneur(conteneurUuid, index: index - 1);
+    }
+    if (dest case DansColonne(:final colonnesUuid, :final colonne, :final index?)
+        when colonnesUuid == n.conteneurUuid &&
+            n.colonne == colonne &&
+            n.index < index) {
+      dest = DansColonne(colonnesUuid, colonne: colonne, index: index - 1);
     }
     return supprimer(uuid)._insererSansVerifier(n.element, dest);
   }
 
   /// Duplique l'élément [uuid] (avec tout son contenu, nouveaux uuids) et
-  /// insère la copie **juste en dessous** (R2.10). Un champ de case de tableau
-  /// ne se duplique pas (la case suivante n'est pas forcément libre).
+  /// insère la copie **juste en dessous** (R2.10). Cas particuliers :
+  ///  - **case de tableau** : la case voisine n'est pas forcément libre, donc
+  ///    la copie est insérée **juste après le tableau**, au premier niveau ;
+  ///  - **colonne** : la copie est insérée juste après l'original dans la
+  ///    **même colonne**.
   TemplateDefinition dupliquer(String uuid, {GenerateurId genererId = _uuidV4}) {
     final n = noeud(uuid);
-    if (n == null || n.caseTableau != null) {
-      throw const InsertionInvalideException(RefusInsertion.caseOccupee);
+    if (n == null) {
+      throw const InsertionInvalideException(
+          RefusInsertion.destinationIntrouvable);
     }
     final copie = n.element.copierAvecNouveauxIds(genererId);
+
+    // Case de tableau : copie placée après le tableau (R6.6a).
+    if (n.caseTableau != null) {
+      final place = noeud(n.conteneurUuid); // le tableau, dans son conteneur
+      if (place == null) {
+        throw const InsertionInvalideException(
+            RefusInsertion.destinationIntrouvable);
+      }
+      return _insererSansVerifier(copie,
+          DansConteneur(place.conteneurUuid, index: place.index + 1));
+    }
+
+    // Colonne : copie en dessous, dans la même colonne.
+    if (n.colonne != null) {
+      return _insererSansVerifier(
+          copie,
+          DansColonne(n.conteneurUuid,
+              colonne: n.colonne!, index: n.index + 1));
+    }
+
     return _insererSansVerifier(
         copie, DansConteneur(n.conteneurUuid, index: n.index + 1));
+  }
+
+  /// Échange le contenu de deux cases d'un même tableau (R2.41). Lève
+  /// [InsertionInvalideException] si l'une des deux destinations n'admet pas
+  /// l'élément de l'autre (vérifié dans les deux sens).
+  TemplateDefinition echanger(DansCase a, DansCase b) {
+    if (a.tableauUuid != b.tableauUuid) {
+      throw const InsertionInvalideException(
+          RefusInsertion.destinationIntrouvable);
+    }
+    final t = trouver(a.tableauUuid);
+    if (t is! TableauModele) {
+      throw const InsertionInvalideException(
+          RefusInsertion.destinationIntrouvable);
+    }
+    final ea = t.cases[a.ligne][a.colonne];
+    final eb = t.cases[b.ligne][b.colonne];
+    // Chaque élément doit être admis à l'emplacement de l'autre (R2.36).
+    if ((eb != null && !TableauModele.admisEnCase(eb)) ||
+        (ea != null && !TableauModele.admisEnCase(ea))) {
+      throw const InsertionInvalideException(
+          RefusInsertion.typeNonAdmisEnCase);
+    }
+    return _transformer((e) => e is TableauModele && e.uuid == a.tableauUuid
+        ? e.avecCase(a.ligne, a.colonne, eb).avecCase(b.ligne, b.colonne, ea)
+        : e);
   }
 
   /// Applique [f] à chaque élément de l'arbre (enfants d'abord). [f] retourne
@@ -369,11 +465,14 @@ class TemplateDefinition {
     for (final e in liste) {
       final ElementModele avecEnfants = switch (e) {
         BlocModele b => b.copyWith(elements: _transformerListe(b.elements, f)),
+        ColonnesModele col => col.copyWith(colonnes: [
+            for (final c in col.colonnes) _transformerListe(c, f),
+          ]),
         TableauModele t => t.copyWith(cases: [
             for (final ligne in t.cases)
               [
                 for (final c in ligne)
-                  if (c == null) null else _enChamp(f(c)),
+                  if (c == null) null else _enCase(f(c)),
               ],
           ]),
         ChampModele() || TexteModele() => e,
@@ -384,8 +483,10 @@ class TemplateDefinition {
     return out;
   }
 
-  /// Une case de tableau ne peut contenir qu'un champ.
-  static ChampModele? _enChamp(ElementModele? e) => e is ChampModele ? e : null;
+  /// Une case ne garde que les éléments admis (champ admis / texte fixe) ;
+  /// une suppression (null) ou un type non admis vide la case.
+  static ElementModele? _enCase(ElementModele? e) =>
+      e != null && TableauModele.admisEnCase(e) ? e : null;
 
   /// Vrai si [element] est (ou contient) le conteneur [conteneurUuid].
   static bool _contient(ElementModele element, String conteneurUuid) {
@@ -393,6 +494,8 @@ class TemplateDefinition {
     return switch (element) {
       BlocModele(:final elements) =>
         elements.any((e) => _contient(e, conteneurUuid)),
+      ColonnesModele(:final colonnes) =>
+        colonnes.any((c) => c.any((e) => _contient(e, conteneurUuid))),
       _ => false,
     };
   }
@@ -414,9 +517,11 @@ class TemplateDefinition {
       if (e.estBloc && n.niveauConteneur + 1 > profondeurMax) {
         p.add('$ou : plus de $profondeurMax niveaux de blocs imbriqués.');
       }
+      final enCase = n.caseTableau != null;
       switch (e) {
         case ChampModele c:
-          if (c.libelle.trim().isEmpty) {
+          // Un champ en case n'a pas de libellé (R2.37) : pas d'exigence.
+          if (!enCase && c.libelle.trim().isEmpty) {
             p.add('$ou : un champ « ${c.type.libelle} » n\'a pas de libellé.');
           }
           if (c.type == TypeChamp.score && c.scoreUuid == null) {
@@ -434,10 +539,22 @@ class TemplateDefinition {
             p.add('$ou : « ${c.libelle} » est compact mais a des options de '
                 'plusieurs mots.');
           }
+          if (c.type == TypeChamp.echelle) {
+            final err = EchelleOps.valider(
+              min: c.echelleMin,
+              max: c.echelleMax,
+              pas: c.echellePas,
+              plages: c.echellePlages,
+            );
+            if (err != null) {
+              p.add('$ou : « ${c.libelle} » (échelle) ${err.message}');
+            }
+          }
         case TexteModele t:
           if (t.contenu.trim().isEmpty) p.add('$ou : un texte est vide.');
         case BlocModele():
         case TableauModele():
+        case ColonnesModele():
           break;
       }
     }
@@ -456,12 +573,13 @@ class NoeudModele {
     required this.index,
     required this.niveauConteneur,
     this.caseTableau,
+    this.colonne,
   });
 
   final ElementModele element;
   final String sectionUuid;
 
-  /// Section, bloc titré ou tableau contenant l'élément.
+  /// Section, bloc titré, tableau ou bloc colonnes contenant l'élément.
   final String conteneurUuid;
 
   /// Position dans le conteneur (pour une case : `ligne × nbColonnes + colonne`).
@@ -470,8 +588,11 @@ class NoeudModele {
   /// Niveau du conteneur : 0 = section, 1 = bloc à la racine, etc.
   final int niveauConteneur;
 
-  /// Case occupée si l'élément est un champ de tableau.
+  /// Case occupée si l'élément est dans un tableau.
   final ({int ligne, int colonne})? caseTableau;
+
+  /// Index de la colonne si l'élément est dans un bloc colonnes.
+  final int? colonne;
 }
 
 /// Où insérer / déposer un élément.
@@ -486,7 +607,7 @@ class DansConteneur extends DestinationModele {
   final int? index;
 }
 
-/// Dans une case (vide) d'un tableau — champ uniquement (R2.8).
+/// Dans une case (vide) d'un tableau — champ admis ou texte fixe (R2.36).
 class DansCase extends DestinationModele {
   const DansCase(this.tableauUuid, {required this.ligne, required this.colonne});
   final String tableauUuid;
@@ -494,12 +615,22 @@ class DansCase extends DestinationModele {
   final int colonne;
 }
 
+/// Dans une colonne d'un bloc colonnes, à [index] (null = en dernier) (R2.47).
+class DansColonne extends DestinationModele {
+  const DansColonne(this.colonnesUuid, {required this.colonne, this.index});
+  final String colonnesUuid;
+  final int colonne;
+  final int? index;
+}
+
 /// Raison d'un refus d'insertion (refus visuel au glisser-déposer, R2.17).
 enum RefusInsertion {
   destinationIntrouvable('Emplacement introuvable.'),
   profondeurMax('Pas plus de 3 niveaux de blocs imbriqués.'),
-  horsChampDansCase('Une case de tableau ne peut contenir qu\'un champ.'),
-  caseOccupee('Cette case contient déjà un champ.'),
+  horsChampDansCase('Une case de tableau ne peut pas contenir de bloc.'),
+  typeNonAdmisEnCase('Ce type de champ n\'est pas admis dans une case de tableau.'),
+  caseOccupee('Cette case contient déjà un élément.'),
+  horsChampDansColonne('Une colonne ne peut pas contenir de bloc.'),
   dansSonPropreContenu('Un bloc ne peut pas être déplacé dans son propre contenu.');
 
   const RefusInsertion(this.message);
@@ -663,8 +794,10 @@ enum TypeChamp {
   bool get compactable => this == choixUnique || this == choixMultiple;
 
   /// Admet un **champ de précision** (texte court) : un seul pour le choix
-  /// unique (R3.7) ; un par option **cochée** pour le choix multiple (R3.6).
-  bool get precisable => this == choixUnique || this == choixMultiple;
+  /// unique (R3.7) ; un par option **cochée** pour le choix multiple (R3.6) ;
+  /// un seul pour l'échelle (texte libre complétant la valeur).
+  bool get precisable =>
+      this == choixUnique || this == choixMultiple || this == echelle;
 }
 
 /// Option d'un champ à choix (libellé).
@@ -717,6 +850,8 @@ sealed class ElementModele {
             Attribut.invisiblePdf,
             Attribut.memo,
           ],
+        // Le bloc colonnes est une mise en page pure (R2.43).
+        ColonnesModele() => const [],
       };
 
   /// Attributs applicables **et activés** (rappel visuel dans l'éditeur).
@@ -734,17 +869,23 @@ sealed class ElementModele {
       TexteModele t => t.copyWith(invisiblePdf: at.invisiblePdf),
       BlocModele b => b.copyWith(attributs: at),
       TableauModele t => t.copyWith(attributs: at),
+      ColonnesModele() => this,
     };
   }
 
-  /// Bloc titré ou tableau (compte dans la profondeur d'imbrication).
-  bool get estBloc => this is BlocModele || this is TableauModele;
+  /// Bloc titré, tableau ou colonnes (compte dans la profondeur d'imbrication).
+  bool get estBloc =>
+      this is BlocModele || this is TableauModele || this is ColonnesModele;
 
   /// Nombre de niveaux de blocs occupés par cet élément (0 pour un champ ou un
-  /// texte, 1 pour un tableau, 1 + max des enfants pour un bloc titré).
+  /// texte, 1 pour un tableau ou colonnes, 1 + max des enfants pour un bloc
+  /// titré ou colonnes).
   int get hauteurBlocs => switch (this) {
         BlocModele(:final elements) => 1 +
             elements.fold<int>(
+                0, (m, e) => e.hauteurBlocs > m ? e.hauteurBlocs : m),
+        ColonnesModele(:final colonnes) => 1 +
+            colonnes.expand((c) => c).fold<int>(
                 0, (m, e) => e.hauteurBlocs > m ? e.hauteurBlocs : m),
         TableauModele() => 1,
         ChampModele() || TexteModele() => 0,
@@ -756,6 +897,7 @@ sealed class ElementModele {
       'texte' => TexteModele.fromJson(json),
       'bloc' => BlocModele.fromJson(json),
       'tableau' => TableauModele.fromJson(json),
+      'colonnes' => ColonnesModele.fromJson(json),
       final k => throw FormatException('Élément de modèle inconnu : $k'),
     };
   }
@@ -839,6 +981,23 @@ class ChampModele extends ElementModele {
 
   /// Liste déroulante : texte choisi éditable à la saisie (R3.8).
   bool get texteEditable => params['texteEditable'] == true;
+
+  // Échelle (type `echelle`, R3.12–R3.26) :
+
+  /// Minimum de l'échelle (défaut 0).
+  double get echelleMin => (params['min'] as num?)?.toDouble() ?? 0;
+
+  /// Maximum de l'échelle (défaut 10).
+  double get echelleMax => (params['max'] as num?)?.toDouble() ?? 10;
+
+  /// Pas de l'échelle (défaut 1).
+  double get echellePas => (params['pas'] as num?)?.toDouble() ?? 1;
+
+  /// Plages de couleur de l'échelle (vide = piste neutre).
+  List<PlageEchelle> get echellePlages => [
+        for (final p in (params['plages'] as List? ?? const []))
+          PlageEchelle.fromJson(Map<String, dynamic>.from(p as Map)),
+      ];
 
   factory ChampModele.fromJson(Map<String, dynamic> json) => ChampModele(
         uuid: json['uuid'] as String,
@@ -1018,19 +1177,18 @@ class BlocModele extends ElementModele {
       );
 }
 
-/// Bloc tableau : grille lignes × colonnes avec en-têtes ; **un champ par
-/// case** (ou vide), jamais de bloc (R2.8).
+/// Bloc tableau : grille lignes × colonnes **sans en-têtes** (R2.34). Chaque
+/// case contient **un champ de saisie admis ou un texte fixe** (R2.36), ou est
+/// vide ; jamais de bloc. Les dimensions sont **dérivées** de [cases]
+/// (`nbLignes = cases.length`, `nbColonnes = cases[0].length`), min 1×1.
 ///
-/// Invariant : `cases.length == lignes.length` et chaque ligne de `cases` a
-/// `colonnes.length` cases (normalisé à la construction via [TableauModele.fromJson]
-/// et [redimensionner]).
+/// Un **champ en case** n'a ni libellé ni attribut propre (R2.37) : seuls les
+/// attributs du tableau s'appliquent à toutes les cases.
 class TableauModele extends ElementModele {
   const TableauModele({
     required this.uuid,
     this.titre = '',
     this.attributs = const AttributsModele(),
-    this.colonnes = const [],
-    this.lignes = const [],
     this.cases = const [],
   });
 
@@ -1043,11 +1201,31 @@ class TableauModele extends ElementModele {
     return TableauModele(
       uuid: genererId(),
       titre: 'Tableau',
-      colonnes: [for (var c = 0; c < nbColonnes; c++) 'Colonne ${c + 1}'],
-      lignes: [for (var l = 0; l < nbLignes; l++) 'Ligne ${l + 1}'],
       cases: _grilleVide(nbLignes, nbColonnes),
     );
   }
+
+  /// Dimensions maximales (R2.38).
+  static const int maxLignes = 20;
+  static const int maxColonnes = 6;
+
+  /// Types de **champ** admis en case (R2.36). Le texte fixe est aussi admis
+  /// (géré à part, ce n'est pas un `ChampModele`).
+  static const Set<TypeChamp> typesAdmisEnCase = {
+    TypeChamp.texteCourt,
+    TypeChamp.mesure,
+    TypeChamp.choixUnique,
+    TypeChamp.choixMultiple,
+    TypeChamp.listeDeroulante,
+    TypeChamp.echelle,
+  };
+
+  /// Vrai si [element] peut occuper une case (champ admis ou texte fixe).
+  static bool admisEnCase(ElementModele element) => switch (element) {
+        ChampModele(:final type) => typesAdmisEnCase.contains(type),
+        TexteModele() => true,
+        _ => false,
+      };
 
   @override
   final String uuid;
@@ -1055,50 +1233,51 @@ class TableauModele extends ElementModele {
   @override
   final AttributsModele attributs;
 
-  /// En-têtes de colonne.
-  final List<String> colonnes;
+  /// `cases[ligne][colonne]` : élément de la case (champ ou texte fixe), ou
+  /// null si vide.
+  final List<List<ElementModele?>> cases;
 
-  /// En-têtes de ligne.
-  final List<String> lignes;
+  int get nbLignes => cases.length;
+  int get nbColonnes => cases.isEmpty ? 0 : cases.first.length;
 
-  /// `cases[ligne][colonne]` : champ de la case, ou null si vide.
-  final List<List<ChampModele?>> cases;
-
-  static List<List<ChampModele?>> _grilleVide(int nbLignes, int nbColonnes) => [
-        for (var l = 0; l < nbLignes; l++) List<ChampModele?>.filled(nbColonnes, null),
+  static List<List<ElementModele?>> _grilleVide(int nbLignes, int nbColonnes) =>
+      [
+        for (var l = 0; l < nbLignes; l++)
+          List<ElementModele?>.filled(nbColonnes, null),
       ];
 
   factory TableauModele.fromJson(Map<String, dynamic> json) {
-    final colonnes = [
-      for (final c in (json['colonnes'] as List? ?? const [])) '$c',
-    ];
-    final lignes = [
-      for (final l in (json['lignes'] as List? ?? const [])) '$l',
-    ];
     final brutes = json['cases'] as List? ?? const [];
-    final cases = <List<ChampModele?>>[
-      for (var l = 0; l < lignes.length; l++)
-        [
-          for (var c = 0; c < colonnes.length; c++)
-            _caseFromJson(brutes, l, c),
-        ],
+    // Dimensions dérivées de `cases` ; repli sur les clés historiques
+    // `lignes` / `colonnes` si `cases` est vide (aucun tableau réel avant 6.6).
+    var nbL = brutes.length;
+    var nbC = brutes.isEmpty
+        ? 0
+        : brutes
+            .map((r) => r is List ? r.length : 0)
+            .fold<int>(0, (m, n) => n > m ? n : m);
+    if (nbL == 0) {
+      nbL = (json['lignes'] as List?)?.length ?? 0;
+      nbC = (json['colonnes'] as List?)?.length ?? 0;
+    }
+    final cases = <List<ElementModele?>>[
+      for (var l = 0; l < nbL; l++)
+        [for (var c = 0; c < nbC; c++) _caseFromJson(brutes, l, c)],
     ];
     return TableauModele(
       uuid: json['uuid'] as String,
       titre: json['titre'] as String? ?? '',
       attributs: AttributsModele.fromJson(json['attributs']),
-      colonnes: colonnes,
-      lignes: lignes,
       cases: cases,
     );
   }
 
-  static ChampModele? _caseFromJson(List brutes, int l, int c) {
+  static ElementModele? _caseFromJson(List brutes, int l, int c) {
     if (l >= brutes.length) return null;
     final ligne = brutes[l];
     if (ligne is! List || c >= ligne.length) return null;
     final v = ligne[c];
-    return v is Map ? ChampModele.fromJson(_map(v)) : null;
+    return v is Map ? ElementModele.fromJson(_map(v)) : null;
   }
 
   @override
@@ -1107,8 +1286,6 @@ class TableauModele extends ElementModele {
         'uuid': uuid,
         'titre': titre,
         'attributs': attributs.toJson(),
-        'colonnes': colonnes,
-        'lignes': lignes,
         'cases': [
           for (final ligne in cases) [for (final c in ligne) c?.toJson()],
         ],
@@ -1117,32 +1294,28 @@ class TableauModele extends ElementModele {
   TableauModele copyWith({
     String? titre,
     AttributsModele? attributs,
-    List<String>? colonnes,
-    List<String>? lignes,
-    List<List<ChampModele?>>? cases,
+    List<List<ElementModele?>>? cases,
   }) =>
       TableauModele(
         uuid: uuid,
         titre: titre ?? this.titre,
         attributs: attributs ?? this.attributs,
-        colonnes: colonnes ?? this.colonnes,
-        lignes: lignes ?? this.lignes,
         cases: cases ?? this.cases,
       );
 
-  /// Copie avec [champ] dans la case ([ligne], [colonne]).
-  TableauModele avecCase(int ligne, int colonne, ChampModele? champ) {
+  /// Copie avec [element] dans la case ([ligne], [colonne]).
+  TableauModele avecCase(int ligne, int colonne, ElementModele? element) {
     return copyWith(cases: [
       for (var l = 0; l < cases.length; l++)
         [
           for (var c = 0; c < cases[l].length; c++)
-            (l == ligne && c == colonne) ? champ : cases[l][c],
+            (l == ligne && c == colonne) ? element : cases[l][c],
         ],
     ]);
   }
 
   /// Nombre de cases **non vides** qui disparaîtraient en passant à
-  /// [nbLignes] × [nbColonnes] (confirmation demandée si > 0, R2.8).
+  /// [nbLignes] × [nbColonnes] (confirmation demandée si > 0, R2.38).
   int casesPerdues(int nbLignes, int nbColonnes) {
     var n = 0;
     for (var l = 0; l < cases.length; l++) {
@@ -1153,26 +1326,16 @@ class TableauModele extends ElementModele {
     return n;
   }
 
-  /// Redimensionne la grille : les cases conservées gardent leur champ, les
-  /// nouvelles sont vides, les nouveaux en-têtes sont numérotés.
+  /// Redimensionne la grille : les cases conservées gardent leur contenu, les
+  /// nouvelles sont vides (R2.38).
   TableauModele redimensionner(int nbLignes, int nbColonnes) {
-    return copyWith(
-      lignes: [
-        for (var l = 0; l < nbLignes; l++)
-          l < lignes.length ? lignes[l] : 'Ligne ${l + 1}',
-      ],
-      colonnes: [
-        for (var c = 0; c < nbColonnes; c++)
-          c < colonnes.length ? colonnes[c] : 'Colonne ${c + 1}',
-      ],
-      cases: [
-        for (var l = 0; l < nbLignes; l++)
-          [
-            for (var c = 0; c < nbColonnes; c++)
-              (l < cases.length && c < cases[l].length) ? cases[l][c] : null,
-          ],
-      ],
-    );
+    return copyWith(cases: [
+      for (var l = 0; l < nbLignes; l++)
+        [
+          for (var c = 0; c < nbColonnes; c++)
+            (l < cases.length && c < cases[l].length) ? cases[l][c] : null,
+        ],
+    ]);
   }
 
   @override
@@ -1180,11 +1343,87 @@ class TableauModele extends ElementModele {
         uuid: genererId(),
         titre: titre,
         attributs: attributs,
-        colonnes: [...colonnes],
-        lignes: [...lignes],
         cases: [
           for (final ligne in cases)
             [for (final c in ligne) c?.copierAvecNouveauxIds(genererId)],
+        ],
+      );
+}
+
+/// Bloc **colonnes** : mise en page pure (R2.43). Ni titre ni attribut ; 2 à 4
+/// colonnes de largeurs égales, chacune une liste ordonnée de champs (tous
+/// types) et de textes fixes — **jamais** de bloc. Compte pour un niveau.
+class ColonnesModele extends ElementModele {
+  const ColonnesModele({required this.uuid, this.colonnes = const []});
+
+  /// Bloc neuf : [nb] colonnes vides (2 par défaut).
+  factory ColonnesModele.nouveau({GenerateurId genererId = _uuidV4, int nb = 2}) {
+    return ColonnesModele(
+      uuid: genererId(),
+      colonnes: [for (var i = 0; i < nb; i++) const <ElementModele>[]],
+    );
+  }
+
+  static const int minColonnes = 2;
+  static const int maxColonnes = 4;
+
+  @override
+  final String uuid;
+
+  /// `colonnes[i]` : éléments de la colonne i, dans l'ordre.
+  final List<List<ElementModele>> colonnes;
+
+  int get nbColonnes => colonnes.length;
+
+  /// Un bloc colonnes ne porte aucun attribut (R2.43).
+  @override
+  AttributsModele get attributs => const AttributsModele();
+
+  factory ColonnesModele.fromJson(Map<String, dynamic> json) => ColonnesModele(
+        uuid: json['uuid'] as String,
+        colonnes: [
+          for (final col in (json['colonnes'] as List? ?? const []))
+            ElementModele.listeFromJson(col),
+        ],
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'kind': 'colonnes',
+        'uuid': uuid,
+        'colonnes': [
+          for (final col in colonnes) [for (final e in col) e.toJson()],
+        ],
+      };
+
+  ColonnesModele copyWith({List<List<ElementModele>>? colonnes}) =>
+      ColonnesModele(uuid: uuid, colonnes: colonnes ?? this.colonnes);
+
+  /// Change le nombre de colonnes (R2.46) : l'agrandissement ajoute des
+  /// colonnes vides ; la réduction **reporte** le contenu des colonnes retirées,
+  /// dans l'ordre, à la fin de la dernière colonne conservée (sans perte).
+  ColonnesModele avecNbColonnes(int n) {
+    final cible = n.clamp(minColonnes, maxColonnes);
+    if (cible == colonnes.length) return this;
+    if (cible > colonnes.length) {
+      return copyWith(colonnes: [
+        ...colonnes,
+        for (var i = colonnes.length; i < cible; i++) const <ElementModele>[],
+      ]);
+    }
+    final gardees = [for (var i = 0; i < cible; i++) [...colonnes[i]]];
+    for (var i = cible; i < colonnes.length; i++) {
+      gardees[cible - 1].addAll(colonnes[i]);
+    }
+    return copyWith(colonnes: gardees);
+  }
+
+  @override
+  ColonnesModele copierAvecNouveauxIds(GenerateurId genererId) => ColonnesModele(
+        uuid: genererId(),
+        colonnes: [
+          for (final col in colonnes)
+            [for (final e in col) e.copierAvecNouveauxIds(genererId)],
         ],
       );
 }

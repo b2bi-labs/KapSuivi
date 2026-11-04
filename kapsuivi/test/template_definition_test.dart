@@ -41,7 +41,8 @@ void main() {
           .inserer(champ(TypeChamp.score, {'scoreUuid': 'sc-1'}),
               DansConteneur(bloc.uuid))
           .insererEnDernier(tableau, s)
-          .inserer(champ(TypeChamp.bodyChart, {'fondUuid': 'fd-1'}),
+          // Mesure : type admis en case (R2.36).
+          .inserer(champ(TypeChamp.mesure, {'unite': 'kg'}),
               DansCase(tableau.uuid, ligne: 1, colonne: 0));
 
       final relu = TemplateDefinition.decode(def.encode());
@@ -54,7 +55,7 @@ void main() {
       expect(texte.invisiblePdf, isTrue);
 
       final t = relu.sections.single.elements[3] as TableauModele;
-      expect(t.cases[1][0]!.fondUuid, 'fd-1');
+      expect((t.cases[1][0]! as ChampModele).unite, 'kg');
       expect(t.cases[0][0], isNull);
     });
 
@@ -62,30 +63,42 @@ void main() {
       expect(TemplateDefinition.decode('  ').sections, isEmpty);
     });
 
-    test('tableau aux cases incohérentes : normalisé à la lecture', () {
-      final def = TemplateDefinition.fromJson({
-        'version': 1,
-        'sections': [
-          {
-            'uuid': 's',
-            'titre': 'S',
-            'elements': [
-              {
-                'kind': 'tableau',
-                'uuid': 't',
-                'colonnes': ['A', 'B'],
-                'lignes': ['1', '2'],
-                'cases': [
-                  [null],
-                ],
-              },
-            ],
-          },
+    test('tableau : dimensions dérivées de cases, repli sur en-têtes si vide',
+        () {
+      TableauModele tableau(Map<String, Object?> extra) {
+        final def = TemplateDefinition.fromJson({
+          'version': 1,
+          'sections': [
+            {
+              'uuid': 's',
+              'titre': 'S',
+              'elements': [
+                {'kind': 'tableau', 'uuid': 't', ...extra},
+              ],
+            },
+          ],
+        });
+        return def.sections.single.elements.single as TableauModele;
+      }
+
+      // Dimensions dérivées de `cases` (lignes irrégulières complétées).
+      final derive = tableau({
+        'cases': [
+          [null, null],
+          [null],
         ],
       });
-      final t = def.sections.single.elements.single as TableauModele;
-      expect(t.cases, hasLength(2));
-      expect(t.cases.every((l) => l.length == 2), isTrue);
+      expect(derive.nbLignes, 2);
+      expect(derive.nbColonnes, 2);
+      expect(derive.cases.every((l) => l.length == 2), isTrue);
+
+      // `cases` absent : repli sur les anciennes clés `lignes` / `colonnes`.
+      final repli = tableau({
+        'colonnes': ['A', 'B', 'C'],
+        'lignes': ['1'],
+      });
+      expect(repli.nbLignes, 1);
+      expect(repli.nbColonnes, 3);
     });
   });
 
@@ -196,10 +209,13 @@ void main() {
       def = def.insererEnDernier(t, s);
       final dest = DansCase(t.uuid, ligne: 0, colonne: 1);
 
+      // Bloc refusé en case ; texte fixe admis ; type non admis signalé (R2.36).
       expect(def.verifierInsertion(BlocModele.nouveau(genererId: id), dest),
           RefusInsertion.horsChampDansCase);
       expect(def.verifierInsertion(TexteModele.nouveau(genererId: id), dest),
-          RefusInsertion.horsChampDansCase);
+          isNull);
+      expect(def.verifierInsertion(champ(TypeChamp.texteLong), dest),
+          RefusInsertion.typeNonAdmisEnCase);
       expect(def.verifierInsertion(champ(TypeChamp.mesure), DansConteneur(t.uuid)),
           RefusInsertion.destinationIntrouvable);
 
@@ -312,7 +328,8 @@ void main() {
       expect(t.casesPerdues(3, 3), 0);
 
       final grand = t.redimensionner(3, 3);
-      expect(grand.lignes, ['Ligne 1', 'Ligne 2', 'Ligne 3']);
+      expect(grand.nbLignes, 3);
+      expect(grand.nbColonnes, 3);
       expect(grand.cases[1][1]!.uuid, a.uuid);
       expect(grand.cases[2][2], isNull);
 
@@ -334,8 +351,9 @@ void main() {
           .inserer(champ(TypeChamp.score, {'scoreUuid': 'sc-1'}),
               DansConteneur(bloc.uuid))
           .insererEnDernier(t, s)
-          .inserer(champ(TypeChamp.bodyChart, {'fondUuid': 'fd-1'}),
-              DansCase(t.uuid, ligne: 0, colonne: 0))
+          // Mesure admise en case ; body chart refusé en case (R2.36) → section.
+          .inserer(champ(TypeChamp.mesure), DansCase(t.uuid, ligne: 0, colonne: 0))
+          .insererEnDernier(champ(TypeChamp.bodyChart, {'fondUuid': 'fd-1'}), s)
           .insererEnDernier(champ(TypeChamp.score, {'scoreUuid': 'sc-2'}), s);
       expect(def.scoresReferences, {'sc-1', 'sc-2'});
       expect(def.fondsReferences, {'fd-1'});
@@ -510,6 +528,130 @@ void main() {
           champ(TypeChamp.choixUnique, {'options': <Object>[]}),
           def.sections.single.uuid);
       expect(def.problemes().any((m) => m.contains('aucune option')), isTrue);
+    });
+  });
+
+  group('tableau (6.6a)', () {
+    test('types admis en case : champ admis / texte fixe ; refus sinon', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final t = TableauModele.nouveau(genererId: id);
+      def = def.insererEnDernier(t, s);
+      final c = DansCase(t.uuid, ligne: 0, colonne: 0);
+
+      expect(def.verifierInsertion(champ(TypeChamp.echelle), c), isNull);
+      expect(def.verifierInsertion(TexteModele.nouveau(genererId: id), c), isNull);
+      expect(def.verifierInsertion(champ(TypeChamp.photo), c),
+          RefusInsertion.typeNonAdmisEnCase);
+      expect(def.verifierInsertion(champ(TypeChamp.score), c),
+          RefusInsertion.typeNonAdmisEnCase);
+      expect(def.verifierInsertion(BlocModele.nouveau(genererId: id), c),
+          RefusInsertion.horsChampDansCase);
+    });
+
+    test('dupliquer une case place la copie après le tableau', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final t = TableauModele.nouveau(genererId: id);
+      final a = champ(TypeChamp.mesure);
+      def = def
+          .insererEnDernier(t, s)
+          .inserer(a, DansCase(t.uuid, ligne: 0, colonne: 0));
+      def = def.dupliquer(a.uuid);
+      final elems = def.sections.single.elements;
+      // Tableau puis la copie du champ, au premier niveau de la section.
+      expect(elems, hasLength(2));
+      expect(elems[0], isA<TableauModele>());
+      expect(elems[1], isA<ChampModele>());
+      expect(elems[1].uuid, isNot(a.uuid));
+    });
+
+    test('échange de deux cases', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final t = TableauModele.nouveau(genererId: id);
+      final a = champ(TypeChamp.mesure);
+      final b = champ(TypeChamp.texteCourt);
+      def = def
+          .insererEnDernier(t, s)
+          .inserer(a, DansCase(t.uuid, ligne: 0, colonne: 0))
+          .inserer(b, DansCase(t.uuid, ligne: 1, colonne: 1));
+      def = def.echanger(
+        DansCase(t.uuid, ligne: 0, colonne: 0),
+        DansCase(t.uuid, ligne: 1, colonne: 1),
+      );
+      final tab = def.trouver(t.uuid) as TableauModele;
+      expect(tab.cases[0][0]!.uuid, b.uuid);
+      expect(tab.cases[1][1]!.uuid, a.uuid);
+    });
+  });
+
+  group('colonnes (6.6b)', () {
+    test('bloc colonnes : pas d\'attribut, admet champs et textes, pas de bloc',
+        () {
+      final col = ColonnesModele.nouveau(genererId: id);
+      expect(col.nbColonnes, 2);
+      expect(col.attributsApplicables, isEmpty);
+
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      def = def.insererEnDernier(col, s);
+      final dest = DansColonne(col.uuid, colonne: 0);
+
+      expect(def.verifierInsertion(champ(TypeChamp.score), dest), isNull);
+      expect(def.verifierInsertion(BlocModele.nouveau(genererId: id), dest),
+          RefusInsertion.horsChampDansColonne);
+      expect(
+          def.verifierInsertion(ColonnesModele.nouveau(genererId: id), dest),
+          RefusInsertion.horsChampDansColonne);
+    });
+
+    test('dupliquer un champ de colonne : copie dans la même colonne', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final col = ColonnesModele.nouveau(genererId: id);
+      final a = champ(TypeChamp.mesure);
+      def = def
+          .insererEnDernier(col, s)
+          .inserer(a, DansColonne(col.uuid, colonne: 1));
+      def = def.dupliquer(a.uuid);
+      final c = def.trouver(col.uuid) as ColonnesModele;
+      expect(c.colonnes[1], hasLength(2));
+      expect(c.colonnes[1][0].uuid, a.uuid);
+      expect(c.colonnes[1][1].uuid, isNot(a.uuid));
+    });
+
+    test('déplacement entre deux éléments dans une colonne', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final col = ColonnesModele.nouveau(genererId: id);
+      final a = champ(TypeChamp.mesure);
+      final b = champ(TypeChamp.texteCourt);
+      final c = champ(TypeChamp.texteLong);
+      def = def
+          .insererEnDernier(col, s)
+          .inserer(a, DansColonne(col.uuid, colonne: 0))
+          .inserer(b, DansColonne(col.uuid, colonne: 0))
+          .inserer(c, DansColonne(col.uuid, colonne: 0));
+      // a (index 0) déplacé entre b et c : indicateur à l'index 2 avant retrait.
+      def = def.deplacer(a.uuid, DansColonne(col.uuid, colonne: 0, index: 2));
+      final cols = (def.trouver(col.uuid) as ColonnesModele).colonnes[0];
+      expect(cols.map((e) => e.uuid), [b.uuid, a.uuid, c.uuid]);
+    });
+
+    test('réduction du nombre de colonnes : report sans perte', () {
+      final a = champ(TypeChamp.mesure);
+      final b = champ(TypeChamp.texteCourt);
+      var col = ColonnesModele.nouveau(genererId: id, nb: 3);
+      col = col.copyWith(colonnes: [
+        [a],
+        const [],
+        [b],
+      ]);
+      final reduit = col.avecNbColonnes(2);
+      expect(reduit.nbColonnes, 2);
+      // La 3e colonne (b) est reportée en fin de la dernière conservée.
+      expect(reduit.colonnes[1].map((e) => e.uuid), [b.uuid]);
     });
   });
 }
