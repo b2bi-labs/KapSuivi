@@ -46,6 +46,8 @@ réalisation ; l'export rend ce qui existe.
 
 ## Phase 2a — statut
 
+> **Ordre de livraison de 6.6** : 6.6c (échelle) → 6.6a (tableau) → 6.6b (colonnes) → 6.6d (score) → 6.6e (body chart).
+
 - [ ] **#6 Librairie + éditeur de modèles de bilan** — découpée en étapes :
   - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, vérifié en local :
     `build_runner` régénéré, `flutter analyze` propre, `flutter test` au vert)*.
@@ -204,9 +206,8 @@ réalisation ; l'export rend ce qui existe.
         vide toléré, icônes d'attributs en suffixe même sans titre.
       - Glisser-déposer : état d'**échange** symbolisé (icône `swap_horiz`,
         surlignage `accent`) sur case occupée ; refus depuis la palette.
-      - ⚠ **Dépendance** : l'**échelle** est admise en case mais sa
-        configuration est en 6.6c. Soit 6.6c précède 6.6a, soit 6.6a est livrée
-        avec l'échelle temporairement refusée en case (à trancher).
+      - **Dépendance (tranchée)** : l'**échelle** est admise en case ; **6.6c
+        est donc livrée avant 6.6a**.
     - [ ] **6.6b Bloc colonnes** *(spécifié : R2.43–R2.51, design §9.6.3)*.
       - Modèle : `ColonnesModele` (2–4 colonnes, sans titre ni attribut),
         destinations `DansColonne`, refus (bloc / colonnes en colonne, colonnes
@@ -217,9 +218,49 @@ réalisation ; l'export rend ce qui existe.
         d'actions réduit (sans bascules d'attributs).
       - Dépend de 6.6a pour la généralisation de la sélection d'emplacement
         (case de tableau / colonne) : à livrer **après** 6.6a.
-    - [ ] 6.6c Échelle (unité, min, max, pas, seuils de couleur — R3.9).
-    - [ ] 6.6d Score (référence à la librairie, sélecteur à l'insertion — R2.19, R3.11).
-    - [ ] 6.6e Body chart (fond de la librairie, sélecteur à l'insertion — R3.10).
+    - [ ] **6.6c Échelle** *(spécifiée : R3.12–R3.26, design §9.6.4 ;
+      **à livrer en premier**)*.
+      - Modèle : params `min / max / pas / plages`, `PlageEchelle`,
+        `GrilleEchelle` (indice, arrondi, recalage), validation, `plageDe`.
+      - Formulaire : unité, min / max / pas, plages contiguës (≤ 5, palette
+        des tags, libellé facultatif), confirmation de recalage.
+      - Widget `ChampEchelle` : valeur numérique en grand + unité, croix
+        d'effacement, saisie clavier, − / +, curseur à pas discrets, poignée
+        absente tant que non renseigné, couleurs de plage (piste, poignée,
+        valeur avec contraste ≥ 3:1), libellé de plage, graduations ≤ 20
+        intervalles, largeur min 160 px ; aperçu non interactif dans l'éditeur.
+      - Palette : activer l'entrée « Échelle ».
+      - Hors 6.6c : saisie à la réalisation (#7), courbe de suivi colorée (2b),
+        rendu PDF (#9) — critères posés ici (R3.25–R3.26).
+    - [ ] **6.6d Score** *(spécifié : R3.27–R3.34, design §9.6.5)*.
+      - `SelecteurScore` : modal en deux temps (recherche par nom → aperçu
+        `ScoreTester` → Choisir ce score / Retour à la recherche) ; annuler à
+        l'insertion = pas d'insertion.
+      - Champ : `scoreUuid` + libellé = nom du score (modifiable, non lié) ;
+        formulaire « Changer de score » (libellé remplacé seulement s'il était
+        non personnalisé) ; état « Score introuvable » + avertissement de
+        sauvegarde.
+      - Aperçu éditeur : libellé, bouton **Réaliser** actif (ouvre le dialogue en
+        mode aperçu via `ScoreTester`, sans rien enregistrer), résultats « — »
+        et interprétation vide (`ScoreResume`) ; refusé en case de tableau.
+      - Palette : activer l'entrée « Score ».
+      - Hors 6.6d : le dialogue **Réaliser** en mode saisie réelle et la
+        persistance des saisies (#7), historique de suivi (2b), rendu PDF (#9).
+    - [ ] **6.6e Body chart** *(spécifié : R3.35–R3.46, design §9.6.6 ;
+      point ouvert : palette réduite, tampons, épaisseurs — R3.46)*.
+      - `SelecteurFond` : grille de miniatures des fonds non masqués +
+        recherche par nom ; un toucher choisit ; annuler à l'insertion = pas
+        d'insertion.
+      - Champ : `fondUuid` (fond par défaut) + libellé = nom du fond (modifiable,
+        non lié) ; formulaire « Changer de fond » (même règle de libellé que le
+        score) ; état « Fond introuvable » discret.
+      - Aperçu éditeur : `BodyChartApercu` (fond entier, ratio conservé, ≤ 320 px
+        de haut, ≥ 160 px de large) avec bouton **Annoter inactif** ; résolution
+        d'un fond masqué toujours possible ; refusé en case de tableau.
+      - Palette : activer l'entrée « Body chart ».
+      - Hors 6.6e : dialogue d'annotation (crayon, tampons, gomme, annuler),
+        calque vectoriel chiffré, changement de fond par bilan (#7) ; aplatissement
+        PDF (#9).
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
   implémentation : format et extension du fichier d'échange, embarquement des
   scores et des images de fonds, versionnement, résolution des conflits à

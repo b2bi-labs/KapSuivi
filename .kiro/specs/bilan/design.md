@@ -526,6 +526,130 @@ séance.
 - **Palette** : entrée « Colonnes » (groupe Mise en forme, icône
   `view_column_outlined`).
 
+#### 9.6.4 Échelle (étape 6.6c — R3.12–R3.26)
+
+- **Paramètres** (`ChampModele.params`, type `echelle`) :
+  `{ unite?, min, max, pas, plages: [ { debut, couleur (ARGB int), libelle? } ] }`.
+  Défaut : `min 0, max 10, pas 1, plages []`. Invariants (normalisés à la
+  lecture et vérifiés au formulaire) : `min < max`, `pas > 0`,
+  `(max − min) / pas` entier ≤ 100 ; si `plages` est non vide :
+  `plages[0].debut == min`, débuts strictement croissants sur la grille,
+  dernier début `< max`, 1 à 5 plages. Un début n'est donc stocké que pour
+  chaque plage (le premier redondant avec `min`, mais gardé pour que la liste
+  se lise seule).
+- **Arithmétique** : positions sur la grille par **indice entier**
+  `k = round((v − min) / pas)` pour éviter l'erreur flottante (pas décimaux
+  type 0,5) ; la valeur saisie est stockée dans `valeurNum` telle quelle
+  (`min + k × pas`, arrondie à la précision du pas).
+- **Accesseurs typés** : `ChampModele.min / max / pas / plages`,
+  `PlageEchelle(debut, couleur, libelle)`, `plageDe(valeur)`,
+  `nbIntervalles`, `valider()` renvoyant un motif d'erreur. Classe
+  utilitaire pure `GrilleEchelle` (indice ↔ valeur, arrondi, bornes,
+  recalage des coupures — R3.17), testable isolément.
+- **Palette** : `AppColors.palette` (12 teintes 500), sélecteur = `CouleurPicker`
+  existant (`widgets/score/couleur_picker.dart`) **sans** l'option « aucune »
+  (une plage a toujours une couleur) — à paramétrer (`autoriserAucune`).
+- **Contraste** (R3.22) : fonction pure `couleurLisible(couleur, fond,
+  {ratio = 3.0})` (luminance relative WCAG, assombrit / éclaircit par pas
+  jusqu'au ratio) utilisée pour le texte de la valeur en app et au PDF.
+  La poignée : disque couleur de plage + contour `onSurface` fin ; piste :
+  couleurs brutes de la palette.
+- **Widget** `ChampEchelle` partagé éditeur (aperçu `IgnorePointer`, valeur
+  « — », poignée absente) et réalisation (interactif) : en-tête valeur +
+  unité en gros (touchable → champ numérique), bouton croix (si valeur),
+  libellé de plage, piste (`CustomPaint` colorant les plages ; geste de
+  glisser / toucher), rangée − / +, graduations si ≤ 20 intervalles, repères
+  min / max. Largeur minimale 160 px.
+- **Formulaire** (`champ_form.dart`, branche `TypeChamp.echelle`) : libellé
+  (sauf en case de tableau, R2.37), unité, min, max, pas (champs numériques,
+  validation à la saisie), liste des **plages** (pastille couleur, début —
+  verrouillé pour la première, libellé facultatif, supprimer), bouton « Ajouter
+  une plage » (désactivé à 5). Confirmation de recalage / suppression de
+  plages (R3.17) à l'enregistrement.
+- **Valeur** (réalisation, #7) : `typeValeur = 'num'`, `valeurNum` (REAL),
+  `null` = non renseigné ; le suivi (courbe) lit `valeurNum` et retrouve la
+  plage par `plageDe` sur la **définition figée** de la lignée (§3).
+- **Palette d'insertion** : l'entrée « Échelle » devient disponible
+  (`disponible: true`) ; l'aperçu `champ_apercu.dart` remplace le bloc d'icône.
+
+#### 9.6.5 Score (étape 6.6d — R3.27–R3.34)
+
+- **Paramètres** : `ChampModele` de type `score`, `params = { scoreUuid }`
+  (accesseur `scoreUuid` existant), `libelle` = nom du score à l'insertion
+  (copie, non liée). Pas de snapshot dans le modèle de bilan : la définition
+  est lue à la volée dans la librairie (R4.7) ; le gel par lignée n'intervient
+  qu'à l'instanciation en réalisation (#7, §9.4).
+- **Sélecteur** `SelecteurScore` (dialogue modal, deux étapes dans le même
+  dialogue) : *liste* (`AppSearchField` + cartes nom) → *aperçu* (`ScoreTester`
+  existant, `widgets/score/score_tester.dart`, sans enregistrement) avec
+  actions **Choisir ce score** / **Retour à la recherche** (requête et défilement
+  conservés). Retour : `Future<Score?>` ; `null` = annulé. Réutilisé par
+  l'insertion (R2.19) et par le formulaire Modifier (R3.30). Source :
+  `ScoreRepository` (flux/liste existant des scores).
+- **Aperçu de champ** (`champ_apercu.dart`, branche `score`) : libellé, bouton
+  `Réaliser` **actif** (seul élément interactif de l'aperçu : le reste de la carte reste sous `IgnorePointer`) qui ouvre le dialogue en mode `apercu` (réutilise `ScoreTester`, saisies en mémoire, aucune écriture ; la zone de résultats de la page n'est pas mise à jour), puis les **résultats** (éléments
+  `r…` de la `ScoreDefinition`, dans l'ordre du formulaire : libellé + « — ») et
+  une zone d'interprétation vide. Widget partagé `ScoreResume` (entrée :
+  `ScoreDefinition` + `EvaluationScore?`) ré-employé en réalisation (#7) où
+  il affiche les valeurs calculées, l'interprétation colorée et le commentaire.
+- **Réaliser** (réalisation, #7) : ouvre le dialogue modal contenant le
+  formulaire du score (questions, textes, résultats en direct — mêmes
+  composants que `ScoreTester`) ; à la validation, les saisies des
+  sous-champs et résultats sont persistées (`valeurData`, résultat dupliqué en
+  `valeurNum`, §8.1). Hors périmètre de 6.6d : seul le bouton inactif est posé.
+- **Formulaire** (`champ_form.dart`, branche `TypeChamp.score`) : libellé,
+  ligne « Score : *nom* » avec bouton **Changer de score** (sélecteur) ; règle
+  du libellé (R3.30) : `libelle == ancienNom ? nouveauNom : libelle`.
+  Enregistrement impossible sans score référencé (à l'ajout, annulation
+  du sélecteur = pas d'insertion, R2.19).
+- **Score introuvable** (R3.33) : `ScoreRepository` renvoie `null` → carte
+  d'état « Score introuvable » (icône d'avertissement, texte) ; compté comme
+  champ incomplet dans le contrôle de sauvegarde (R2.10).
+- **Emplacements** : admis hors case de tableau (`typesAdmisEnCase` l'exclut,
+  §9.6.2) ; admis en colonne (§9.6.3).
+- **Palette** : l'entrée « Score » devient disponible (`disponible: true`).
+
+#### 9.6.6 Body chart (étape 6.6e — R3.35–R3.46)
+
+- **Paramètres** : `ChampModele` de type `bodyChart`, `params = { fondUuid }`
+  (accesseur `fondUuid` existant) = **fond par défaut** ; `libelle` = nom du
+  fond à l'insertion (copie, non liée). Le fond **effectif** et l'annotation
+  d'un bilan sont portés par `bilan_valeurs` (§9.4) : `fondUuid` surchargeable
+  + calque d'annotation (hors périmètre de 6.6e).
+- **Sélecteur** `SelecteurFond` : dialogue modal, grille de miniatures
+  (`FondBodyChartRepository.watchActifs()` — exclut les fonds `masque`),
+  `AppSearchField` sur `nom`. Un toucher renvoie immédiatement le `FondBodyChart`
+  (`Future<FondBodyChart?>`, `null` = annulé). Utilisé par l'insertion (R2.19),
+  le formulaire Modifier (R3.37) et la réalisation (R3.38). **Un fond masqué
+  reste résolvable** pour les champs qui le référencent (R5.4, comptage de
+  références §9.3) : la résolution par `uuid` doit donc ignorer `masque`.
+- **Aperçu / rendu de page** : widget partagé `BodyChartApercu` (fond
+  `Image.asset` / `Image.file` selon `origine`, `BoxFit.contain`, hauteur max
+  320 px, largeur min 160 px, calque superposé en `CustomPaint` quand il existe)
+  + bouton **Annoter**. Éditeur : sans calque, bouton inactif (`onPressed:
+  null`). Réalisation : bouton actif.
+- **Formulaire** (`champ_form.dart`, branche `TypeChamp.bodyChart`) : libellé,
+  ligne « Fond : *nom* » avec miniature et bouton **Changer de fond** ;
+  libellé remplacé seulement s'il était égal à l'ancien nom (R3.37).
+- **Annotation** (réalisation, #7 — spécifiée ici pour cohérence) :
+  `AnnotationBodyChart` (Dart pur) = liste d'`ObjetAnnotation`
+  (`Trait(points[], couleur, epaisseur)` | `Tampon(type, x, y, taille, couleur)`),
+  coordonnées normalisées 0–1, JSON versionné stocké chiffré dans
+  `bilan_valeurs.valeurData`. Dialogue plein écran `AnnotationDialog` : outils
+  crayon / tampons / gomme (suppression de l'objet touché par test de
+  proximité) / annuler / rétablir (deux piles d'actions ; rétablir vidé à
+  toute nouvelle action), validation / annulation (confirmation si
+  modifié). **Palette de couleurs, tampons et épaisseurs : à définir (R3.46).**
+- **Changement de fond à la réalisation** : si le calque n'est pas vide →
+  confirmation puis calque vidé (R3.38).
+- **Fond introuvable** (R3.44) : `BodyChartApercu` affiche une carte d'erreur
+  discrète « Fond introuvable » (aucun plantage) ; pas d'avertissement de
+  sauvegarde dédié.
+- **Emplacements** : admis hors case de tableau (`typesAdmisEnCase` l'exclut,
+  §9.6.2) ; admis en colonne (§9.6.3).
+- **Palette d'insertion** : l'entrée « Body chart » devient disponible
+  (`disponible: true`).
+
 ## 10. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
