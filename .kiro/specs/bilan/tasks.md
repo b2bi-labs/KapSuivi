@@ -310,6 +310,10 @@ réalisation ; l'export rend ce qui existe.
   - UI : `AssistantExportBilan` (dialogue : trois groupes cochables filtrables,
     dépendances d'un modèle **cochées et verrouillées**, description,
     Exporter → `FilePicker.saveFile`) et `AssistantImportBilan`
+    *(groupes Modèles / Scores / Body Charts **réductibles** via
+    `GroupeEchangeEnTete`, avec **Tout sélectionner / désélectionner** par
+    groupe qui n'agit que sur les éléments librement (dé)cochables — jamais un
+    identique, jamais une dépendance verrouillée)*
     (`ouvrirImportBilan` : `FilePicker.pickFiles` → décodage avec gestion
     d'erreur / version → récapitulatif description / date / version + liste par
     type avec puce de statut, cases cochables, dépendances verrouillées,

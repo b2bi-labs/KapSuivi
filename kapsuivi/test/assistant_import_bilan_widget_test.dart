@@ -189,4 +189,75 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+      'groupe réductible + « Tout désélectionner » respecte identiques et '
+      'verrouillés', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = EchangeBilanRepository(
+      db,
+      MediaService(EncryptionService()),
+      lecteurImage: (f) async => Uint8List.fromList([0]),
+    );
+
+    // Un score identique (sc1) et un score nouveau (sc2), non référencés par
+    // un modèle : seul sc2 est librement (dé)cochable.
+    final now = DateTime.now();
+    await db.into(db.scores).insert(ScoresCompanion.insert(
+          uuid: 'sc1',
+          nom: 'Constant',
+          definition: ScoreDefinition.empty.encode(),
+          dateCreation: now,
+          dateMiseAJour: now,
+        ));
+
+    final fichier = FichierEchangeBilan(
+      scores: [
+        ScoreEchange(
+            uuid: 'sc1', nom: 'Constant', definition: ScoreDefinition.empty),
+        ScoreEchange(
+            uuid: 'sc2', nom: 'EVA', definition: ScoreDefinition.empty),
+      ],
+    );
+
+    final analyse = await repo.analyser(fichier);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          home: Scaffold(body: RecapImportBilan(analyse: analyse)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Au départ : sc2 (nouveau) coché, sc1 (identique) non coché.
+    CheckboxListTile tile(String nom) => tester.widget<CheckboxListTile>(
+        find.widgetWithText(CheckboxListTile, nom));
+    expect(tile('EVA').value, isTrue);
+    expect(tile('Constant').value, isFalse);
+
+    // « Tout désélectionner » : sc2 se décoche, sc1 reste décoché (identique).
+    await tester.tap(find.text('Tout désélectionner'));
+    await tester.pumpAndSettle();
+    expect(tile('EVA').value, isFalse);
+    expect(tile('Constant').value, isFalse);
+
+    // « Tout sélectionner » : sc2 se coche, sc1 reste non coché (jamais forcé).
+    await tester.tap(find.text('Tout sélectionner'));
+    await tester.pumpAndSettle();
+    expect(tile('EVA').value, isTrue);
+    expect(tile('Constant').value, isFalse);
+
+    // Repli du groupe Scores : les lignes disparaissent.
+    await tester.tap(find.text('Scores'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(CheckboxListTile, 'EVA'), findsNothing);
+    expect(find.widgetWithText(CheckboxListTile, 'Constant'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
 }

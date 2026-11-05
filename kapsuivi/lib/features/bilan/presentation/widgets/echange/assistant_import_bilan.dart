@@ -10,6 +10,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/fichier_echange_bilan.dart';
 import '../../../data/repositories/echange_bilan_repository.dart';
+import 'groupe_echange_entete.dart';
 
 /// Assistant d'**import** de la Base Bilan (`.ksmodele`, R1.9, R1.21–R1.26,
 /// design §9.6.8).
@@ -99,6 +100,9 @@ class _RecapImportState extends ConsumerState<RecapImportBilan> {
   final _choix = <String, ResolutionConflit>{};
   bool _busy = false;
 
+  /// Groupes repliés (clés 'modeles' / 'scores' / 'fonds').
+  final _replies = <String>{};
+
   AnalyseImport get _a => widget.analyse;
 
   @override
@@ -169,11 +173,11 @@ class _RecapImportState extends ConsumerState<RecapImportBilan> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             children: [
-              _groupe('Modèles', Icons.assignment_outlined, _a.modeles,
-                  verrouilles),
-              _groupe('Scores', Icons.calculate_outlined, _a.scores,
-                  verrouilles),
-              _groupe('Fonds de body chart',
+              _groupe('modeles', 'Modèles', Icons.assignment_outlined,
+                  _a.modeles, verrouilles),
+              _groupe('scores', 'Scores', Icons.calculate_outlined,
+                  _a.scores, verrouilles),
+              _groupe('fonds', 'Fonds de body chart',
                   Icons.accessibility_new_outlined, _a.fonds, verrouilles),
             ],
           ),
@@ -221,25 +225,41 @@ class _RecapImportState extends ConsumerState<RecapImportBilan> {
     return n;
   }
 
-  Widget _groupe(String titre, IconData icone, List<ElementImport> elements,
-      Set<String> verrouilles) {
+  Widget _groupe(String cle, String titre, IconData icone,
+      List<ElementImport> elements, Set<String> verrouilles) {
     if (elements.isEmpty) return const SizedBox.shrink();
+    final replie = _replies.contains(cle);
+
+    // Éléments **librement** (dé)cochables : ni identiques (jamais cochés,
+    // R1.21) ni verrouillés (dépendances d'un modèle retenu). « Tout
+    // sélectionner » ne touche qu'à eux — il ne force donc jamais un identique
+    // ni ne relâche un verrouillé.
+    final cochables = [
+      for (final e in elements)
+        if (e.statut != StatutImport.identique && !verrouilles.contains(e.uuid))
+          e.uuid,
+    ];
+    final tousCoches =
+        cochables.isNotEmpty && cochables.every(_selection.contains);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Row(
-            children: [
-              Icon(icone, size: 18, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Text(titre,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: AppColors.primary)),
-            ],
-          ),
+        GroupeEchangeEnTete(
+          titre: titre,
+          icone: icone,
+          replie: replie,
+          onBasculerRepli: () => setState(
+              () => replie ? _replies.remove(cle) : _replies.add(cle)),
+          tousCoches: tousCoches,
+          onToutCocher: cochables.isEmpty
+              ? null
+              : (v) => setState(() => v
+                  ? _selection.addAll(cochables)
+                  : _selection.removeAll(cochables)),
         ),
-        for (final e in elements) _ligne(e, verrouilles.contains(e.uuid)),
+        if (!replie)
+          for (final e in elements) _ligne(e, verrouilles.contains(e.uuid)),
       ],
     );
   }

@@ -14,6 +14,7 @@ import '../../../data/repositories/echange_bilan_repository.dart';
 import '../../../data/repositories/fond_body_chart_repository.dart';
 import '../../../data/repositories/score_repository.dart';
 import '../../../data/repositories/template_repository.dart';
+import 'groupe_echange_entete.dart';
 
 /// Assistant d'**export** de la Base Bilan (`.ksmodele`, R1.6, R1.15–R1.20,
 /// design §9.6.8).
@@ -58,6 +59,9 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
   final _descriptionCtrl = TextEditingController();
   String _requete = '';
   bool _busy = false;
+
+  /// Groupes repliés (clés 'modeles' / 'scores' / 'fonds').
+  final _replies = <String>{};
 
   @override
   void initState() {
@@ -113,12 +117,22 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
             children: [
-              _groupe(
-                titre: 'Modèles',
-                icone: Icons.assignment_outlined,
-                enfants: [
-                  for (final m in modeles)
-                    if (filtre(m.nom))
+              // Modèles : aucun n'est verrouillé.
+              () {
+                final visibles = [for (final m in modeles) if (filtre(m.nom)) m];
+                final cochables = [for (final m in visibles) m.uuid];
+                return _groupe(
+                  cle: 'modeles',
+                  titre: 'Modèles',
+                  icone: Icons.assignment_outlined,
+                  cochables: cochables,
+                  tousCoches: cochables.isNotEmpty &&
+                      cochables.every(_modelesCoches.contains),
+                  onToutCocher: (v) => setState(() => v
+                      ? _modelesCoches.addAll(cochables)
+                      : _modelesCoches.removeAll(cochables)),
+                  enfants: [
+                    for (final m in visibles)
                       _ligne(
                         nom: m.nom,
                         coche: _modelesCoches.contains(m.uuid),
@@ -127,14 +141,28 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
                             ? _modelesCoches.add(m.uuid)
                             : _modelesCoches.remove(m.uuid)),
                       ),
-                ],
-              ),
-              _groupe(
-                titre: 'Scores',
-                icone: Icons.calculate_outlined,
-                enfants: [
-                  for (final s in scores)
-                    if (filtre(s.nom))
+                  ],
+                );
+              }(),
+              // Scores : les dépendances d'un modèle coché sont verrouillées.
+              () {
+                final visibles = [for (final s in scores) if (filtre(s.nom)) s];
+                final cochables = [
+                  for (final s in visibles)
+                    if (!dep.scores.contains(s.uuid)) s.uuid,
+                ];
+                return _groupe(
+                  cle: 'scores',
+                  titre: 'Scores',
+                  icone: Icons.calculate_outlined,
+                  cochables: cochables,
+                  tousCoches: cochables.isNotEmpty &&
+                      cochables.every(_scoresCoches.contains),
+                  onToutCocher: (v) => setState(() => v
+                      ? _scoresCoches.addAll(cochables)
+                      : _scoresCoches.removeAll(cochables)),
+                  enfants: [
+                    for (final s in visibles)
                       _ligne(
                         nom: s.nom,
                         coche: _scoresCoches.contains(s.uuid) ||
@@ -145,14 +173,27 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
                             ? _scoresCoches.add(s.uuid)
                             : _scoresCoches.remove(s.uuid)),
                       ),
-                ],
-              ),
-              _groupe(
-                titre: 'Fonds de body chart',
-                icone: Icons.accessibility_new_outlined,
-                enfants: [
-                  for (final f in fonds)
-                    if (filtre(f.nom))
+                  ],
+                );
+              }(),
+              () {
+                final visibles = [for (final f in fonds) if (filtre(f.nom)) f];
+                final cochables = [
+                  for (final f in visibles)
+                    if (!dep.fonds.contains(f.uuid)) f.uuid,
+                ];
+                return _groupe(
+                  cle: 'fonds',
+                  titre: 'Fonds de body chart',
+                  icone: Icons.accessibility_new_outlined,
+                  cochables: cochables,
+                  tousCoches: cochables.isNotEmpty &&
+                      cochables.every(_fondsCoches.contains),
+                  onToutCocher: (v) => setState(() => v
+                      ? _fondsCoches.addAll(cochables)
+                      : _fondsCoches.removeAll(cochables)),
+                  enfants: [
+                    for (final f in visibles)
                       _ligne(
                         nom: f.nom,
                         coche: _fondsCoches.contains(f.uuid) ||
@@ -162,8 +203,9 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
                             ? _fondsCoches.add(f.uuid)
                             : _fondsCoches.remove(f.uuid)),
                       ),
-                ],
-              ),
+                  ],
+                );
+              }(),
             ],
           ),
         ),
@@ -230,27 +272,31 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
       );
 
   Widget _groupe({
+    required String cle,
     required String titre,
     required IconData icone,
     required List<Widget> enfants,
+    required List<String> cochables,
+    required bool tousCoches,
+    required ValueChanged<bool> onToutCocher,
   }) {
     if (enfants.isEmpty) return const SizedBox.shrink();
+    final replie = _replies.contains(cle);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Row(
-            children: [
-              Icon(icone, size: 18, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Text(titre,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: AppColors.primary)),
-            ],
-          ),
+        GroupeEchangeEnTete(
+          titre: titre,
+          icone: icone,
+          replie: replie,
+          onBasculerRepli: () => setState(
+              () => replie ? _replies.remove(cle) : _replies.add(cle)),
+          // « Tout sélectionner » désactivé si rien n'est cochable (tout
+          // verrouillé) ; respecte donc R1.19.
+          tousCoches: tousCoches,
+          onToutCocher: cochables.isEmpty ? null : onToutCocher,
         ),
-        ...enfants,
+        if (!replie) ...enfants,
       ],
     );
   }
