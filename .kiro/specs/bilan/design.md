@@ -684,6 +684,44 @@ séance.
   le contexte : l'appelant (éditeur vs réalisation) applique soit la copie de
   structure, soit l'instanciation en lignées.
 
+#### 9.6.8 Export / import par fichier (#6b — R1.6–R1.10, R1.15–R1.26)
+
+- **Format** `.ksmodele` : JSON UTF-8 non chiffré. Modèle métier Dart pur
+  `FichierEchangeBilan` (`encode` / `decode`, versionné, testable isolément) :
+  `{ formatVersion: 1, exporte: { date, versionApp }, description,
+     modeles: [TemplateDefinition.toJson], scores: [ScoreDefinition.toJson],
+     bodyCharts: [{ uuid, nom, origine, imageBase64 }] }`. `formatVersion`
+  **indépendante** des versions internes `TemplateDefinition` v1 /
+  `ScoreDefinition` v2 (migration à la lecture, R1.22 ; refus si trop récente).
+- **Collecte des dépendances** (export) : parcours récursif de chaque
+  `TemplateDefinition` coché → ensemble des `scoreUuid` et `fondUuid` (champs
+  score / body chart, y compris en blocs, tableaux, colonnes) → scores et fonds
+  ajoutés et **verrouillés** dans la sélection (R1.19). Dédoublonnage par `uuid`.
+- **Images** : fonds encodés base64 depuis `imagePath` (asset packagé pour
+  `predefini`, fichier non chiffré pour `importe`, R1.18). À l'import d'un fond
+  **nouveau** ou **copié** : image décodée puis réécrite via
+  `FondBodyChartRepository.importer` (origine `importe` ; un prédéfini importé
+  ailleurs devient un fond importé local — même rendu).
+- **Diff d'import** : pour chaque élément du fichier, comparaison par `uuid` puis
+  par **contenu normalisé** (JSON canonique pour modèles/scores ; octets d'image
+  + nom pour les fonds) → statut `nouveau` | `identique` | `conflit`
+  (`StatutImport`). Les identiques sont réutilisés sans choix (R1.21).
+- **Résolution de conflit** (R1.23–R1.25) : choix par élément
+  `{ ecraser | ignorer | copier }`. `copier` → nouvel `uuid` + nom « (importé) »
+  et **réécriture des références** `scoreUuid` / `fondUuid` dans les modèles
+  **du même fichier** (table de correspondance ancien→nouveau uuid, appliquée
+  avant insertion). `ecraser` → `update` de l'`uuid` existant. `ignorer` → rien.
+- **Transaction** : application de l'import en **une transaction** (tout ou rien)
+  après résolution de tous les conflits ; favori / preLivre forcés à `false`
+  (R1.26). Aucun écrasement avant validation globale du récapitulatif.
+- **UI** : `AssistantExportBilan` (dialogue : trois sections cochables, cases
+  verrouillées pour les dépendances, champ **description**, bouton Exporter →
+  `file_picker` saveFile) et `AssistantImportBilan` (sélection fichier →
+  récapitulatif statuts + choix de conflit → Importer). Entrées : menu de la
+  librairie Base Bilan (Exporter / Importer) ; export aussi depuis l'éditeur
+  (modèle courant pré-coché).
+- **Exclusions** : données patient, bilans réalisés, favori, preLivre (R1.20).
+
 ## 10. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).

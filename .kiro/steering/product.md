@@ -85,7 +85,7 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 - 4 attributs par champ/bloc (désactivé, invisible PDF, mémo, suivi), défaut au template, modifiables à la réalisation.
 - Réalisation dans un traitement : snapshot figé (structure + valeurs), titre éditable, date modifiable, statut manuel (À compléter / À finaliser / À envoyer / À jour), tags de bilan (librairie distincte), enrichissement live par import de sections, « Copier le bilan ».
 - Export PDF local (en-tête praticien + texte libre + patient + bilan, rendu par type), ouverture via `open_filex`, **sans** `share_plus`.
-- Export/import de templates : **fichier dédié non chiffré** (partage communautaire), incluant scores + fonds ; distinct du `.ksdata`.
+- Export/import par fichier `.ksmodele` (**non chiffré**, partage communautaire) : **multi-éléments** (modèles, scores, fonds en un fichier à plat), dépendances d'un modèle embarquées et verrouillées, images de fonds en base64, résolution de conflit par élément (écraser / ignorer / importer sous un autre nom) ; distinct de `.ksdata` et `.ksbak`.
 
 **Phase 2b — Suivi & indicateurs (dans le bilan)**
 - Historique des champs « suivi » (chiffrés) : historisation requêtable (date + origine), reprise lors d'un « Copier le bilan ».

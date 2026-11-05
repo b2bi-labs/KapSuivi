@@ -67,15 +67,37 @@ Template / Bilan
 3. The système SHALL fournir des **templates pré-livrés** utilisables tels quels.
 4. WHEN le kiné duplique un template (pré-livré ou personnel) THEN le système SHALL créer une copie indépendante, modifiable.
 5. WHEN le kiné modifie ou supprime un template THEN les **bilans déjà réalisés** à partir de ce template SHALL rester inchangés.
-6. WHEN le kiné exporte un template THEN le système SHALL produire un **fichier d'échange dédié, non chiffré**, destiné au **partage communautaire** entre kinés.
-7. WHEN un template est exporté THEN le fichier SHALL inclure le template **et toutes ses dépendances** : les **scores** référencés (sous-champs, formule, plages d'interprétation) ET les **fonds de body chart** utilisés (images incluses).
-8. The fichier d'échange de template SHALL ne contenir **aucune donnée patient ni aucun bilan réalisé** (un template est une trame vierge), ce qui justifie l'absence de chiffrement.
-9. WHEN un template est importé THEN le système SHALL l'ajouter à la librairie ET résoudre ses dépendances (scores, fonds) **sans écraser silencieusement** les éléments existants (détection de conflit, création de copie si nécessaire).
-10. The format d'échange de template SHALL être **distinct** du format `.ksdata` (Phase 4, chiffré, pour les données patient) : ce sont deux usages séparés.
+6. WHEN le kiné exporte des éléments de la Base Bilan THEN le système SHALL produire un **fichier d'échange dédié, non chiffré**, destiné au **partage communautaire** entre kinés. L'export SHALL pouvoir porter **plusieurs éléments à la fois** et de **tout type** — modèles, scores et fonds de body chart (détail : R1.15–R1.26).
+7. WHEN un **modèle** est inclus dans l'export THEN le fichier SHALL inclure **toutes ses dépendances** : les **scores** référencés (sous-champs, formule, plages d'interprétation) ET les **fonds de body chart** utilisés (images incluses). Un score ou un fond SHALL pouvoir aussi être exporté **seul** (sans modèle).
+8. The fichier d'échange SHALL ne contenir **aucune donnée patient ni aucun bilan réalisé** (modèles, scores et fonds sont des trames vierges), ce qui justifie l'absence de chiffrement.
+9. WHEN le fichier est importé THEN le système SHALL ajouter ses éléments à la Base Bilan **sans écraser silencieusement** les éléments existants : tout conflit (même `uuid`, contenu différent) SHALL être présenté à l'utilisateur pour **choix explicite** par élément (détail : R1.23).
+10. The format d'échange SHALL être **distinct** du format `.ksdata` (Phase 4, chiffré, pour les données patient) et du `.ksbak` (sauvegarde) : ce sont des usages séparés.
 11. The chaque template SHALL porter un attribut **favori** (booléen, `false` par défaut à la création, à la duplication et à l'import), **visible** sur la carte du modèle dans la liste de la librairie.
 12. WHEN le kiné active ou désactive le favori **directement depuis la carte** du modèle (sans ouvrir l'éditeur) THEN le système SHALL enregistrer immédiatement le nouvel état (hors brouillon de l'éditeur) ET mettre à jour la liste.
 13. WHEN la librairie de templates est affichée THEN les **favoris** SHALL apparaître **en haut de la liste**, suivis des autres modèles ; au sein de chaque groupe, l'ordre SHALL rester l'ordre habituel des librairies (**alphabétique par titre**). La **recherche par titre** SHALL conserver cet ordre sur les résultats filtrés.
 14. The attribut favori SHALL être une **préférence de la librairie** : il n'est **pas** inclus dans le fichier d'échange de template (R1.6) ET n'a aucun effet sur les bilans réalisés.
+
+> **Export / import par fichier (#6b — R1.6–R1.10) — multi-éléments**
+>
+> 15. The **extension** du fichier d'échange SHALL être **`.ksmodele`** (un seul fichier, **JSON** UTF-8, non chiffré), distincte de `.ksdata` et `.ksbak`.
+> 16. The fichier SHALL être **structuré à plat**, par type, les modèles **référençant** scores et fonds par `uuid` (références décrites **une seule fois** dans leur section) :
+>     ```
+>     { formatVersion, exporte: { date, versionApp }, description,
+>       modeles:    [ TemplateDefinition … ],   ← scoreUuid / fondUuid
+>       scores:     [ ScoreDefinition … ],
+>       bodyCharts: [ { uuid, nom, origine, image (base64) } ] }
+>     ```
+>     Chaque score et chaque fond n'apparaît **qu'une fois**, même référencé par plusieurs modèles.
+> 17. The fichier SHALL porter des **métadonnées** : **date d'export**, **version de l'application**, **version du format d'échange** (R1.22) et une **description libre** (texte long, saisie à l'export, contenu au choix du kiné). Aucun **auteur** ni autre donnée personnelle.
+> 18. The **image** de chaque fond de body chart SHALL être embarquée **en base64** dans le fichier, **y compris pour les fonds prédéfinis** (fichier autonome entre installations). Aucune image n'est chiffrée (schémas génériques, R5.2).
+> 19. The **assistant d'export** SHALL permettre de **cocher librement** des modèles, des scores et des fonds dans les trois librairies (sélection multiple, tous types). WHEN un modèle coché référence un score ou un fond THEN ce score / fond SHALL être **coché automatiquement et verrouillé** (affiché coché, désactivé, non décochable) tant que le modèle reste coché — le fichier reste **autonome**. Un score ou un fond non requis par un modèle coché reste librement cochable / décochable.
+> 20. The export SHALL **exclure** : les **données patient**, les **bilans réalisés**, l'attribut **favori** (R1.14) et l'indicateur **preLivre** (état de librairie, non partagé).
+> 21. The **assistant d'import** SHALL, après sélection du fichier, afficher un **récapitulatif** : la description, la date et la version, puis la liste des éléments par type avec, pour chacun, son **statut** — **nouveau** (uuid absent), **identique** (même uuid, même contenu → réutilisé silencieusement) ou **en conflit** (même uuid, contenu différent). L'utilisateur SHALL pouvoir **cocher / décocher** les éléments à importer, avec la **même règle de dépendance verrouillée** qu'à l'export (R1.19 : les dépendances d'un modèle coché sont cochées et verrouillées).
+> 22. The fichier SHALL porter une **version de format d'échange** propre, **indépendante** des versions internes de `TemplateDefinition` et `ScoreDefinition`. WHEN la version du fichier est **plus récente** que celle supportée THEN l'import SHALL être **refusé** avec un message clair ; WHEN elle est **plus ancienne** THEN le contenu SHALL être **migré** à la lecture.
+> 23. WHEN un élément importé est **en conflit** (même `uuid`, contenu différent) THEN le système SHALL proposer, **par élément** (modèle, score ou fond), **trois choix explicites** : (a) **Écraser** la version locale (remplace la définition de l'`uuid` existant) ; (b) **Ne pas importer** (conserve la version locale, ignore celle du fichier) ; (c) **Importer sous un autre nom** (copie à **nouvel `uuid`**, nom suffixé « (importé) »). Un élément **identique** (R1.21) n'ouvre aucun choix (réutilisé).
+> 24. WHEN **« Écraser »** est choisi pour un score ou un fond THEN la **définition de l'`uuid`** est remplacée : les **modèles locaux** qui le référencent utiliseront la **nouvelle** définition (effet assumé d'un écrasement par `uuid`).
+> 25. WHEN **« Importer sous un autre nom »** est choisi pour un score ou un fond THEN les **modèles du même fichier** qui le référencent SHALL être **réécrits** pour pointer vers la **copie** (nouvel `uuid`) ; les **modèles locaux** ne sont **pas** modifiés. Un **modèle** importé prend, le cas échéant, un **nouvel `uuid`** et un titre suffixé « (importé) ».
+> 26. The éléments importés SHALL recevoir **favori = `false`** et **preLivre = `false`** (R1.11, R1.3). L'export et l'import SHALL être disponibles sur toutes les plateformes cibles via `file_picker` (sélection du fichier / de l'emplacement d'enregistrement).
 
 ### Requirement 2 — Éditeur de structure de template
 

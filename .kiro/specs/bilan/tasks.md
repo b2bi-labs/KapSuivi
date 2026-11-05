@@ -277,11 +277,19 @@ réalisation ; l'export rend ce qui existe.
     fin, active la première, marque le brouillon modifié (remplace le message
     « bientôt »). Références `scoreUuid`/`fondUuid` conservées (pas de copie).
   - Réalisation (#7) : même assistant, naissance de lignées + gel du score.
-- [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
-  implémentation : format et extension du fichier d'échange, embarquement des
-  scores et des images de fonds, versionnement, résolution des conflits à
-  l'import. Modèles pré-livrés (R1.3) : mécanisme `preLivre` en place, contenu à
-  définir.
+- [ ] **#6b Export / import par fichier** (R1.6–R1.10) — *(spécifié :
+  R1.15–R1.26, design §9.6.8)*.
+  - Format `.ksmodele` : modèle Dart `FichierEchangeBilan` (JSON à plat,
+    versionné, images de fonds en base64), `encode` / `decode` + migration.
+  - Export : `AssistantExportBilan` (sélection multi-type modèles / scores /
+    fonds ; dépendances d'un modèle cochées **et verrouillées** ; description ;
+    exclut favori / preLivre), écriture via `file_picker`.
+  - Import : `AssistantImportBilan` (lecture + migration ; récapitulatif avec
+    statut nouveau / identique / conflit ; choix par conflit **écraser /
+    ignorer / copier** ; copier = nouvel uuid + réécriture des références du
+    même fichier ; transaction tout-ou-rien ; favori / preLivre à `false`).
+  - Modèles pré-livrés (R1.3) : mécanisme `preLivre` en place, **contenu à
+    définir** (hors #6b).
 
 - [x] **#5 Librairie de scores** (onglet « Scores »).
   - **Modèle** `ScoreDefinition` **v2** (`features/bilan/data/models/score_definition.dart`,
