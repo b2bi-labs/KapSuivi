@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../widgets/body_charts_library_view.dart';
+import '../widgets/echange/assistant_export_bilan.dart';
+import '../widgets/echange/assistant_import_bilan.dart';
 import '../widgets/scores_library_view.dart';
 import '../widgets/templates_library_view.dart';
 
@@ -11,14 +14,17 @@ import '../widgets/templates_library_view.dart';
 ///  - Modèles → tâche #6 ([TemplatesLibraryView])
 ///  - Scores → tâche #5 ([ScoresLibraryView])
 ///  - Body Charts → tâche #4 ([BodyChartsLibraryView])
-class BaseBilanScreen extends StatefulWidget {
+///
+/// Le menu « ⋮ » de l'AppBar porte l'**export / import par fichier** `.ksmodele`
+/// (partage communautaire, #6b — R1.6–R1.10).
+class BaseBilanScreen extends ConsumerStatefulWidget {
   const BaseBilanScreen({super.key});
 
   @override
-  State<BaseBilanScreen> createState() => _BaseBilanScreenState();
+  ConsumerState<BaseBilanScreen> createState() => _BaseBilanScreenState();
 }
 
-class _BaseBilanScreenState extends State<BaseBilanScreen> {
+class _BaseBilanScreenState extends ConsumerState<BaseBilanScreen> {
   int _selectedIndex = 0;
 
   @override
@@ -28,6 +34,32 @@ class _BaseBilanScreenState extends State<BaseBilanScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         title: const Text('Base Bilan'),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Partage',
+            onSelected: (v) => switch (v) {
+              'exporter' => ouvrirExportBilan(context),
+              'importer' => ouvrirImportBilan(context, ref),
+              _ => null,
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'exporter',
+                child: ListTile(
+                  leading: Icon(Icons.file_upload_outlined),
+                  title: Text('Exporter des éléments'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'importer',
+                child: ListTile(
+                  leading: Icon(Icons.file_download_outlined),
+                  title: Text('Importer un fichier'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: Column(
         children: [

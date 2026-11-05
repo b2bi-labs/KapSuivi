@@ -119,6 +119,31 @@ class MediaService {
     return dest.path;
   }
 
+  /// Écrit [bytes] **sans chiffrement** dans `<Application Support>/<subDir>/`
+  /// sous le nom `<fileBaseName><ext>`. Variante de [saveUnencrypted] pour des
+  /// octets déjà en mémoire (ex. image d'un fond de body chart décodée depuis
+  /// un fichier d'échange base64). Retourne le chemin absolu.
+  Future<String> saveUnencryptedBytes(
+    Uint8List bytes, {
+    required String subDir,
+    required String fileBaseName,
+    required String ext,
+  }) async {
+    final base = await getApplicationSupportDirectory();
+    final dest = File(p.join(base.path, subDir, '$fileBaseName$ext'));
+    await dest.parent.create(recursive: true);
+    await dest.writeAsBytes(bytes, flush: true);
+    return dest.path;
+  }
+
+  /// Lit les octets d'un fichier non chiffré (ex. image d'un fond importé pour
+  /// l'embarquer en base64 dans un fichier d'échange). Null si absent.
+  Future<Uint8List?> readUnencrypted(String absolutePath) async {
+    final file = File(absolutePath);
+    if (!await file.exists()) return null;
+    return file.readAsBytes();
+  }
+
   /// Supprime un fichier non chiffré (ex. fond de body chart importé).
   Future<void> deleteUnencrypted(String absolutePath) async {
     final file = File(absolutePath);

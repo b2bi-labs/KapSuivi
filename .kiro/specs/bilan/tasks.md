@@ -48,7 +48,8 @@ réalisation ; l'export rend ce qui existe.
 
 > **Ordre de livraison de 6.6** : 6.6c (échelle) → 6.6a (tableau) → 6.6b (colonnes) → 6.6d (score) → 6.6e (body chart).
 
-- [ ] **#6 Librairie + éditeur de modèles de bilan** — découpée en étapes :
+- [x] **#6 Librairie + éditeur de modèles de bilan** — toutes les étapes
+  6.1 → 6.6 faites (`flutter analyze` propre, suite de tests au vert) :
   - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, vérifié en local :
     `build_runner` régénéré, `flutter analyze` propre, `flutter test` au vert)*.
     - `TemplateDefinition` (Dart pur, `features/bilan/data/models/template_definition.dart`) :
@@ -277,19 +278,75 @@ réalisation ; l'export rend ce qui existe.
     fin, active la première, marque le brouillon modifié (remplace le message
     « bientôt »). Références `scoreUuid`/`fondUuid` conservées (pas de copie).
   - Réalisation (#7) : même assistant, naissance de lignées + gel du score.
-- [ ] **#6b Export / import par fichier** (R1.6–R1.10) — *(spécifié :
-  R1.15–R1.26, design §9.6.8)*.
-  - Format `.ksmodele` : modèle Dart `FichierEchangeBilan` (JSON à plat,
-    versionné, images de fonds en base64), `encode` / `decode` + migration.
-  - Export : `AssistantExportBilan` (sélection multi-type modèles / scores /
-    fonds ; dépendances d'un modèle cochées **et verrouillées** ; description ;
-    exclut favori / preLivre), écriture via `file_picker`.
-  - Import : `AssistantImportBilan` (lecture + migration ; récapitulatif avec
-    statut nouveau / identique / conflit ; choix par conflit **écraser /
-    ignorer / copier** ; copier = nouvel uuid + réécriture des références du
-    même fichier ; transaction tout-ou-rien ; favori / preLivre à `false`).
-  - Modèles pré-livrés (R1.3) : mécanisme `preLivre` en place, **contenu à
-    définir** (hors #6b).
+- [x] **#6b Export / import par fichier** (R1.6–R1.10) — *(spécifié :
+  R1.15–R1.26, design §9.6.8 ; `flutter analyze` propre, 161 tests au vert)*.
+  - Format `.ksmodele` : modèle Dart pur `FichierEchangeBilan`
+    (`data/models/fichier_echange_bilan.dart`) — JSON à plat versionné
+    (`formatVersion` 1, indépendante de `TemplateDefinition` v1 /
+    `ScoreDefinition` v2), méta `exporte { date, versionApp }` + `description`,
+    `modeles` / `scores` / `bodyCharts` (images **base64**, R1.18), `encode` /
+    `decode`, **refus** si version trop récente (`VersionEchangeException`,
+    R1.22) et migration à la lecture ; `empreinte` par élément (diff par
+    contenu, hors `uuid`). Constante `AppConstants.bilanExchangeExtension`
+    (`.ksmodele`).
+  - Orchestration : `EchangeBilanRepository`
+    (`data/repositories/echange_bilan_repository.dart`,
+    `echangeBilanRepositoryProvider`).
+    - **Export** : `dependancesDeModeles` (scores + fonds d'un modèle, R1.19)
+      et `construireExport` (dédoublonnage par `uuid`, image de fond lue selon
+      l'origine — asset `rootBundle` pour `predefini`, fichier non chiffré via
+      `MediaService.readUnencrypted` pour `importe` — `LecteurImageFond`
+      injectable pour les tests).
+    - **Import** : `analyser` → `AnalyseImport` (statut par élément
+      `StatutImport` nouveau / identique / conflit, diff `uuid` puis empreinte,
+      R1.21 ; `dependancesDeModelesSelectionnes` pour le verrouillage) ;
+      `appliquerImport` en **une transaction** (R1.26) — résolution par conflit
+      `ResolutionConflit` écraser / ignorer / copier, **upsert par `uuid`**
+      (update si l'`uuid` existe, insert sinon — `insertOnConflictUpdate` ne
+      couvrant que la PK `id`), copier = nouvel `uuid` + nom « (importé) » +
+      **réécriture des `scoreUuid` / `fondUuid`** des modèles du même fichier
+      (R1.25), favori / preLivre forcés à `false` (R1.26). Images de fonds
+      écrites hors transaction via `MediaService.saveUnencryptedBytes`.
+  - UI : `AssistantExportBilan` (dialogue : trois groupes cochables filtrables,
+    dépendances d'un modèle **cochées et verrouillées**, description,
+    Exporter → `FilePicker.saveFile`) et `AssistantImportBilan`
+    (`ouvrirImportBilan` : `FilePicker.pickFiles` → décodage avec gestion
+    d'erreur / version → récapitulatif description / date / version + liste par
+    type avec puce de statut, cases cochables, dépendances verrouillées,
+    `SegmentedButton` de résolution par conflit, Importer). Entrées : menu « ⋮ »
+    de `BaseBilanScreen` (Exporter / Importer) et **Exporter** dans le menu de
+    l'éditeur (`template_detail_screen`, modèle courant pré-coché, grisé si
+    modifié).
+  - `MediaService` : ajout de `saveUnencryptedBytes` et `readUnencrypted`.
+  - Tests : `fichier_echange_bilan_test.dart` (round-trip, refus de version,
+    empreinte, fichier illisible), `echange_bilan_repository_test.dart`
+    (dépendances, export base64, diff 3 statuts, import nouveau, écraser /
+    ignorer / copier avec réécriture des références, identique non réimporté,
+    dépendances identiques exclues du verrouillage),
+    `assistant_import_bilan_widget_test.dart` (dépendance verrouillée en
+    conflit : menu de résolution visible et stable au décochage / recochage ;
+    dépendance identique non verrouillée ni cochée).
+  - **Correctifs post-livraison de l'assistant d'import** :
+    - les **dépendances verrouillées** (scores / fonds requis par un modèle
+      retenu) sont ajoutées à la sélection à chaque build, pour être **cochées**
+      et afficher leur menu de résolution de conflit (sinon case grisée non
+      cochée masquant le menu) ;
+    - `AnalyseImport.dependancesDeModelesSelectionnes` **exclut les dépendances
+      au statut `identique`** : elles existent déjà à l'identique en base, sont
+      réutilisées silencieusement (R1.21) et ne doivent donc être **ni cochées
+      ni verrouillées** ;
+    - `appliquerImport` fait un **upsert par `uuid`** (update si l'`uuid`
+      existe, insert sinon) : `insertOnConflictUpdate` ne couvrant que la PK
+      `id`, un écrasement par `uuid` levait une contrainte UNIQUE.
+  - **Correctif connexe (éditeur)** : le fond (quasi) blanc d'un **bloc titré**
+    (`element_card.dart`) est désormais porté par un **`Material`** (et non un
+    `DecoratedBox` sous un `Material` transparent), pour que les
+    `ListTile` / `RadioListTile` / `CheckboxListTile` des aperçus de champ à
+    choix peignent leur fond / ink dessus sans l'assertion « ListTile
+    background may be invisible ». Test de régression dans
+    `template_editor_elements_test.dart`.
+  - Reste hors #6b : modèles **pré-livrés** (R1.3 — mécanisme `preLivre` en
+    place, **contenu à définir**) ; annotation body chart et réalisation (#7).
 
 - [x] **#5 Librairie de scores** (onglet « Scores »).
   - **Modèle** `ScoreDefinition` **v2** (`features/bilan/data/models/score_definition.dart`,

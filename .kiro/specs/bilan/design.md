@@ -713,13 +713,22 @@ séance.
   avant insertion). `ecraser` → `update` de l'`uuid` existant. `ignorer` → rien.
 - **Transaction** : application de l'import en **une transaction** (tout ou rien)
   après résolution de tous les conflits ; favori / preLivre forcés à `false`
-  (R1.26). Aucun écrasement avant validation globale du récapitulatif.
+  (R1.26). Aucun écrasement avant validation globale du récapitulatif. L'écriture
+  fait un **upsert par `uuid`** (SELECT puis `update` si l'`uuid` existe, `insert`
+  sinon) : `insertOnConflictUpdate` de Drift ne résout que le conflit de **PK
+  `id`**, donc un écrasement par `uuid` lèverait une contrainte UNIQUE.
+- **Dépendances verrouillées (import)** : seules les dépendances d'un modèle
+  retenu au statut **`nouveau` ou `conflit`** sont cochées et verrouillées ; une
+  dépendance **`identique`** est exclue du verrouillage (réutilisée telle quelle,
+  R1.21 — le modèle importé pointe vers l'exemplaire déjà en base). L'UI ajoute
+  ces dépendances verrouillées à la sélection pour que leur case soit cochée et
+  que leur menu de résolution de conflit s'affiche.
 - **UI** : `AssistantExportBilan` (dialogue : trois sections cochables, cases
   verrouillées pour les dépendances, champ **description**, bouton Exporter →
-  `file_picker` saveFile) et `AssistantImportBilan` (sélection fichier →
-  récapitulatif statuts + choix de conflit → Importer). Entrées : menu de la
-  librairie Base Bilan (Exporter / Importer) ; export aussi depuis l'éditeur
-  (modèle courant pré-coché).
+  `file_picker` saveFile) et `AssistantImportBilan` + `RecapImportBilan`
+  (sélection fichier → récapitulatif statuts + choix de conflit → Importer).
+  Entrées : menu de la librairie Base Bilan (Exporter / Importer) ; export aussi
+  depuis l'éditeur (modèle courant pré-coché).
 - **Exclusions** : données patient, bilans réalisés, favori, preLivre (R1.20).
 
 ## 10. Traçabilité des décisions

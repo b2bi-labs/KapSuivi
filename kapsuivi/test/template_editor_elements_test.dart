@@ -286,4 +286,61 @@ void main() {
             epsilon: 2));
     await demonter(tester);
   });
+
+  testWidgets(
+      'bloc titré contenant un champ à choix : rendu sans l\'assertion '
+      '« ListTile background may be invisible »', (tester) async {
+    tester.view.physicalSize = const Size(1500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // Un bloc titré contenant un champ choix unique (RadioListTile) + un choix
+    // multiple (CheckboxListTile) : ces ListTile peignent sur le fond du bloc.
+    final uuid = (await tester.runAsync(() => repo.creer('Bilan')))!;
+    final def = TemplateDefinition(sections: [
+      SectionModele(uuid: 's1', titre: 'Examen', elements: [
+        BlocModele(uuid: 'b1', titre: 'Épaule', elements: const [
+          ChampModele(
+            uuid: 'c1',
+            type: TypeChamp.choixUnique,
+            libelle: 'Côté',
+            params: {
+              'options': [
+                {'libelle': 'Droite'},
+                {'libelle': 'Gauche'},
+              ],
+            },
+          ),
+          ChampModele(
+            uuid: 'c2',
+            type: TypeChamp.choixMultiple,
+            libelle: 'Signes',
+            params: {
+              'options': [
+                {'libelle': 'Douleur'},
+                {'libelle': 'Raideur'},
+              ],
+            },
+          ),
+        ]),
+      ]),
+    ]);
+    await tester.runAsync(
+        () => repo.enregistrer(uuid, nom: 'Bilan', definition: def));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(home: TemplateDetailScreen(templateUuid: uuid)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Les aperçus sont rendus dans le bloc…
+    expect(find.text('Droite'), findsOneWidget);
+    expect(find.text('Douleur'), findsOneWidget);
+    // …sans qu'aucune assertion Flutter n'ait été levée au rendu.
+    expect(tester.takeException(), isNull);
+    await demonter(tester);
+  });
 }

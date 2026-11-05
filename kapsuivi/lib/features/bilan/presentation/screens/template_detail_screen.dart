@@ -22,6 +22,7 @@ import '../widgets/modele/element_form_commun.dart';
 import '../widgets/modele/glisser_deposer.dart';
 import '../widgets/modele/palette_modele.dart';
 import '../widgets/modele/texte_form.dart';
+import '../widgets/echange/assistant_export_bilan.dart';
 import '../widgets/nom_form.dart';
 import '../widgets/rappel_sauvegarde.dart';
 import '../widgets/sections/section_navigator.dart';
@@ -444,6 +445,16 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
                   enabled: !modifie,
                   leading: const Icon(Icons.copy_outlined),
                   title: const Text('Dupliquer'),
+                  subtitle: modifie ? const Text('Sauvegardez d\'abord') : null,
+                )),
+            PopupMenuItem(
+                value: 'exporter',
+                // L'export part de la version enregistrée du modèle.
+                enabled: !modifie,
+                child: ListTile(
+                  enabled: !modifie,
+                  leading: const Icon(Icons.file_upload_outlined),
+                  title: const Text('Exporter'),
                   subtitle: modifie ? const Text('Sauvegardez d\'abord') : null,
                 )),
             const PopupMenuItem(
@@ -902,6 +913,9 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         final uuid =
             await ref.read(templateRepositoryProvider).dupliquer(template);
         if (mounted) context.pushReplacement('/base-bilan/modeles/$uuid');
+      case 'exporter':
+        // Export du modèle courant (version enregistrée) + ses dépendances.
+        await ouvrirExportBilan(context, modelePreCoche: template.uuid);
       case 'supprimer':
         await _supprimer(template);
     }

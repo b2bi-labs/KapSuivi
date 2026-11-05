@@ -26,6 +26,12 @@ class AppConstants {
   static const String backupExtension = '.ksbak';
   static const String exchangeExtension = '.ksdata';
 
+  /// Fichier d'échange de la Base Bilan (modèles + scores + fonds) — **non
+  /// chiffré**, pour le **partage communautaire** entre kinés (R1.15). Distinct
+  /// de [exchangeExtension] (`.ksdata`, données patient, chiffré) et de
+  /// [backupExtension] (`.ksbak`).
+  static const String bilanExchangeExtension = '.ksmodele';
+
   // Médias
   static const int videoMaxDurationSeconds = 15;
   static const int imageMaxSizeKb = 5120; // 5 Mo

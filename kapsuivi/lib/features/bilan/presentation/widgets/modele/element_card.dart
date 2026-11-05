@@ -486,24 +486,31 @@ class _ContenuBloc extends StatelessWidget {
             ],
           ),
           if (!replie)
-            // Material (type.transparency) pour que les ListTile / Radio /
-            // Checkbox des aperçus peignent leur fond et leur ink sur ce fond
-            // blanc, sans masquage (avertissement « background may be invisible »).
-            Material(
-              type: MaterialType.transparency,
-              child: Container(
-                margin: const EdgeInsets.only(left: 18, top: 2),
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  // Fond (quasi) blanc selon la palette pour délimiter le
-                  // contenu du bloc, à la place de l'ancien filet `secondary`.
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.cardDark
-                      : AppColors.cardLight,
+            // Le fond (quasi) blanc du bloc est porté par un **Material**
+            // (et non un DecoratedBox) : les ListTile / Radio / Checkbox des
+            // aperçus peignent alors leur fond et leur ink sur ce Material,
+            // sans l'avertissement « ListTile background may be invisible »
+            // (qui survient si un conteneur opaque s'intercale entre le
+            // ListTile et le Material le plus proche).
+            // Le fond (quasi) blanc du bloc est porté par un **Material**
+            // (et non un DecoratedBox) : les ListTile / Radio / Checkbox des
+            // aperçus peignent alors leur fond et leur ink sur ce Material,
+            // sans l'avertissement « ListTile background may be invisible »
+            // (qui survient si un conteneur opaque s'intercale entre le
+            // ListTile et le Material le plus proche).
+            Padding(
+              padding: const EdgeInsets.only(left: 18, top: 2),
+              child: Material(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.cardDark
+                    : AppColors.cardLight,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
+                  side: BorderSide(color: Colors.grey.shade200),
                 ),
-                child: bloc.elements.isEmpty
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: bloc.elements.isEmpty
                   // Bloc vide : zone de dépôt (R2.17).
                   ? ZoneDepot(
                       destination: DansConteneur(bloc.uuid, index: 0),
@@ -525,6 +532,7 @@ class _ContenuBloc extends StatelessWidget {
                               actions: actions),
                       ],
                     ),
+                ),
               ),
             ),
         ],

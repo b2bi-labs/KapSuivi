@@ -16,6 +16,7 @@ Application Flutter de suivi de patients en kinésithérapie.
 - Prescriptions d'exercice (base d'exercices personnalisable)
 - Export PDF personnalisé (bilans + prescriptions)
 - Import/Export de fichiers `.ksdata` chiffrés (données patient)
+- Partage communautaire de la Base Bilan par fichier `.ksmodele` (non chiffré : modèles + scores + fonds)
 - Mode multi-utilisateur et synchronisation réseau local entre appareils (Phase 3)
 
 ## Hiérarchie des données
@@ -61,7 +62,8 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 **Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Destiné à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
 **Base Bilan (Phase 2a, en cours)** : item de navigation « Base Bilan » (entre Patients et Paramètres), 3 onglets **Modèles** / **Scores** / **Body Charts**, chacun avec **recherche par titre**.
-- **Modèles** (tâche #6, en cours) : librairie (favoris en tête via l'étoile de la carte, création, duplication, suppression) ; éditeur plein écran en brouillon avec navigateur de sections (onglets ou rail, bascule temporaire), sections ajoutables, **importables depuis un autre modèle** (assistant 2 pages : choix du modèle, choix des sections avec aperçu lecture seule ; copie à uuid neufs, références score/fond conservées), renommables et réordonnables via un mode « Réorganiser » (poignées, éditeur grisé), boutons précédente / suivante, rappel de sauvegarde (« Dernier enregistrement il y a X », bouton qui pulse après 10 min) ; palette d'insertion (clic), cartes avec rendu réel, blocs titrés repliables sur fond blanc (sans mémo), textes fixes, rappel des attributs activés en icônes grises, champs simples (texte court/long, mesure, choix convertibles, photo, vidéo) et attributs par défaut ; glisser-déposer (palette et poignée : avant / après un élément, dans un bloc, en fin de section, vers une autre section, refus visuel au-delà de 3 niveaux). À venir (6.6) : bloc **tableau** (grille sans en-têtes, cases = champ texte court / mesure / choix / échelle ou texte fixe, sans libellé ni attributs propres, échange de cases), bloc **colonnes** (mise en page 2–4 colonnes, sans attribut, tous champs sauf blocs), précédés de l'**échelle** (min / max / pas, plages de couleur contiguës, valeur numérique + croix d'effacement), puis score (sélecteur avec aperçu, résultats et interprétation dans la page, saisie dans un dialogue « Réaliser »), puis body chart (sélecteur de miniatures, fond affiché dans la page, annotation dans un dialogue : crayon, tampons, gomme, annuler, rétablir).
+- **Modèles** (tâche #6, faite — éditeur complet) : librairie (favoris en tête via l'étoile de la carte, création, duplication, suppression) ; éditeur plein écran en brouillon avec navigateur de sections (onglets ou rail, bascule temporaire), sections ajoutables (import depuis un autre modèle **à venir**, #6a — le bouton affiche « bientôt »), renommables et réordonnables via un mode « Réorganiser » (poignées, éditeur grisé), boutons précédente / suivante, rappel de sauvegarde (« Dernier enregistrement il y a X », bouton qui pulse après 10 min) ; palette d'insertion (clic), cartes avec rendu réel, blocs titrés repliables sur fond quasi blanc (sans mémo), textes fixes, rappel des attributs activés en icônes grises, champs simples (texte court/long, mesure, choix convertibles, photo, vidéo) et attributs par défaut ; glisser-déposer (palette et poignée : avant / après un élément, dans un bloc, en fin de section, vers une autre section, refus visuel au-delà de 3 niveaux). **Blocs et champs complexes (6.6) faits** : bloc **tableau** (grille sans en-têtes, cases = champ texte court / mesure / choix / échelle ou texte fixe, sans libellé ni attributs propres, échange de cases), bloc **colonnes** (mise en page 2–4 colonnes, sans attribut, tous champs sauf blocs), **échelle** (min / max / pas, plages de couleur contiguës, valeur numérique + croix d'effacement), **score** (sélecteur avec aperçu, résultats et interprétation dans la page, bouton « Réaliser » — saisie réelle en #7) et **body chart** (sélecteur de miniatures, fond affiché dans la page, bouton « Annoter » — annotation en #7).
+- **Partage de la Base Bilan** (fichier `.ksmodele`, #6b) : **export** (assistant multi-éléments modèles / scores / fonds ; dépendances d'un modèle coché **cochées et verrouillées** ; description libre ; écriture `file_picker`) et **import** (récapitulatif par type avec statut nouveau / identique / conflit ; **identiques réutilisés sans cochage** ; dépendances d'un modèle retenu verrouillées sauf si identiques ; résolution par conflit **écraser / ignorer / copier** ; copier réécrit les références du même fichier ; transaction tout-ou-rien ; favori / preLivre remis à `false`). Entrées : menu de l'écran Base Bilan et menu de l'éditeur (modèle courant pré-coché). Fichier **non chiffré**, images de fonds en base64, distinct de `.ksdata` / `.ksbak`.
 - **Body Charts** : import d'un fond perso (fichier image, **non chiffré** — schéma générique), grille de miniatures ; clic → détail grand format (image entière, renommage, suppression = masquage). Fonds prédéfinis : infrastructure seule, aucune image livrée.
 - **Scores** : librairie (création, duplication, suppression refusée si un modèle l'utilise) et **éditeur WYSIWYG** plein écran : formulaire de blocs réordonnables (questions mesure / choix multiple / choix unique, option **compact** ; **textes** mis en forme ; **résultats de score** multiples `r…` avec formule), **interprétation** simple (plages sur un résultat) ou avancée (règles), **testeur** en modal, **brouillon + bouton Sauvegarder** avec confirmation de sortie.
 
@@ -79,13 +81,13 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 
 La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
-**Phase 2a — Bilan + export PDF** _(avancement : `.kiro/specs/bilan/tasks.md` — tâches #1 à #5 faites, prochaine : #6 modèles de bilan)_
-- **Base Bilan** (3 librairies sous un item de navigation) : modèles de bilans, scores (méta-champs avec moteur de formules, plusieurs résultats, interprétation simple/avancée), fonds de body chart. _Scores et body charts faits ; modèles à faire (#6)._
+**Phase 2a — Bilan + export PDF** _(avancement : `.kiro/specs/bilan/tasks.md` — tâches #1 à #6 et #6b faites ; restent #6a import de sections, #7 réalisation, #8 enrichissement / copie, #9 export PDF)_
+- **Base Bilan** (3 librairies sous un item de navigation) : modèles de bilans, scores (méta-champs avec moteur de formules, plusieurs résultats, interprétation simple/avancée), fonds de body chart. _Les trois librairies sont faites ; partage par fichier `.ksmodele` fait (#6b)._
 - Éditeur de template WYSIWYG : sections réordonnables (onglets ou rail latéral, à trancher à l'usage ; boutons section précédente/suivante) → blocs titrés (imbricables) / tableaux → champs typés, insérés depuis une palette latérale escamotable (clic ou glisser-déposer) (texte court/long, mesure, photo, vidéo, cases à cocher, radio, liste déroulante, échelle, body chart, score).
 - 4 attributs par champ/bloc (désactivé, invisible PDF, mémo, suivi), défaut au template, modifiables à la réalisation.
 - Réalisation dans un traitement : snapshot figé (structure + valeurs), titre éditable, date modifiable, statut manuel (À compléter / À finaliser / À envoyer / À jour), tags de bilan (librairie distincte), enrichissement live par import de sections, « Copier le bilan ».
 - Export PDF local (en-tête praticien + texte libre + patient + bilan, rendu par type), ouverture via `open_filex`, **sans** `share_plus`.
-- Export/import par fichier `.ksmodele` (**non chiffré**, partage communautaire) : **multi-éléments** (modèles, scores, fonds en un fichier à plat), dépendances d'un modèle embarquées et verrouillées, images de fonds en base64, résolution de conflit par élément (écraser / ignorer / importer sous un autre nom) ; distinct de `.ksdata` et `.ksbak`.
+- ~~Export/import par fichier `.ksmodele`~~ **fait (#6b, voir « Implémenté »)**.
 
 **Phase 2b — Suivi & indicateurs (dans le bilan)**
 - Historique des champs « suivi » (chiffrés) : historisation requêtable (date + origine), reprise lors d'un « Copier le bilan ».
@@ -108,7 +110,9 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
 ## Prochaine étape recommandée
 
-→ **Phase 2a, tâche #6** : librairie + éditeur de **modèles de bilan** (onglet
-« Modèles »), en réutilisant les motifs de l'éditeur de score (blocs
-réordonnables, brouillon + Sauvegarder, recherche). Puis #7 réalisation, #8
-enrichissement / copie, #9 export PDF (voir `.kiro/specs/bilan/tasks.md`).
+→ **Phase 2a, tâche #7** : **réalisation d'un bilan** dans un traitement
+(instanciation d'un modèle → snapshot figé ; navigateur de sections +
+précédente / suivante partagés avec l'éditeur ; saisie par type ; statut ; tags
+de bilan ; attributs désactivé / invisible PDF par bilan ; saisie réelle du
+score « Réaliser » et annotation du body chart). Puis #8 enrichissement / copie,
+#9 export PDF (voir `.kiro/specs/bilan/tasks.md`).
