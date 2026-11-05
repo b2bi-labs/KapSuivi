@@ -269,6 +269,18 @@ réalisation ; l'export rend ce qui existe.
       - Hors 6.6e : dialogue d'annotation (crayon, tampons, gomme, annuler),
         calque vectoriel chiffré, changement de fond par bilan (#7) ; aplatissement
         PDF (#9).
+  - **Correctif glisser depuis la palette (tablette, paysage)** : le glisser
+    depuis la palette **permanente** ne démarrait pas de façon fiable sur
+    tablette (`LongPressDraggable` en conflit avec le défilement de la liste).
+    Désormais, la palette mesure si elle **défile** (`LayoutBuilder` vs hauteur
+    estimée) : si elle **tient sans défiler**, la ligne glisse **directement**
+    (pas d'appui long) ; si elle **défile**, la ligne reste en appui long **et**
+    son **icône** devient une **poignée de glisser direct** (l'icône reste celle
+    de l'élément ; curseur « grab » + infobulle). Le **tiroir** (portrait) est
+    **inchangé**. `glisserParAppuiLong` repose sur `defaultTargetPlatform`
+    (surchargeable en test). Tests : `template_editor_glisser_test.dart`
+    (paysage sans défilement → glisser direct ; paysage avec défilement →
+    poignée d'icône).
 - [ ] **#6a-import Import de sections** (R2.14, R2.31, R8.1–R8.3) — *(spécifié : R2.52–R2.59, design §9.6.7)*.
   - `AssistantImportSections` : dialogue modal 2 pages (modèle source avec
     recherche → sections avec cases + Aperçu), aperçu de section en lecture

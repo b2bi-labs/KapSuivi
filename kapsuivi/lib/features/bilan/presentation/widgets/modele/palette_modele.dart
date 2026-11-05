@@ -85,57 +85,157 @@ class PaletteModele extends StatelessWidget {
   /// Largeur du panneau.
   static const double largeur = 260;
 
+  /// Hauteurs estimées (contenu statique) pour savoir si la palette défilera :
+  /// titre « Insérer », en-tête de groupe, entrée (ListTile dense) + paddings.
+  static const double _hTitre = 48;
+  static const double _hEnTete = 36;
+  static const double _hEntree = 48;
+  static const double _hPaddingV = 16;
+
+  double get _hauteurContenu {
+    final nbGroupes = GroupePalette.values.length;
+    final nbEntrees = ElementPalette.values.length;
+    return _hPaddingV +
+        _hTitre +
+        nbGroupes * _hEnTete +
+        nbEntrees * _hEntree;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('Insérer',
-              style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.primary, fontWeight: FontWeight.w600)),
-        ),
-        for (final g in GroupePalette.values) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(g.libelle.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.grey.shade600,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w600)),
-          ),
-          for (final e in ElementPalette.values)
-            if (e.groupe == g)
-              SourceGlisser(
-                donnee: () => NouvelElement(e.creer()),
-                icone: e.icone,
-                libelle: e.libelle,
-                controleur: glisser,
-                appuiLong: enTiroir ? true : null,
-                onDebut: onDebutGlisser,
-                child: _Entree(element: e, onTap: () => onInserer(e)),
-              ),
-        ],
-      ],
+
+    final titre = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Text('Insérer',
+          style: theme.textTheme.titleMedium?.copyWith(
+              color: AppColors.primary, fontWeight: FontWeight.w600)),
     );
+
+    // Dans le **tiroir** (portrait) : comportement inchangé — appui long sur
+    // la ligne + fermeture du tiroir au début du drag.
+    if (enTiroir) {
+      return ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [titre, ..._groupes(theme, avecScroll: true)],
+      );
+    }
+
+    // Panneau **permanent** (paysage) : si tout le contenu tient sans
+    // défilement, le glisser est **direct** (pas de scroll à préserver) ;
+    // sinon, la liste défile → glisser par **appui long** sur la ligne, ou
+    // **direct depuis l'icône** (poignée dédiée).
+    return LayoutBuilder(builder: (context, constraints) {
+      final defile = _hauteurContenu > constraints.maxHeight;
+      final enfants = [titre, ..._groupes(theme, avecScroll: defile)];
+      return defile
+          ? ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: enfants,
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: enfants,
+              ),
+            );
+    });
+  }
+
+  /// Construit les groupes et leurs entrées.
+  ///
+  /// [avecScroll] : la palette défile, donc le glisser de la **ligne** se fait
+  /// par appui long (sinon il confisque le défilement) et une **poignée** sur
+  /// l'icône permet un glisser direct. Sans scroll, la ligne entière glisse
+  /// directement.
+  List<Widget> _groupes(ThemeData theme, {required bool avecScroll}) {
+    return [
+      for (final g in GroupePalette.values) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text(g.libelle.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                  color: Colors.grey.shade600,
+                  letterSpacing: 0.8,
+                  fontWeight: FontWeight.w600)),
+        ),
+        for (final e in ElementPalette.values)
+          if (e.groupe == g)
+            SourceGlisser(
+              donnee: () => NouvelElement(e.creer()),
+              icone: e.icone,
+              libelle: e.libelle,
+              controleur: glisser,
+              // Tiroir : appui long. Permanent : direct si pas de scroll,
+              // sinon appui long sur la ligne (+ poignée icône directe).
+              appuiLong: enTiroir ? true : avecScroll,
+              onDebut: onDebutGlisser,
+              child: _Entree(
+                element: e,
+                onTap: () => onInserer(e),
+                // Poignée de glisser **direct** sur l'icône, uniquement quand
+                // la liste défile (permanent) : évite d'imposer l'appui long.
+                // L'icône **reste celle de l'élément** (pas de changement
+                // visuel) ; seuls le curseur « grab » et l'infobulle l'indiquent.
+                poigneeDirecte: !enTiroir && avecScroll
+                    ? SourceGlisser(
+                        donnee: () => NouvelElement(e.creer()),
+                        icone: e.icone,
+                        libelle: e.libelle,
+                        controleur: glisser,
+                        appuiLong: false,
+                        child: _IconePoignee(icone: e.icone),
+                      )
+                    : null,
+              ),
+            ),
+      ],
+    ];
   }
 }
 
 class _Entree extends StatelessWidget {
-  const _Entree({required this.element, required this.onTap});
+  const _Entree({
+    required this.element,
+    required this.onTap,
+    this.poigneeDirecte,
+  });
 
   final ElementPalette element;
   final VoidCallback onTap;
+
+  /// Poignée de glisser **direct** (remplace l'icône `leading`) quand la liste
+  /// défile : permet de glisser sans appui long. Null sinon.
+  final Widget? poigneeDirecte;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       dense: true,
-      leading: Icon(element.icone, color: AppColors.primaryDark),
+      leading: poigneeDirecte ?? Icon(element.icone, color: AppColors.primaryDark),
       title: Text(element.libelle),
       onTap: onTap,
+    );
+  }
+}
+
+/// Poignée de glisser direct (dans la palette qui défile) : conserve **l'icône
+/// de l'élément** (aucun changement visuel) ; seuls le curseur « grab » et
+/// l'infobulle signalent qu'elle est saisissable.
+class _IconePoignee extends StatelessWidget {
+  const _IconePoignee({required this.icone});
+
+  final IconData icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.grab,
+      child: Tooltip(
+        message: 'Glisser pour insérer',
+        child: Icon(icone, color: AppColors.primaryDark),
+      ),
     );
   }
 }

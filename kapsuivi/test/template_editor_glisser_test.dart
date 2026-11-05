@@ -1,5 +1,7 @@
 // Éditeur de modèle — glisser-déposer (tâche 6.5, R2.17 / R2.18).
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,5 +174,77 @@ void main() {
     expect(def.sections[0].elements, hasLength(1));
     expect(def.sections[1].elements, isEmpty);
     await demonter(tester);
+  });
+
+  // Palette permanente (paysage) — mode tablette Android forcé.
+  //
+  // Le simple glisser (sans appui long) depuis la palette doit fonctionner :
+  //  - **sans défilement** (toute la liste tient) : la ligne entière glisse
+  //    **directement** ;
+  //  - **avec défilement** (palette plus haute que l'écran) : la ligne exige
+  //    un appui long (non simulable de façon fiable en test), mais l'**icône
+  //    poignée** `drag_indicator` permet un glisser **direct**.
+  //
+  // Ces deux cas valident le correctif sans dépendre de l'appui long.
+
+  testWidgets(
+      'paysage sans défilement : glisser direct de la ligne → insertion',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    // Grand écran haut : la palette tient sans défiler.
+    tester.view.physicalSize = const Size(1500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final uuid = (await tester.runAsync(() => repo.creer('Bilan')))!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(home: TemplateDetailScreen(templateUuid: uuid)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Sans défilement : pas de poignée d'icône, la ligne glisse directement.
+    expect(find.byTooltip('Glisser pour insérer'), findsNothing);
+    await glisser(tester, entree('Mesure'),
+        tester.getCenter(find.textContaining('Cette section est vide')));
+
+    expect(cartes(), findsOneWidget);
+    final def = await brouillonSauvegarde(tester, uuid);
+    expect(def.sections.single.elements, hasLength(1));
+    await demonter(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets(
+      'paysage avec défilement : poignée d\'icône → glisser direct → insertion',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    // Écran large mais court : la palette défile → poignées d'icône présentes.
+    tester.view.physicalSize = const Size(1500, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final uuid = (await tester.runAsync(() => repo.creer('Bilan')))!;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp(home: TemplateDetailScreen(templateUuid: uuid)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Avec défilement : chaque entrée porte une poignée de glisser direct.
+    final poignees = find.byTooltip('Glisser pour insérer');
+    expect(poignees, findsWidgets);
+
+    // Glisse la poignée de la 1re entrée vers la section vide (drag direct).
+    await glisser(tester, poignees.first,
+        tester.getCenter(find.textContaining('Cette section est vide')));
+
+    expect(cartes(), findsOneWidget);
+    final def = await brouillonSauvegarde(tester, uuid);
+    expect(def.sections.single.elements, hasLength(1));
+    await demonter(tester);
+    debugDefaultTargetPlatformOverride = null;
   });
 }

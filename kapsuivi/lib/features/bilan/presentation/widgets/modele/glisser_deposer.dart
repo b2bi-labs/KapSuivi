@@ -1,6 +1,5 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/template_definition.dart';
@@ -29,8 +28,13 @@ class ElementExistant extends DonneeGlisser {
 
 /// Écran tactile (Android / iOS) : on démarre un glisser par **appui long**
 /// pour ne pas confisquer le défilement ; à la souris, immédiatement.
+///
+/// Basé sur [defaultTargetPlatform] (et non `dart:io` `Platform`) pour être
+/// surchargeable en test via `debugDefaultTargetPlatformOverride`.
 bool get glisserParAppuiLong =>
-    !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 /// Opérations de glisser-déposer fournies par l'écran (qui tient le
 /// brouillon).
