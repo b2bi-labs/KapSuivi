@@ -268,6 +268,15 @@ réalisation ; l'export rend ce qui existe.
       - Hors 6.6e : dialogue d'annotation (crayon, tampons, gomme, annuler),
         calque vectoriel chiffré, changement de fond par bilan (#7) ; aplatissement
         PDF (#9).
+- [ ] **#6a-import Import de sections** (R2.14, R2.31, R8.1–R8.3) — *(spécifié : R2.52–R2.59, design §9.6.7)*.
+  - `AssistantImportSections` : dialogue modal 2 pages (modèle source avec
+    recherche → sections avec cases + Aperçu), aperçu de section en lecture
+    seule via `ElementCard` sans focus, validation = sections copiées à uuid
+    neufs dans l'ordre d'origine.
+  - Éditeur : `template_detail_screen._importerSections` ajoute les sections en
+    fin, active la première, marque le brouillon modifié (remplace le message
+    « bientôt »). Références `scoreUuid`/`fondUuid` conservées (pas de copie).
+  - Réalisation (#7) : même assistant, naissance de lignées + gel du score.
 - [ ] **#6b Export / import de modèles** (R1.6–R1.10) — **à concevoir** avant
   implémentation : format et extension du fichier d'échange, embarquement des
   scores et des images de fonds, versionnement, résolution des conflits à

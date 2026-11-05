@@ -651,6 +651,39 @@ séance.
 - **Palette d'insertion** : l'entrée « Body chart » devient disponible
   (`disponible: true`).
 
+#### 9.6.7 Import de sections (R2.52–R2.59)
+
+- **Assistant partagé** `AssistantImportSections` (dialogue modal, deux pages
+  dans le même dialogue, même patron que `SelecteurScore`) :
+  - *Page 1 — modèle source* : `AppSearchField` + liste des `Template` de la
+    librairie **hors modèle courant** (identifié par son `uuid`) ; source
+    `TemplateRepository`. À la réalisation, tous les modèles sont éligibles.
+  - *Page 2 — sections* : liste des `SectionModele` du modèle choisi (titre +
+    `Checkbox` + bouton **Aperçu**), bouton **Retour** (recherche page 1
+    conservée). Retour de l'assistant : `Future<List<SectionModele>?>` — les
+    sections **déjà copiées à uuid neufs** (`copierAvecNouveauxIds`), dans
+    l'ordre du modèle source ; `null` = annulé.
+- **Aperçu de section** (R2.49) : réutilise `ElementCard` en mode lecture seule
+  — `ActionsElement` neutre, `selection = null` (jamais de focus ⇒ pas d'en-tête
+  d'actions ni de bascule), `peutDeposer`/`onDeposer` absents. Un indicateur
+  `_apercuSeulement` sur `ElementCard` (ou un `IgnorePointer` englobant) empêche
+  le clic de donner le focus. **Ajouter cette section** coche la case de la
+  page 2 ; **Retour** revient sans cocher.
+- **Décodage / normalisation** : les sections passent par le même chemin que la
+  lecture d'un `TemplateDefinition` (profondeur ≤ 3 déjà garantie, R2.58) ;
+  aucune transformation. Références `scoreUuid` / `fondUuid` **inchangées**
+  (R2.57) : pas de résolution de dépendances (différence avec l'import de
+  **fichier** #6b, qui, lui, devra dédupliquer).
+- **Éditeur** (`template_detail_screen.dart`, `_importerSections`) : remplace le
+  message « bientôt » ; insère les sections copiées **en fin** de
+  `TemplateDefinition.sections`, active la première importée, marque le
+  brouillon modifié (rappel de sauvegarde R2.32).
+- **Réalisation** (#7) : même assistant ; chaque champ importé **naît en lignée**
+  (`ligneeUuid` neuf) via le chemin d'instanciation-template (§2.1), score figé
+  par lignée (§9.4) ; sections réordonnables (R8.3). L'assistant ne connaît pas
+  le contexte : l'appelant (éditeur vs réalisation) applique soit la copie de
+  structure, soit l'instanciation en lignées.
+
 ## 10. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
