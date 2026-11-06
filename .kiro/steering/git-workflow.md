@@ -31,10 +31,19 @@ les sessions locales.
 
 ## Règle pour les sessions Kiro Web (à ma charge)
 
-Comme le hook ne tourne pas sur Web, **au début de chaque session de travail
-sur Kiro Web — et avant de commencer à modifier du code — je dois vérifier
-manuellement que la branche distante n'a pas de nouveaux commits** par rapport
-au local :
+Comme le hook ne tourne pas sur Web, la vérification est **à ma charge
+manuellement**. Je dois la faire — et avant de commencer à modifier du code — :
+
+- **au début de chaque session** de travail sur Kiro Web ;
+- **à la reprise d'une conversation existante** (nouveau message après une
+  pause), au cas où l'environnement local aurait poussé entre-temps ;
+- **régulièrement pendant une session longue** et, dans tous les cas, **juste
+  avant de pousser** (`git fetch` puis comparaison, pour ne pas écraser ni
+  diverger).
+
+En pratique, une vérification **au maximum une fois par heure** suffit (même
+cadence que le hook local), sauf juste avant un `push` où elle est
+systématique.
 
 ```bash
 branch=$(git branch --show-current)
@@ -43,11 +52,14 @@ behind=$(git rev-list --count "HEAD..origin/$branch")
 ahead=$(git rev-list --count "origin/$branch..HEAD")
 ```
 
-- Si `behind > 0` : prévenir l'utilisateur qu'il y a des commits distants à
-  récupérer (`git pull`) avant de travailler.
-- Si `behind > 0` **et** `ahead > 0` : la branche a divergé → recommander
+- Si `behind > 0` **et** `ahead > 0` : la branche a **divergé** → recommander
   `git pull --rebase` et résoudre avant toute modification.
+- Si `behind > 0` seul : des commits distants sont à **récupérer** (`git pull`)
+  avant de travailler.
+- Si `ahead > 0` seul : des commits locaux ne sont **pas encore poussés** →
+  proposer `git push` pour que l'environnement local les récupère.
 - Si tout est à jour : on peut travailler.
 
-Ne jamais lancer de `pull`/`rebase` automatiquement sans l'accord de
-l'utilisateur ; se contenter d'avertir et de proposer.
+Ne jamais lancer de `pull`/`rebase`/`push` automatiquement sans l'accord de
+l'utilisateur ; se contenter d'avertir et de proposer (sauf un `push` que
+l'utilisateur vient explicitement de demander).
