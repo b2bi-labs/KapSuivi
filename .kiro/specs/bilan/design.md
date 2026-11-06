@@ -633,17 +633,35 @@ séance.
 - **Formulaire** (`champ_form.dart`, branche `TypeChamp.bodyChart`) : libellé,
   ligne « Fond : *nom* » avec miniature et bouton **Changer de fond** ;
   libellé remplacé seulement s'il était égal à l'ancien nom (R3.37).
-- **Annotation** (réalisation, #7 — spécifiée ici pour cohérence) :
-  `AnnotationBodyChart` (Dart pur) = liste d'`ObjetAnnotation`
-  (`Trait(points[], couleur, epaisseur)` | `Tampon(type, x, y, taille, couleur)`),
-  coordonnées normalisées 0–1, JSON versionné stocké chiffré dans
-  `bilan_valeurs.valeurData`. Dialogue plein écran `AnnotationDialog` : outils
-  crayon / tampons / gomme (suppression de l'objet touché par test de
-  proximité) / annuler / rétablir (deux piles d'actions ; rétablir vidé à
-  toute nouvelle action), validation / annulation (confirmation si
-  modifié). **Palette de couleurs, tampons et épaisseurs : à définir (R3.46).**
-- **Changement de fond à la réalisation** : si le calque n'est pas vide →
-  confirmation puis calque vidé (R3.38).
+- **Annotation** (réalisation, #7 — R3.47–R3.53) :
+  `AnnotationBodyChart` (Dart pur) = liste ordonnée d'`ObjetAnnotation`
+  (`Trait(points[], couleur, taille)` | `Tampon(type, x, y, taille, couleur)`),
+  `type` ∈ { croix, plus, rond, triangle, flecheBas, flecheBasMiroir },
+  coordonnées **normalisées 0–1**, JSON versionné stocké **chiffré** dans
+  `bilan_valeurs.valeurData` (§9.5).
+  - **Dialogue** `AnnotationDialog` quasi plein écran : barre supérieure (taille
+    en `SegmentedButton` 3 crans **commune** crayon + tampon ; Changer de fond ;
+    Tout effacer ; Valider ; Annuler) ; **barre latérale droite** = outils
+    (crayon / tampon / gomme) + **6 pastilles de couleur**. `InteractiveViewer`
+    pour le **zoom/pan** (visuel seulement) ; tracé à un doigt via
+    `GestureDetector`, points convertis en 0–1 par la taille du fond.
+  - **Couleurs** (R3.49) : 6 valeurs ARGB dédiées à l'annotation
+    (`AppColors.annotation` ou constantes locales) — rouge `0xFFF44336`, bleu
+    `0xFF2196F3`, **jaune ≈ Orange `0xFFFF9800`**, vert `0xFF4CAF50`, marron
+    `0xFF795548`, **gris foncé ≈ Blue Grey `0xFF607D8B`** (v1, affinable). La
+    gomme n'a pas de couleur.
+  - **Tailles** (R3.50) : 3 crans mappés en épaisseur de trait et en diamètre de
+    tampon (proportionnels à la plus petite dimension du fond pour rester
+    stables au zoom). Défaut moyen.
+  - **Gomme / annuler / rétablir** (R3.52) : gomme = objet le plus proche sous
+    tolérance (surligné au survol) ; `undo`/`redo` = deux piles, redo vidé à
+    toute nouvelle action ; Tout effacer = confirmation, annulable.
+  - **Rendu** : `CustomPainter` partagé page (`BodyChartApercu`, lecture seule)
+    et dialogue (édition) — mêmes objets, mêmes conversions 0–1. PDF (#9) : même
+    painter aplati en image (R3.46).
+- **Changement de fond à la réalisation** (R3.38) : **dans le dialogue**
+  (bouton Changer de fond → `SelecteurFond`), **pas** depuis la page ; si le
+  calque n'est pas vide → confirmation puis calque vidé.
 - **Fond introuvable** (R3.44) : `BodyChartApercu` affiche une carte d'erreur
   discrète « Fond introuvable » (aucun plantage) ; pas d'avertissement de
   sauvegarde dédié.

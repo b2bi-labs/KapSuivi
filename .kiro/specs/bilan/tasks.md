@@ -266,9 +266,14 @@ réalisation ; l'export rend ce qui existe.
         de haut, ≥ 160 px de large) avec bouton **Annoter inactif** ; résolution
         d'un fond masqué toujours possible ; refusé en case de tableau.
       - Palette : activer l'entrée « Body chart ».
-      - Hors 6.6e : dialogue d'annotation (crayon, tampons, gomme, annuler),
-        calque vectoriel chiffré, changement de fond par bilan (#7) ; aplatissement
-        PDF (#9).
+      - Hors 6.6e (→ #7, spécifié : R3.47–R3.53, design §9.6.6) : dialogue
+        d'annotation `AnnotationDialog` (crayon, tampon, gomme, annuler,
+        rétablir ; 6 couleurs sur barre latérale droite ; 3 tailles communes en
+        barre supérieure ; 6 tampons fixes croix / plus / rond / triangle /
+        flèche bas / flèche bas miroir ; zoom-pan `InteractiveViewer` ; Tout
+        effacer ; Changer de fond depuis le dialogue), modèle `AnnotationBodyChart`
+        vectoriel 0–1 chiffré, `CustomPainter` partagé page / dialogue ;
+        aplatissement PDF (#9).
   - **Correctif glisser depuis la palette (tablette, paysage)** : le glisser
     depuis la palette **permanente** ne démarrait pas de façon fiable sur
     tablette (`LongPressDraggable` en conflit avec le défilement de la liste).
