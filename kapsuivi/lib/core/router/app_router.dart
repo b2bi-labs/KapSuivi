@@ -43,6 +43,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Non authentifié → écran de verrouillage
       if (!authState.isAuthenticated) {
         if (state.matchedLocation == AppRoutes.pinSetup) return null;
+        // Session déjà ouverte puis verrouillée : on reste sur l'écran courant
+        // (le verrouillage s'affiche par-dessus, voir VerrouillageSuperpose),
+        // pour ne pas perdre les saisies en cours.
+        if (authState.sessionOuverte) return null;
         return AppRoutes.lock;
       }
 

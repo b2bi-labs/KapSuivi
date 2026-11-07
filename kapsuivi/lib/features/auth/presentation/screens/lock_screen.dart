@@ -9,7 +9,12 @@ import '../widgets/pin_pad.dart';
 
 /// Écran de verrouillage — saisie du PIN ou biométrie.
 class LockScreen extends ConsumerStatefulWidget {
-  const LockScreen({super.key});
+  const LockScreen({super.key, this.enSuperposition = false});
+
+  /// Affiché par-dessus l'application déjà ouverte (hors routeur) : le
+  /// déverrouillage retire simplement l'écran, sans navigation, pour retrouver
+  /// l'activité en cours.
+  final bool enSuperposition;
 
   @override
   ConsumerState<LockScreen> createState() => _LockScreenState();
@@ -30,7 +35,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final biometricEnabled = await ref.read(biometricEnabledProvider.future);
     if (!biometricEnabled) return;
     await ref.read(authNotifierProvider.notifier).loginWithBiometrics();
-    if (ref.read(authNotifierProvider).isAuthenticated && mounted) {
+    if (!widget.enSuperposition &&
+        ref.read(authNotifierProvider).isAuthenticated &&
+        mounted) {
       context.go('/patients');
     }
   }
@@ -63,7 +70,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         await ref.read(authNotifierProvider.notifier).loginWithPin(_pin);
     if (!mounted) return;
     if (success) {
-      context.go('/patients');
+      if (!widget.enSuperposition) context.go('/patients');
     } else {
       setState(() {
         _verifying = false;

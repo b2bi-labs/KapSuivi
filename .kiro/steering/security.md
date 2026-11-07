@@ -31,14 +31,17 @@ Certains exports produisent volontairement des fichiers **non chiffrés** — à
 Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 
 1. **Verrouillage différé en arrière-plan** (`scheduleDelayedLock`, `delayedLockMinutes = 10`)
-   - À chaque passage en `paused` / `inactive`, un verrouillage est **programmé dans 10 minutes** — jamais immédiat.
-   - Annulé au retour au premier plan (`resumed` → `cancelDelayedLock`), avec resynchronisation de l'état d'authentification local sur l'état réel du service.
+   - À chaque passage en `paused` / `inactive` / `hidden`, un verrouillage est **programmé dans 10 minutes** (`entrerArrierePlan`) — jamais immédiat. À échéance, le minuteur verrouille le service **et prévient l'interface** (`onVerrouillageAutomatique`), même si la fenêtre est encore visible (sans focus).
+   - Au retour au premier plan (`resumed` → `revenirPremierPlan`), la décision se prend **d'après l'horloge** (heure d'entrée en arrière-plan ≥ 10 min), pas d'après le minuteur : le système peut suspendre le processus et le minuteur ne s'exécute alors jamais. Puis resynchronisation de l'état d'authentification local sur l'état réel du service.
    - Verrouillage **immédiat** uniquement sur `detached` (fermeture réelle de l'app).
    - Objectif : laisser les captures caméra/galerie se dérouler (le picker fait passer l'app en `paused`) et éviter les verrouillages intempestifs lors de courtes interruptions.
    - Le timer est en mémoire : si l'OS tue le process en arrière-plan, l'app redémarre sur l'écran de verrouillage, donc la sécurité reste préservée.
 
-2. **Timeout d'inactivité** (`checkSessionTimeout`, `sessionTimeoutMinutes = 15`)
-   - Basé sur `keyLastActivity` ; verrouille après 15 minutes sans activité.
+**Affichage du verrouillage (quel que soit le mécanisme)** : une fois la session ouverte, l'écran de verrouillage est affiché **par-dessus** l'application (`VerrouillageSuperpose`, branché dans `MaterialApp.router(builder:)`), sans navigation. L'écran courant, ses formulaires et ses brouillons non sauvegardés restent montés mais **masqués, inertes et sans focus** (`Offstage` + `ExcludeFocus` + `TickerMode`) ; le déverrouillage les restitue tels quels. Le routeur ne redirige vers `/lock` qu'avant la première authentification du lancement (`AuthNotifier.sessionOuverte`). Si l'OS tue le process, les saisies non sauvegardées sont perdues (inchangé).
+
+2. **Timeout d'inactivité** (`sessionTimeoutMinutes = 15`)
+   - **Minuteur actif** dans `AuthNotifier` (`_inactiviteTimer`) : l'écran se verrouille de lui-même après 15 minutes sans activité, sans attendre un toucher. Le contrôle sur `keyLastActivity` (`checkSessionTimeout`) est conservé au retour au premier plan et à chaque activité, au cas où le minuteur aurait été suspendu.
+   - Sont une **activité** : toucher, molette, survol souris (`Listener` de `KapSuiviApp`) et touche du clavier physique (`HardwareKeyboard`). Prise en compte au plus une fois toutes les 5 s. La saisie au clavier **tactile** (logiciel) n'est pas détectée tant qu'on ne touche pas l'écran.
 
 > Détail de conception et historique : voir `.kiro/specs/pin-camera-interruption/`.
 

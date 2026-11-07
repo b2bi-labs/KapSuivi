@@ -157,8 +157,42 @@ class AuthService {
     cancelDelayedLock();
     _delayedLockTimer = Timer(
       const Duration(minutes: delayedLockMinutes),
-      () => lockSession(),
+      () {
+        if (!isAuthenticated) return;
+        lockSession();
+        // Prévient l'interface : fenêtre encore visible mais sans le focus.
+        onVerrouillageAutomatique?.call();
+      },
     );
+  }
+
+  /// Appelé quand un verrouillage automatique (minuteur) vient d'avoir lieu.
+  void Function()? onVerrouillageAutomatique;
+
+  /// Début de la mise en arrière-plan en cours (null = au premier plan).
+  /// Sert à décider du verrouillage au retour **d'après l'horloge**, car le
+  /// `Timer` n'est pas fiable : le système peut suspendre le processus, et le
+  /// minuteur ne s'exécute alors jamais avant le retour.
+  DateTime? _arrierePlanDepuis;
+
+  /// L'application quitte le premier plan (paused / inactive / hidden).
+  void entrerArrierePlan() {
+    _arrierePlanDepuis ??= DateTime.now();
+    scheduleDelayedLock();
+  }
+
+  /// L'application revient au premier plan. Verrouille la session si elle est
+  /// restée en arrière-plan au moins [delayedLockMinutes] minutes, que le
+  /// minuteur ait pu s'exécuter ou non. Retourne true si elle a été verrouillée.
+  bool revenirPremierPlan({DateTime? maintenant}) {
+    final depuis = _arrierePlanDepuis;
+    _arrierePlanDepuis = null;
+    cancelDelayedLock();
+    if (depuis == null) return false;
+    final ecoule = (maintenant ?? DateTime.now()).difference(depuis);
+    if (ecoule < const Duration(minutes: delayedLockMinutes)) return false;
+    if (isAuthenticated) lockSession();
+    return true;
   }
 
   /// Annule le verrouillage différé s'il est programmé.

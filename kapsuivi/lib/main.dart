@@ -6,6 +6,7 @@ import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
 
@@ -35,10 +36,15 @@ class KapSuiviApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
 
+    // Toute interaction (toucher, molette, survol souris) repousse le
+    // verrouillage d'inactivité ; les touches physiques sont captées par
+    // AuthNotifier. L'appel est limité en fréquence côté AuthNotifier.
+    void activite() => ref.read(authNotifierProvider.notifier).updateActivity();
+
     return Listener(
-      onPointerDown: (_) {
-        ref.read(authNotifierProvider.notifier).updateActivity();
-      },
+      onPointerDown: (_) => activite(),
+      onPointerSignal: (_) => activite(),
+      onPointerHover: (_) => activite(),
       child: MaterialApp.router(
         title: 'KapSuivi',
       debugShowCheckedModeBanner: false,
@@ -56,6 +62,8 @@ class KapSuiviApp extends ConsumerWidget {
       ],
       locale: const Locale('fr'),
       routerConfig: router,
+      // Verrouillage affiché par-dessus l'écran courant (saisies conservées).
+      builder: (context, child) => VerrouillageSuperpose(child: child),
       ),
     );
   }
