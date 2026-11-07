@@ -25,6 +25,7 @@ import '../widgets/modele/texte_form.dart';
 import '../widgets/echange/assistant_export_bilan.dart';
 import '../widgets/nom_form.dart';
 import '../widgets/rappel_sauvegarde.dart';
+import '../widgets/sections/assistant_import_sections.dart';
 import '../widgets/sections/section_navigator.dart';
 import '../widgets/sections/section_pager.dart';
 
@@ -768,11 +769,18 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
     _allerA(def.sections.last.uuid);
   }
 
-  /// Import de sections depuis un autre modèle : mécanique à venir.
-  void _importerSections() {
-    showAppSnackBar(ScaffoldMessenger.of(context),
-        'L\'import de sections arrive bientôt.',
-        type: TypeMessage.info);
+  /// Import de sections d'un autre modèle (R2.14, R2.31, R2.52–R2.59) : les
+  /// sections retenues (copies à uuids neufs) sont ajoutées **à la fin**, la
+  /// première importée devient active et le brouillon est marqué modifié.
+  /// Annuler ou valider sans section ne change rien (R2.55).
+  Future<void> _importerSections() async {
+    final importees = await importerSectionsDeModele(
+      context,
+      exclureTemplateUuid: widget.templateUuid,
+    );
+    if (importees == null || importees.isEmpty || !mounted) return;
+    _maj(_def.ajouterSections(importees));
+    _allerA(importees.first.uuid);
   }
 
   Future<void> _renommerSection() async {

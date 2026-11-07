@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 import 'element_form_commun.dart';
@@ -15,9 +17,12 @@ class TableauForm extends StatefulWidget {
 
 class _TableauFormState extends State<TableauForm> {
   late final _titreCtrl = TextEditingController(text: widget.tableau.titre);
-  late int _lignes = widget.tableau.nbLignes.clamp(1, TableauModele.maxLignes);
-  late int _colonnes =
-      widget.tableau.nbColonnes.clamp(1, TableauModele.maxColonnes);
+  // Dimensions actuelles, **sans plafonner** au maximum : un tableau
+  // enregistré avec plus de colonnes (limite antérieure : 6) ne perd rien à
+  // l'ouverture du formulaire ; le compteur peut le réduire, pas l'augmenter
+  // au-delà du maximum (R2.38).
+  late int _lignes = math.max(1, widget.tableau.nbLignes);
+  late int _colonnes = math.max(1, widget.tableau.nbColonnes);
 
   @override
   void dispose() {

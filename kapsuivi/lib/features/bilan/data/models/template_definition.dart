@@ -120,6 +120,15 @@ class TemplateDefinition {
     ]);
   }
 
+  /// Ajoute [nouvelles] **à la fin**, dans l'ordre donné (import de sections,
+  /// R2.55). Les sections sont supposées déjà copiées à uuids neufs
+  /// ([SectionModele.copierAvecNouveauxIds]) ; leur profondeur est déjà valide
+  /// (R2.58), aucune transformation n'est appliquée.
+  TemplateDefinition ajouterSections(List<SectionModele> nouvelles) =>
+      nouvelles.isEmpty
+          ? this
+          : copyWith(sections: [...sections, ...nouvelles]);
+
   TemplateDefinition renommerSection(String uuid, String titre) {
     return copyWith(sections: [
       for (final s in sections)
@@ -509,7 +518,6 @@ class TemplateDefinition {
     if (sections.isEmpty) p.add('Le modèle ne contient aucune section.');
     for (final s in sections) {
       if (s.titre.trim().isEmpty) p.add('Une section n\'a pas de titre.');
-      if (s.elements.isEmpty) p.add('Section « ${s.titre} » : vide.');
     }
     for (final n in noeuds) {
       final e = n.element;
@@ -675,6 +683,16 @@ class SectionModele {
         uuid: uuid,
         titre: titre ?? this.titre,
         elements: elements ?? this.elements,
+      );
+
+  /// Copie profonde à **uuids neufs** (section, blocs, tableaux, colonnes et
+  /// champs) : aucune liaison avec la section d'origine (R2.56). Les
+  /// références `scoreUuid` / `fondUuid` sont conservées telles quelles
+  /// (R2.57) ; le titre est conservé, même en double (R2.58).
+  SectionModele copierAvecNouveauxIds(GenerateurId genererId) => SectionModele(
+        uuid: genererId(),
+        titre: titre,
+        elements: [for (final e in elements) e.copierAvecNouveauxIds(genererId)],
       );
 }
 
@@ -1205,9 +1223,11 @@ class TableauModele extends ElementModele {
     );
   }
 
-  /// Dimensions maximales (R2.38).
+  /// Dimensions maximales proposées par le formulaire (R2.38). Limite de
+  /// colonnes abaissée de 6 à 4 en 6.6f : un tableau déjà enregistré avec plus
+  /// de colonnes reste intact (ni lecture ni écriture ne plafonnent).
   static const int maxLignes = 20;
-  static const int maxColonnes = 6;
+  static const int maxColonnes = 4;
 
   /// Types de **champ** admis en case (R2.36). Le texte fixe est aussi admis
   /// (géré à part, ce n'est pas un `ChampModele`).
@@ -1350,11 +1370,16 @@ class TableauModele extends ElementModele {
       );
 }
 
-/// Bloc **colonnes** : mise en page pure (R2.43). Ni titre ni attribut ; 2 à 4
-/// colonnes de largeurs égales, chacune une liste ordonnée de champs (tous
-/// types) et de textes fixes — **jamais** de bloc. Compte pour un niveau.
+/// Bloc **colonnes** : mise en page pure (R2.43). Aucun attribut ; un [titre]
+/// **facultatif** (comme le tableau) ; 2 à 4 colonnes de largeurs égales,
+/// chacune une liste ordonnée de champs (tous types) et de textes fixes —
+/// **jamais** de bloc. Compte pour un niveau.
 class ColonnesModele extends ElementModele {
-  const ColonnesModele({required this.uuid, this.colonnes = const []});
+  const ColonnesModele({
+    required this.uuid,
+    this.titre = '',
+    this.colonnes = const [],
+  });
 
   /// Bloc neuf : [nb] colonnes vides (2 par défaut).
   factory ColonnesModele.nouveau({GenerateurId genererId = _uuidV4, int nb = 2}) {
@@ -1370,6 +1395,9 @@ class ColonnesModele extends ElementModele {
   @override
   final String uuid;
 
+  /// Titre facultatif (vide = aucun titre affiché).
+  final String titre;
+
   /// `colonnes[i]` : éléments de la colonne i, dans l'ordre.
   final List<List<ElementModele>> colonnes;
 
@@ -1381,23 +1409,31 @@ class ColonnesModele extends ElementModele {
 
   factory ColonnesModele.fromJson(Map<String, dynamic> json) => ColonnesModele(
         uuid: json['uuid'] as String,
+        titre: json['titre'] as String? ?? '',
         colonnes: [
           for (final col in (json['colonnes'] as List? ?? const []))
             ElementModele.listeFromJson(col),
         ],
       );
 
+  /// `titre` n'est écrit que s'il est renseigné : un bloc sans titre garde le
+  /// JSON d'avant l'ajout du libellé (comparaison « identique » à l'import).
   @override
   Map<String, dynamic> toJson() => {
         'kind': 'colonnes',
         'uuid': uuid,
+        if (titre.isNotEmpty) 'titre': titre,
         'colonnes': [
           for (final col in colonnes) [for (final e in col) e.toJson()],
         ],
       };
 
-  ColonnesModele copyWith({List<List<ElementModele>>? colonnes}) =>
-      ColonnesModele(uuid: uuid, colonnes: colonnes ?? this.colonnes);
+  ColonnesModele copyWith({String? titre, List<List<ElementModele>>? colonnes}) =>
+      ColonnesModele(
+        uuid: uuid,
+        titre: titre ?? this.titre,
+        colonnes: colonnes ?? this.colonnes,
+      );
 
   /// Change le nombre de colonnes (R2.46) : l'agrandissement ajoute des
   /// colonnes vides ; la réduction **reporte** le contenu des colonnes retirées,
@@ -1421,6 +1457,7 @@ class ColonnesModele extends ElementModele {
   @override
   ColonnesModele copierAvecNouveauxIds(GenerateurId genererId) => ColonnesModele(
         uuid: genererId(),
+        titre: titre,
         colonnes: [
           for (final col in colonnes)
             [for (final e in col) e.copierAvecNouveauxIds(genererId)],

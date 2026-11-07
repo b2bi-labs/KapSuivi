@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../data/models/repartition_colonnes.dart';
 import '../../../data/models/template_definition.dart';
 import 'champ_apercu.dart';
 import 'element_form_commun.dart';
 import 'glisser_deposer.dart';
+import 'mesure_colonnes_tableau.dart';
 
 /// Actions et état de l'éditeur partagés par les éléments (portés par
 /// l'écran, qui tient le brouillon et la sélection).
@@ -20,6 +22,32 @@ class ActionsElement {
     this.emplacement,
     this.onSelectionnerEmplacement,
   });
+
+  /// Actions **neutres** pour un rendu en **lecture seule** d'un élément
+  /// (aperçu d'une section à l'import, R2.54) : aucun focus ni en-tête
+  /// d'actions, aucune modification, tout dépôt refusé. Seul le repli des
+  /// blocs titrés reste possible, porté par l'appelant.
+  factory ActionsElement.apercu({
+    required bool Function(String uuid) estReplie,
+    required ValueChanged<String> onBasculerRepli,
+  }) =>
+      ActionsElement(
+        selection: null,
+        onSelectionner: (_) {},
+        onModifier: (_) {},
+        onDupliquer: (_) {},
+        onAttribut: (_, _, _) {},
+        estReplie: estReplie,
+        onBasculerRepli: onBasculerRepli,
+        glisser: ControleurGlisser(
+          verifier: (_, _) => RefusInsertion.destinationIntrouvable,
+          deposer: (_, _) {},
+          enGlissement: null,
+          onDebut: (_) {},
+          onFin: () {},
+          onDeplacement: (_) {},
+        ),
+      );
 
   /// Glisser-déposer (poignée, cibles de dépôt).
   final ControleurGlisser glisser;
@@ -249,7 +277,9 @@ class _ElementCardState extends State<ElementCard> {
     // En case : rendu compact, sans libellé ni indicateurs (R2.37).
     if (widget.enCase) {
       return Padding(
-        padding: const EdgeInsets.all(6),
+        // 4 (cellule) + 1,5 (contour) + 4,5 = 10 px par côté : le remplissage
+        // de 2 × 10 px supposé par la mesure des colonnes (MesureColonnes).
+        padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 6),
         child: switch (e) {
           ChampModele c => ChampApercu(champ: c, masquerLibelle: true),
           TexteModele t => TexteApercu(texte: t),
@@ -277,7 +307,8 @@ class _ElementCardState extends State<ElementCard> {
 
 /// En-tête d'actions, affiché seulement sur l'élément qui a le focus : type à
 /// gauche ; à droite, les **attributs** applicables en boutons bascule, un
-/// séparateur, puis Modifier / Dupliquer.
+/// séparateur, puis Modifier / Dupliquer. En case de tableau, c'est la
+/// version compacte [_EnTeteCase] (pas de bascules d'attributs, R2.40).
 class _EnTete extends StatelessWidget {
   const _EnTete({
     required this.element,
@@ -288,7 +319,7 @@ class _EnTete extends StatelessWidget {
   final ElementModele element;
   final ActionsElement actions;
 
-  /// En case de tableau : pas de bascules d'attributs (R2.40).
+  /// En case de tableau : en-tête compact, sans bascules (R2.40, R2.42e).
   final bool enCase;
 
   @override
@@ -302,13 +333,232 @@ class _EnTete extends StatelessWidget {
       ColonnesModele() => (Icons.view_column_outlined, 'Colonnes'),
     };
 
+    // En case de tableau (colonne de 120 px au plus étroit), l'en-tête doit
+    // tenir sans élargir la colonne (R2.42e) : poignée + Modifier + Dupliquer,
+    // le libellé du type n'occupant que la place restante.
+    if (enCase) {
+      return _EnTeteCase(
+        element: e,
+        actions: actions,
+        icone: icone,
+        type: type,
+      );
+    }
+
+    // Poignée : glisser immédiat, souris comme tactile (c'est une poignée
+    // dédiée, elle ne gêne pas le défilement). Largeur fixe : 32 px.
+    final poignee = SourceGlisser(
+      donnee: () => ElementExistant(e.uuid),
+      icone: icone,
+      libelle: _libelleGlisse(e, type),
+      controleur: actions.glisser,
+      appuiLong: false,
+      child: const MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Tooltip(
+          message: 'Glisser pour déplacer',
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Icon(Icons.drag_indicator,
+                size: 20, color: AppColors.primaryDark),
+          ),
+        ),
+      ),
+    );
+
+    final attributs = e.attributsApplicables;
+    final bloc = e is BlocModele || e is TableauModele;
+
+    // Largeur nécessaire à la version complète : tous les boutons ont une
+    // largeur fixe (_tailleBouton), donc le seuil est exact. Si elle manque,
+    // les attributs, Modifier et Dupliquer passent dans un menu « ⋮ » : ils
+    // restent atteignables dans une colonne étroite.
+    final largeurComplete = _largeurPoignee +
+        _largeurIconeType +
+        _largeurTypeMin +
+        _tailleBouton * (attributs.length + 2) +
+        _largeurFilet +
+        _margeDroite;
+
+    return LayoutBuilder(builder: (context, c) {
+      final replie = c.maxWidth < largeurComplete;
+      return Container(
+        color: AppColors.secondaryLight.withValues(alpha: 0.35),
+        padding: const EdgeInsets.fromLTRB(0, 0, _margeDroite, 0),
+        child: Row(
+          children: [
+            poignee,
+            if (!replie) ...[
+              Icon(icone, size: 16, color: AppColors.primaryDark),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, t) => t.maxWidth < 28
+                    ? const SizedBox.shrink()
+                    : Text(
+                        type,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                          fontSize: 12,
+                        ),
+                      ),
+              ),
+            ),
+            if (replie)
+              _MenuActions(element: e, actions: actions, bloc: bloc)
+            else ...[
+              for (final a in attributs)
+                _BasculeAttribut(
+                  attribut: a,
+                  actif: e.attributs.valeur(a),
+                  bloc: bloc,
+                  onChanged: (v) => actions.onAttribut(e, a, v),
+                ),
+              Container(
+                width: 1,
+                height: 20,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                color: AppColors.primaryDark.withValues(alpha: 0.25),
+              ),
+              IconButton(
+                tooltip: 'Modifier',
+                style: _styleBouton,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                onPressed: () => actions.onModifier(e),
+              ),
+              IconButton(
+                tooltip: 'Dupliquer',
+                style: _styleBouton,
+                icon: const Icon(Icons.copy_outlined, size: 18),
+                onPressed: () => actions.onDupliquer(e),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+
+  // Dimensions de l'en-tête complet (px). Les boutons ont une taille fixe,
+  // indépendante de la plateforme et de la densité, pour que le seuil de
+  // repli en menu « ⋮ » soit exact.
+  static const double _tailleBouton = 36;
+  static const double _largeurPoignee = 32; // 6 + 20 + 6
+  static const double _largeurIconeType = 22; // icône 16 + espace 6
+  static const double _largeurTypeMin = 40; // place minimale du libellé
+  static const double _largeurFilet = 13; // 1 + 2 × 6
+  static const double _margeDroite = 4;
+}
+
+/// Style des boutons d'en-tête : taille fixe [_EnTete._tailleBouton], sans
+/// marge de zone tactile ajoutée, densité neutre.
+final ButtonStyle _styleBouton = IconButton.styleFrom(
+  minimumSize: const Size.square(_EnTete._tailleBouton),
+  maximumSize: const Size.square(_EnTete._tailleBouton),
+  fixedSize: const Size.square(_EnTete._tailleBouton),
+  padding: EdgeInsets.zero,
+  visualDensity: VisualDensity.standard,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
+/// Menu « ⋮ » de l'en-tête quand la place manque (colonne étroite) : Modifier,
+/// Dupliquer, puis chaque attribut applicable en case à cocher. Pas de
+/// Supprimer : il reste dans le formulaire de Modifier.
+class _MenuActions extends StatelessWidget {
+  const _MenuActions({
+    required this.element,
+    required this.actions,
+    required this.bloc,
+  });
+
+  final ElementModele element;
+  final ActionsElement actions;
+  final bool bloc;
+
+  static const _modifier = 'modifier';
+  static const _dupliquer = 'dupliquer';
+
+  @override
+  Widget build(BuildContext context) {
+    final e = element;
+    final attributs = e.attributsApplicables;
+    return PopupMenuButton<Object>(
+      tooltip: 'Actions',
+      style: _styleBouton,
+      padding: EdgeInsets.zero,
+      icon: const Icon(Icons.more_vert, size: 20),
+      onSelected: (v) {
+        switch (v) {
+          case _modifier:
+            actions.onModifier(e);
+          case _dupliquer:
+            actions.onDupliquer(e);
+          case Attribut a:
+            actions.onAttribut(e, a, !e.attributs.valeur(a));
+        }
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem<Object>(
+          value: _modifier,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.edit_outlined),
+            title: Text('Modifier'),
+          ),
+        ),
+        const PopupMenuItem<Object>(
+          value: _dupliquer,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.copy_outlined),
+            title: Text('Dupliquer'),
+          ),
+        ),
+        if (attributs.isNotEmpty) const PopupMenuDivider(),
+        for (final a in attributs)
+          CheckedPopupMenuItem<Object>(
+            value: a,
+            checked: e.attributs.valeur(a),
+            child: Text(a.libelle),
+          ),
+      ],
+    );
+  }
+}
+
+/// En-tête d'actions d'un élément **en case de tableau** (R2.40, R2.42e) :
+/// poignée, libellé du type (tronqué en premier, masqué s'il ne reste presque
+/// rien), Modifier, Dupliquer. Largeur fixe des boutons : poignée 32 +
+/// 2 × 32 = 96 px, qui tient dans les 109 px utiles d'une colonne au plancher
+/// de 120 px. Pas de bascules d'attributs ni de séparateur en case.
+class _EnTeteCase extends StatelessWidget {
+  const _EnTeteCase({
+    required this.element,
+    required this.actions,
+    required this.icone,
+    required this.type,
+  });
+
+  final ElementModele element;
+  final ActionsElement actions;
+  final IconData icone;
+  final String type;
+
+  static const _bouton = BoxConstraints(minWidth: 32, minHeight: 32);
+
+  @override
+  Widget build(BuildContext context) {
+    final e = element;
     return Container(
       color: AppColors.secondaryLight.withValues(alpha: 0.35),
-      padding: const EdgeInsets.fromLTRB(0, 0, 4, 0),
       child: Row(
         children: [
-          // Poignée : glisser immédiat, souris comme tactile (c'est une
-          // poignée dédiée, elle ne gêne pas le défilement).
           SourceGlisser(
             donnee: () => ElementExistant(e.uuid),
             icone: icone,
@@ -327,42 +577,33 @@ class _EnTete extends StatelessWidget {
               ),
             ),
           ),
-          Icon(icone, size: 16, color: AppColors.primaryDark),
-          const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              type,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryDark,
-                fontSize: 12,
-              ),
+            child: LayoutBuilder(
+              builder: (context, c) => c.maxWidth < 28
+                  ? const SizedBox.shrink()
+                  : Text(
+                      type,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryDark,
+                        fontSize: 12,
+                      ),
+                    ),
             ),
-          ),
-          if (!enCase)
-            for (final a in e.attributsApplicables)
-              _BasculeAttribut(
-                attribut: a,
-                actif: e.attributs.valeur(a),
-                bloc: e is BlocModele || e is TableauModele,
-                onChanged: (v) => actions.onAttribut(e, a, v),
-              ),
-          Container(
-            width: 1,
-            height: 20,
-            margin: const EdgeInsets.symmetric(horizontal: 6),
-            color: AppColors.primaryDark.withValues(alpha: 0.25),
           ),
           IconButton(
             tooltip: 'Modifier',
-            visualDensity: VisualDensity.compact,
+            constraints: _bouton,
+            padding: EdgeInsets.zero,
             icon: const Icon(Icons.edit_outlined, size: 18),
             onPressed: () => actions.onModifier(e),
           ),
           IconButton(
             tooltip: 'Dupliquer',
-            visualDensity: VisualDensity.compact,
+            constraints: _bouton,
+            padding: EdgeInsets.zero,
             icon: const Icon(Icons.copy_outlined, size: 18),
             onPressed: () => actions.onDupliquer(e),
           ),
@@ -370,7 +611,6 @@ class _EnTete extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Libellé de l'aperçu de glisser : titre / libellé / début du texte.
@@ -380,7 +620,7 @@ String _libelleGlisse(ElementModele e, String type) {
     TexteModele t => t.contenu,
     BlocModele b => b.titre,
     TableauModele t => t.titre,
-    ColonnesModele() => '',
+    ColonnesModele c => c.titre,
   };
   return l.trim().isEmpty ? type : l.trim();
 }
@@ -405,12 +645,12 @@ class _BasculeAttribut extends StatelessWidget {
     return IconButton(
       tooltip: attribut.aide(bloc: bloc),
       isSelected: actif,
-      visualDensity: VisualDensity.compact,
       iconSize: 18,
       icon: Icon(attribut.icone, color: Colors.grey.shade600),
       selectedIcon: Icon(attribut.iconeActive, color: AppColors.primaryDark),
-      style: IconButton.styleFrom(
-          backgroundColor: actif ? AppColors.secondary : null),
+      style: _styleBouton.copyWith(
+          backgroundColor:
+              WidgetStatePropertyAll(actif ? AppColors.secondary : null)),
       onPressed: () => onChanged(!actif),
     );
   }
@@ -582,7 +822,7 @@ class _ContenuColonnes extends StatelessWidget {
       );
     }
 
-    return LayoutBuilder(builder: (context, constraints) {
+    final disposition = LayoutBuilder(builder: (context, constraints) {
       final empile = constraints.maxWidth < 600;
       if (empile) {
         return Column(
@@ -598,6 +838,21 @@ class _ContenuColonnes extends StatelessWidget {
         ],
       );
     });
+
+    // Titre facultatif, même présentation que celui d'un tableau.
+    if (colonnes.titre.isEmpty) return disposition;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(colonnes.titre,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.primary, fontWeight: FontWeight.w600)),
+        ),
+        disposition,
+      ],
+    );
   }
 }
 
@@ -681,22 +936,67 @@ class _ZoneVide extends StatelessWidget {
   }
 }
 
-/// Aperçu d'un tableau : titre, en-têtes de colonnes / lignes et cases (vides
-/// grille sans en-têtes (R2.34), chaque case montrant le rendu réel compact de
-/// son contenu (R2.40) ou une zone de dépôt / sélection si elle est vide.
-/// Trop étroit : défilement horizontal local, largeur prévue conservée (R2.42).
-class _ApercuTableau extends StatelessWidget {
+/// Aperçu d'un tableau : titre puis grille sans en-têtes (R2.34), chaque case
+/// montrant le rendu réel compact de son contenu (R2.40) ou une zone de dépôt /
+/// sélection si elle est vide.
+///
+/// **Largeur des colonnes dynamique** (R2.42–R2.42f, design §9.6.2) : la
+/// mesure `(min, pref)` de chaque colonne vient de la **définition** du tableau
+/// ([MesureColonnes], mise en cache par définition et échelle de texte), puis
+/// [repartirColonnes] répartit la largeur offerte en continu. Trop étroit
+/// (Σmin > largeur) : le tableau mesure Σmin et défile horizontalement, de
+/// façon locale ; il ne s'empile jamais.
+class _ApercuTableau extends StatefulWidget {
   const _ApercuTableau({required this.tableau, required this.actions});
 
   final TableauModele tableau;
   final ActionsElement actions;
 
-  /// Largeur minimale d'une colonne (R2.42).
-  static const double _largeurColonne = 150;
+  @override
+  State<_ApercuTableau> createState() => _ApercuTableauState();
+}
+
+class _ApercuTableauState extends State<_ApercuTableau> {
+  /// Défilement horizontal local au tableau. `keepScrollOffset: false` : la
+  /// position revient à zéro quand le tableau quitte le régime de défilement
+  /// (R2.42f), au lieu d'être restaurée par le `PageStorage`.
+  final _defilement = ScrollController(keepScrollOffset: false);
+
+  // Cache de la mesure : ne dépend que de la définition, du thème de texte et
+  // de l'échelle de texte (R2.42d) — jamais du focus ni des valeurs.
+  TableauModele? _mesureTableau;
+  TextScaler? _mesureEchelle;
+  TextTheme? _mesureTheme;
+  List<LargeurColonne> _mesures = const [];
+
+  TableauModele get tableau => widget.tableau;
+  ActionsElement get actions => widget.actions;
+
+  @override
+  void dispose() {
+    _defilement.dispose();
+    super.dispose();
+  }
+
+  List<LargeurColonne> _mesurer(BuildContext context) {
+    final echelle = MediaQuery.textScalerOf(context);
+    final theme = Theme.of(context).textTheme;
+    if (!identical(_mesureTableau, tableau) ||
+        _mesureEchelle != echelle ||
+        !identical(_mesureTheme, theme)) {
+      _mesures = MesureColonnes.mesurer(tableau,
+          textTheme: theme, textScaler: echelle);
+      _mesureTableau = tableau;
+      _mesureEchelle = echelle;
+      _mesureTheme = theme;
+    }
+    return _mesures;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = tableau;
+    final mesures = _mesurer(context);
     final titre = Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -715,21 +1015,16 @@ class _ApercuTableau extends StatelessWidget {
       ),
     );
 
-    // TODO(dette, R2.42) : améliorer la largeur des colonnes du tableau.
-    // Actuellement toutes les colonnes ont la même largeur fixe
-    // (_largeurColonne) ou se partagent l'espace à égalité (FlexColumnWidth) ;
-    // la spec demande une largeur **adaptée au contenu** de chaque colonne
-    // (IntrinsicColumnWidth bornée à un minimum), avec retour à la ligne, et le
-    // basculement vers le défilement horizontal seulement quand la somme des
-    // largeurs minimales dépasse la place. À retravailler.
+    // Seule la répartition est recalculée quand la largeur change (rotation,
+    // redimensionnement, bascule de la palette — R2.42f) : coût négligeable.
     final grille = LayoutBuilder(builder: (context, constraints) {
-      final largeurPrevue = t.nbColonnes * _largeurColonne;
-      final tient = largeurPrevue <= constraints.maxWidth;
+      final r = repartirColonnes(mesures, constraints.maxWidth);
       final table = Table(
         border: TableBorder.all(color: Colors.grey.shade300),
-        defaultColumnWidth: tient
-            ? const FlexColumnWidth()
-            : const FixedColumnWidth(_largeurColonne),
+        columnWidths: {
+          for (var c = 0; c < r.largeurs.length; c++)
+            c: FixedColumnWidth(r.largeurs[c]),
+        },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
           for (var l = 0; l < t.nbLignes; l++)
@@ -738,13 +1033,20 @@ class _ApercuTableau extends StatelessWidget {
             ]),
         ],
       );
-      if (tient) return table;
-      // Largeur prévue conservée, défilement horizontal propre au tableau.
+      if (!r.defilement) return table;
+      // Σmin > largeur : le tableau garde sa largeur Σmin et défile
+      // horizontalement, sans que la page ni les autres éléments ne bougent.
       return Scrollbar(
+        controller: _defilement,
         thumbVisibility: true,
         child: SingleChildScrollView(
+          controller: _defilement,
           scrollDirection: Axis.horizontal,
-          child: SizedBox(width: largeurPrevue, child: table),
+          // Marge basse : la barre ne masque pas la dernière ligne.
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: table,
+          ),
         ),
       );
     });

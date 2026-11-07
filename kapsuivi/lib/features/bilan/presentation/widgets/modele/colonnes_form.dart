@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 import 'element_form_commun.dart';
 
-/// Formulaire d'un **bloc colonnes** (R2.46) : seul le nombre de colonnes (2 à
-/// 4) est réglable. La réduction reporte le contenu sans perte (géré par
+/// Formulaire d'un **bloc colonnes** (R2.46) : titre facultatif + nombre de
+/// colonnes (2 à 4). La réduction reporte le contenu sans perte (géré par
 /// [ColonnesModele.avecNbColonnes]).
 class ColonnesForm extends StatefulWidget {
   const ColonnesForm({super.key, required this.colonnes});
@@ -15,7 +15,14 @@ class ColonnesForm extends StatefulWidget {
 }
 
 class _ColonnesFormState extends State<ColonnesForm> {
+  late final _titreCtrl = TextEditingController(text: widget.colonnes.titre);
   late int _nb = widget.colonnes.nbColonnes;
+
+  @override
+  void dispose() {
+    _titreCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +30,13 @@ class _ColonnesFormState extends State<ColonnesForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        TextFormField(
+          controller: _titreCtrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Titre (optionnel)'),
+        ),
+        const SizedBox(height: 16),
         Text('Nombre de colonnes', style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
         SegmentedButton<int>(
@@ -39,7 +53,9 @@ class _ColonnesFormState extends State<ColonnesForm> {
         BoutonsFormulaire(
           onEnregistrer: () => Navigator.pop(
             context,
-            ElementFormResult.enregistrer(widget.colonnes.avecNbColonnes(_nb)),
+            ElementFormResult.enregistrer(widget.colonnes
+                .copyWith(titre: _titreCtrl.text.trim())
+                .avecNbColonnes(_nb)),
           ),
           questionSuppression: 'Supprimer ce bloc de colonnes ?',
           detailSuppression: 'Les colonnes et leur contenu seront retirés.',

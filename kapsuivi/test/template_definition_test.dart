@@ -126,6 +126,97 @@ void main() {
       expect(() => def.supprimerSection(def.sections.single.uuid),
           throwsStateError);
     });
+
+    group('import de sections (R2.55–R2.58)', () {
+      /// Section source riche : bloc contenant un score, tableau avec un
+      /// champ en case, colonnes, fond de body chart.
+      SectionModele sectionSource() {
+        var def = TemplateDefinition.nouveau(genererId: id);
+        final s = def.sections.single.uuid;
+        final bloc = BlocModele.nouveau(genererId: id);
+        final tableau = TableauModele.nouveau(genererId: id);
+        final colonnes = ColonnesModele.nouveau(genererId: id);
+        def = def
+            .insererEnDernier(bloc, s)
+            .inserer(champ(TypeChamp.score, {'scoreUuid': 'sc-1'}),
+                DansConteneur(bloc.uuid))
+            .insererEnDernier(tableau, s)
+            .inserer(champ(TypeChamp.mesure, {'unite': 'kg'}),
+                DansCase(tableau.uuid, ligne: 0, colonne: 0))
+            .insererEnDernier(colonnes, s)
+            .inserer(champ(TypeChamp.texteCourt),
+                DansColonne(colonnes.uuid, colonne: 0))
+            .insererEnDernier(champ(TypeChamp.bodyChart, {'fondUuid': 'f-1'}), s);
+        return def.sections.single.copyWith(titre: 'Examen');
+      }
+
+      Set<String> uuids(SectionModele s) => {
+            s.uuid,
+            for (final n in TemplateDefinition(sections: [s]).noeuds)
+              n.element.uuid,
+          };
+
+      test('copie profonde : uuids tous neufs, contenu et références conservés',
+          () {
+        final source = sectionSource();
+        final copie = source.copierAvecNouveauxIds(id);
+
+        // Aucun uuid commun, aucune perte (même nombre d'éléments).
+        expect(uuids(copie).intersection(uuids(source)), isEmpty);
+        expect(uuids(copie), hasLength(uuids(source).length));
+
+        // Titre, structure et références inchangés (R2.57, R2.58).
+        expect(copie.titre, 'Examen');
+        final def = TemplateDefinition(sections: [copie]);
+        expect(def.scoresReferences, {'sc-1'});
+        expect(def.fondsReferences, {'f-1'});
+        final tableau = copie.elements.whereType<TableauModele>().single;
+        expect((tableau.cases[0][0]! as ChampModele).unite, 'kg');
+        expect(copie.elements.map((e) => e.runtimeType),
+            source.elements.map((e) => e.runtimeType));
+      });
+
+      test('ajouterSections : en fin, dans l\'ordre, sans toucher l\'existant',
+          () {
+        final def = TemplateDefinition.nouveau(genererId: id);
+        final a = sectionSource().copierAvecNouveauxIds(id);
+        final b = SectionModele(uuid: id(), titre: 'Synthèse');
+
+        final apres = def.ajouterSections([a, b]);
+        expect(apres.sections.map((s) => s.uuid),
+            [def.sections.single.uuid, a.uuid, b.uuid]);
+        // Immuable : la définition d'origine n'a pas bougé.
+        expect(def.sections, hasLength(1));
+        // Liste vide : aucun changement.
+        expect(identical(def.ajouterSections(const []), def), isTrue);
+      });
+
+      test('titre en double conservé tel quel (R2.58)', () {
+        final def = TemplateDefinition.nouveau(genererId: id);
+        final doublon = SectionModele(uuid: id(), titre: 'Section 1');
+        final apres = def.ajouterSections([doublon]);
+        expect(apres.sections.map((s) => s.titre), ['Section 1', 'Section 1']);
+        expect(apres.sections.map((s) => s.uuid).toSet(), hasLength(2));
+      });
+
+      test('3 niveaux de blocs : copiés sans troncature (R2.58)', () {
+        var def = TemplateDefinition.nouveau(genererId: id);
+        final s = def.sections.single.uuid;
+        final b1 = BlocModele.nouveau(genererId: id);
+        final b2 = BlocModele.nouveau(genererId: id);
+        final b3 = BlocModele.nouveau(genererId: id);
+        def = def
+            .insererEnDernier(b1, s)
+            .inserer(b2, DansConteneur(b1.uuid))
+            .inserer(b3, DansConteneur(b2.uuid));
+        final copie = def.sections.single.copierAvecNouveauxIds(id);
+        final importe = TemplateDefinition(sections: [copie]);
+        expect(importe.noeuds.length, def.noeuds.length);
+        // Le bloc le plus profond reste au niveau 3.
+        final profond = importe.noeuds.last.element;
+        expect(importe.niveauConteneur(profond.uuid), 3);
+      });
+    });
   });
 
   group('insertion et imbrication', () {
@@ -361,7 +452,8 @@ void main() {
 
     test('problèmes signalés (sauvegarde autorisée mais avertie)', () {
       var def = TemplateDefinition.nouveau(genererId: id);
-      expect(def.problemes(), contains('Section « Section 1 » : vide.'));
+      // Une section vide n'est pas un problème.
+      expect(def.problemes(), isEmpty);
 
       final s = def.sections.single.uuid;
       def = def

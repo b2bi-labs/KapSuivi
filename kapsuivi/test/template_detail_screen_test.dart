@@ -99,12 +99,10 @@ void main() {
     // Rien n'est écrit avant « Sauvegarder ».
     expect((await structureEnBase(tester, uuid)).sections, hasLength(1));
 
-    // Sections vides → avertissement, sauvegarde quand même.
+    // Sections vides → sauvegarde directe, sans avertissement.
     await tester.tap(find.widgetWithText(FilledButton, 'Sauvegarder'));
     await tester.pumpAndSettle();
-    expect(find.text('Modèle incomplet'), findsOneWidget);
-    await tester.tap(find.text('Sauvegarder quand même'));
-    await tester.pumpAndSettle();
+    expect(find.text('Modèle incomplet'), findsNothing);
 
     final def = await structureEnBase(tester, uuid);
     expect(def.sections.map((s) => s.titre), ['Section 1', 'Section 2']);
@@ -197,8 +195,6 @@ void main() {
     // Sauvegarde : plus de rappel ni de durée.
     await tester.tap(find.widgetWithText(FilledButton, 'Sauvegarder'));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Sauvegarder quand même'));
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.textContaining('Dernier enregistrement'), findsNothing);
     expect(tester.hasRunningAnimations, isFalse);
@@ -240,9 +236,10 @@ void main() {
     expect(find.text('1'), findsOneWidget);
     expect(find.byIcon(Icons.drag_indicator), findsNothing);
 
+    // « Importer » ouvre l'assistant (ici, aucun autre modèle à importer).
     await tester.tap(find.byTooltip('Importer des sections'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('import de sections'), findsOneWidget);
+    expect(find.text('Aucun autre modèle dans la librairie.'), findsOneWidget);
     await demonter(tester);
   });
 
@@ -279,7 +276,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Importer des sections'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('import de sections'), findsOneWidget);
+    expect(find.text('Aucun autre modèle dans la librairie.'), findsOneWidget);
     await demonter(tester);
   });
 

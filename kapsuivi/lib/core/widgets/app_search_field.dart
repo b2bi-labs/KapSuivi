@@ -9,17 +9,22 @@ class AppSearchField extends StatefulWidget {
     super.key,
     required this.hint,
     required this.onChanged,
+    this.initialValue = '',
   });
 
   final String hint;
   final ValueChanged<String> onChanged;
+
+  /// Requête initiale (ex. conservée par l'appelant quand le champ est
+  /// reconstruit après un changement de page).
+  final String initialValue;
 
   @override
   State<AppSearchField> createState() => _AppSearchFieldState();
 }
 
 class _AppSearchFieldState extends State<AppSearchField> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialValue);
 
   @override
   void dispose() {
