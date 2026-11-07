@@ -326,7 +326,7 @@ Element =
   | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
   | { kind: 'tableau', uuid, titre, attributs,
       cases: [[ champ | texte | null ]] }                                      ← grille SANS en-têtes ; un élément par case, jamais de bloc
-  | { kind: 'colonnes', uuid, colonnes: [[ champ | texte ]] }                  ← 2 à 4 colonnes ; mise en page pure : ni titre ni attributs ; jamais de bloc
+  | { kind: 'colonnes', uuid, titre?, colonnes: [[ champ | texte ]] }          ← 2 à 4 colonnes ; mise en page pure : titre facultatif (omis si vide), pas d'attributs ; jamais de bloc
 attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (R2.5)
 ```
 
@@ -427,7 +427,7 @@ Reprend le patron WYSIWYG de l'éditeur de score (R2.10) ; points spécifiques :
 | Réalisation (#7) | Même `SectionNavigator` + `SectionPager` que l'éditeur (R7.10), sans palette ; réordonnancement des sections dans le bilan (R8.3). |
 | Cartes | Bloc titré : en-tête + enfants **dans** la carte, indentation par niveau, repliable, enfants sur un **fond (quasi) blanc** (`cardLight` / `cardDark`, bordure grise légère — R2.29). Bloc tableau : voir §9.6.2. |
 | Rappel des attributs | `IndicateursAttributs` : petites icônes pleines grises, sans bouton, à la fin du libellé (champ, y compris compact via `ChoixCompact.suffixeLibelle` ; titre de bloc / tableau) ou en préfixe (texte fixe, `TexteApercu.prefixe`) — R2.30. |
-| Gestion des sections | `SectionNavigator` (widget à état) porte le mode **Réorganiser** : poignées `drag_indicator` (`ReorderableDragStartListener`) à la place des numéros / en tête d'onglet, contenu enveloppé dans `IgnorePointer` + `AnimatedOpacity` (structure constante pour ne pas remonter l'éditeur et perdre son défilement). Rail : boutons icône Ajouter / Importer / Réorganiser en pied ; onglets : menu « ⋮ » (R2.13–R2.14). **Importer** : callback `onImport` (message « bientôt » en attendant la mécanique, R2.31). L'appui long ne réordonne plus. |
+| Gestion des sections | `SectionNavigator` (widget à état) porte le mode **Réorganiser** : poignées `drag_indicator` (`ReorderableDragStartListener`) à la place des numéros / en tête d'onglet, contenu enveloppé dans `IgnorePointer` + `AnimatedOpacity` (structure constante pour ne pas remonter l'éditeur et perdre son défilement). Rail : boutons icône Ajouter / Importer / Réorganiser en pied ; onglets : menu « ⋮ » (R2.13–R2.14). **Importer** : callback `onImport`, qui ouvre l'assistant d'import de sections (§9.6.7, R2.31). L'appui long ne réordonne plus. |
 | Rappel de sauvegarde | `BoutonSauvegarde` + `formaterDureeEcoulee` (`widgets/rappel_sauvegarde.dart`). L'écran mémorise l'instant de la **première modification non enregistrée** (`_modifieDepuis`) et rafraîchit un `Timer` de 15 s tant que le brouillon est modifié ; sous-titre « Dernier enregistrement il y a X » et pulsation du bouton à partir de `delaiRappelSauvegarde` (10 min) — R2.32–R2.33. Horloge injectable (`TemplateDetailScreen.horloge`) pour les tests. Éditeur de score : non repris. |
 | Références obligatoires | Insertion d'un score / body chart → sélecteur immédiat (librairie, avec recherche) ; annuler = pas d'insertion (R2.19). |
 
@@ -483,16 +483,96 @@ séance.
   `swap_horiz` sur la case et sur l'aperçu glissé. Opération modèle
   `TemplateDefinition.echanger(...)` atomique ; validité vérifiée **dans les
   deux sens**. Depuis la palette : refus.
-- **Disposition** (R2.42) : `Table` aux largeurs de colonnes fondées sur le
-  contenu (`IntrinsicColumnWidth` borné), chaque colonne ayant une **largeur
-  minimale** (proposition : 120 px ; 6 colonnes = 720 px, soit tenable dans les
-  860 px de la zone d'édition) et des contenus à retour à la ligne.
-  `LayoutBuilder` : si `somme des minimales ≤ largeur disponible`, le tableau
-  s'étire pour remplir la largeur ; sinon il garde sa **largeur prévue**
-  (somme des largeurs de contenu, plafonnée à la largeur nominale de 860 px) et
-  est enveloppé dans un `SingleChildScrollView(scrollDirection: horizontal)`
-  avec `Scrollbar` visible — le défilement est local au tableau. Pas
-  d'empilement (contraste avec §9.6.3). PDF : dimensionné à la page, sans défilement.
+- **Disposition** (R2.42–R2.42h) : **mesure** et **répartition** sont séparées.
+  - **Répartition** : fonction Dart pur
+    `repartirColonnes(List<({double min, double pref})> colonnes, double largeur)`
+    → `({List<double> largeurs, bool defilement})`, dans
+    `features/bilan/data/models/repartition_colonnes.dart` (testable seule, comme
+    `ScoreDefinition` ; réutilisée par le PDF, #9). Trois régimes (R2.42c) :
+    `Σpref ≤ L` → `pref + surplus × pref/Σpref` ; `Σmin ≤ L < Σpref` →
+    `min + (L−Σmin) × (pref−min)/Σ(pref−min)` ; `Σmin > L` → `min` avec
+    `defilement = true`. Garde-fous : `Σ(pref−min) = 0` → répartition égale du
+    surplus ; `L` non fini ou négatif → régime 3.
+  - **Mesure** : widget qui calcule `(min, pref)` de chaque colonne **depuis le
+    modèle** (`TableauModele.cases`), puis met le résultat en **cache** par
+    (identité de la définition du tableau, `TextScaler`). Seule la répartition
+    est recalculée quand la largeur change (rotation, redimensionnement,
+    bascule palette) : coût négligeable, pas de relayout intrinsèque de
+    120 cases.
+  - **Rendu** : `Table` avec `columnWidths` en `FixedColumnWidth` issues de la
+    répartition (plus de `FlexColumnWidth` ni de `_largeurColonne`). Les cases
+    reçoivent donc une largeur bornée et retournent naturellement à la ligne.
+    En régime 3, le `Table` (largeur Σmin) est enveloppé dans un
+    `Scrollbar(thumbVisibility: true)` + `SingleChildScrollView(horizontal)`,
+    local au tableau. Pas d'empilement (contraste avec §9.6.3).
+  - **Valeurs de mesure** (largeurs de **contenu**, le remplissage de case de
+    2 × 10 px est ajouté ; `min` de colonne = `max(120, min contenu + 20)`,
+    `pref` plafonnée à 320) :
+
+    | Contenu de la case | min (contenu) | pref (contenu) |
+    |---|---|---|
+    | Case vide | — (plancher seul) | — |
+    | Texte fixe | plus long mot | texte sur une ligne |
+    | Texte court | 160 | 200 |
+    | Mesure (unité comprise) | 130 | 130 (ne passe pas à la ligne) |
+    | Liste déroulante | 160 | option la plus longue + 40 |
+    | Choix unique / multiple | plus longue option, 1 mot + contrôle (≈ 40) | plus longue option sur une ligne + contrôle |
+    | Choix unique compact | largeur du bouton segmenté (ne se replie pas) | idem |
+    | Échelle | 160 (R3.24) | 240 |
+
+    Le champ de précision d'un choix compte comme un texte court. Les textes
+    sont mesurés avec `TextPainter` et le **style réel** du rendu, `TextScaler`
+    du système compris. Les valeurs numériques sont des **propositions à
+    valider à l'usage** (tablette en portrait et paysage, Windows).
+  - **En-tête d'actions d'une case** : sorti du calcul (R2.42e). Il est rendu
+    dans la largeur de la case, libellé du type tronqué en premier ; le plancher
+    de 120 px couvre poignée (≈ 32) + Modifier + Dupliquer (≈ 2 × 36). Sans cela
+    le focus élargirait la colonne et ferait « sauter » la grille.
+  - **Réalisation (6.6f)** : mesure dans `MesureColonnes`
+    (`widgets/modele/mesure_colonnes_tableau.dart`, toutes les constantes y
+    sont regroupées), cache dans `_ApercuTableauState` (clé : définition,
+    `TextScaler`, `TextTheme`). Le remplissage de case est ramené à exactement
+    2 × 10 px (4 de cellule + 1,5 de contour + 4,5 de contenu). L'en-tête de
+    case est une version dédiée `_EnTeteCase` : poignée (32) + Modifier (32) +
+    Dupliquer (32), sans icône de type ni séparateur, libellé du type dans la
+    place restante (masqué sous 28 px), soit 96 px pour 109 px utiles au
+    plancher. Le `ScrollController` du régime 3 est créé avec
+    `keepScrollOffset: false`, sans quoi le `PageStorage` restaurerait l'ancien
+    décalage au retour dans le régime (R2.42f). Largeurs du bouton segmenté et
+    de la liste déroulante **estimées** par `TextPainter` (non mesurées sur le
+    rendu) : à valider à l'usage.
+  - **Exemple chiffré** (3 colonnes, `min` = 120 / 120 / 180, `pref` = 200 / 320 /
+    240, donc Σmin = 420 et Σpref = 760) :
+
+    | L | Régime | Largeurs | Tableau |
+    |---|---|---|---|
+    | 900 | Σpref ≤ L | 236,8 / 379,0 / 284,2 | 900 |
+    | 500 | Σmin ≤ L < Σpref | 138,8 / 167,1 / 194,1 | 500 |
+    | 360 | Σmin > L | 120 / 120 / 180 | 420, défilement de 60 |
+
+  - **PDF** (#9) : même fonction avec `L` = largeur utile de la page ; si
+    `Σmin > L`, réduction au prorata des `min` (R2.42g) au lieu du défilement.
+  - **Tests** (Dart pur) : les trois régimes et l'exemple ci-dessus ; continuité
+    aux frontières (`L = Σmin`, `L = Σpref`) ; somme des largeurs = `L` en
+    régimes 1 et 2 ; une colonne ; `Σ(pref−min) = 0` ; entrées dégénérées.
+    Test de widget : le focus d'une case ne modifie aucune largeur (R2.42d,
+    R2.42e) et le défilement apparaît sous Σmin.
+  - **Alternative écartée** : laisser `RenderTable` décider avec
+    `IntrinsicColumnWidth`. Elle impose des cases compatibles avec les
+    dimensions intrinsèques (déjà un problème pour l'échelle, `champ_echelle.dart`),
+    coûte un passage intrinsèque par case à chaque relayout, ne sait pas
+    basculer proprement en défilement (il faudrait connaître Σmin avant le
+    layout) et répartit à parts égales au lieu de proportionnellement. À
+    reconsidérer seulement si l'estimation par `TextPainter` s'écarte trop du
+    rendu réel (bouton segmenté notamment).
+- **En-tête d'actions replié (R2.27b)** : `_EnTete` (hors case) mesure sa
+  largeur (`LayoutBuilder`) et la compare à `largeurComplete` = poignée 32 +
+  icône de type 22 + libellé min 40 + `36 × (nb attributs + 2)` + filet 13 +
+  marge 4. Tous les boutons ont une taille **fixe** de 36 px (`_styleBouton` :
+  `fixedSize`, `shrinkWrap`, densité neutre) pour que le seuil soit exact quelle
+  que soit la plateforme. En deçà : poignée + type + `_MenuActions`
+  (`PopupMenuButton` : Modifier, Dupliquer, `CheckedPopupMenuItem` par
+  attribut). L'en-tête de case (`_EnTeteCase`) est inchangé.
 - **Titre vide** : toléré (pas d'« incomplet »). La ligne de titre porte les
   `IndicateursAttributs` en suffixe même sans texte ; elle est omise si ni
   titre ni attribut actif.
@@ -500,7 +580,9 @@ séance.
 #### 9.6.3 Bloc colonnes (étape 6.6b — R2.43–R2.51)
 
 - **Modèle** : `ColonnesModele extends ElementModele` ; `colonnes: List<List<ElementModele>>`
-  (champ ou `TexteModele`), `2 ≤ colonnes.length ≤ 4`. `attributs` constant
+  (champ ou `TexteModele`), `2 ≤ colonnes.length ≤ 4`. `titre` facultatif
+  (affiché au-dessus des colonnes si non vide ; clé JSON omise si vide, donc
+  les anciens modèles se relisent et se comparent à l'identique). `attributs` constant
   vide : `attributsApplicables` = `[]` (le JSON ne porte pas d'`attributs`, ignorés
   à la lecture si présents). `estBloc = true`, `profondeur = 1` ; contenu =
   aucun bloc. Largeurs **égales** (pas de réglage en v1).
@@ -693,10 +775,22 @@ séance.
   aucune transformation. Références `scoreUuid` / `fondUuid` **inchangées**
   (R2.57) : pas de résolution de dépendances (différence avec l'import de
   **fichier** #6b, qui, lui, devra dédupliquer).
-- **Éditeur** (`template_detail_screen.dart`, `_importerSections`) : remplace le
-  message « bientôt » ; insère les sections copiées **en fin** de
-  `TemplateDefinition.sections`, active la première importée, marque le
-  brouillon modifié (rappel de sauvegarde R2.32).
+- **Éditeur** (`template_detail_screen.dart`, `_importerSections`) : appelle
+  `importerSectionsDeModele` (fonction d'entrée de l'assistant,
+  `widgets/sections/assistant_import_sections.dart`, `exclureTemplateUuid` =
+  modèle courant) ; insère les sections copiées **en fin** de
+  `TemplateDefinition.sections` (`ajouterSections`), active la première
+  importée, marque le brouillon modifié (rappel de sauvegarde R2.32). Annuler,
+  fermer ou ne rien cocher n'applique rien (R2.55).
+- **Aperçu en lecture seule** : `ActionsElement.apercu` (`element_card.dart`) —
+  `selection` nulle (jamais de focus, donc ni en-tête d'actions ni bascule),
+  actions de modification no-op, `ControleurGlisser` qui refuse tout dépôt ; le
+  repli des blocs titrés est géré par l'état local de l'assistant. Les champs
+  sont déjà non interactifs dans `ChampApercu` (seul « Réaliser » d'un score
+  reste actif, en mode aperçu : rien n'est enregistré). Limite connue : un bloc
+  ou une colonne vide affiche encore son texte d'éditeur.
+- **Requête de recherche** : conservée par l'assistant (`_requete`) et
+  réinjectée dans `AppSearchField.initialValue` au retour à la page 1.
 - **Réalisation** (#7) : même assistant ; chaque champ importé **naît en lignée**
   (`ligneeUuid` neuf) via le chemin d'instanciation-template (§2.1), score figé
   par lignée (§9.4) ; sections réordonnables (R8.3). L'assistant ne connaît pas

@@ -69,7 +69,8 @@ lib/
 │   │           │   └── element_form_commun.dart # Résultat, attributs, indicateurs d'attributs, boutons, ligne à interrupteur
 │   │           ├── sections/                  # Partagé éditeur de modèle + réalisation
 │   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail) + mode Réorganiser, Ajouter / Importer
-│   │           │   └── section_pager.dart     # Boutons section précédente / suivante
+│   │           │   ├── section_pager.dart     # Boutons section précédente / suivante
+│   │           │   └── assistant_import_sections.dart # Import de sections d'un autre modèle (modal : modèle → sections + aperçu)
 │   │           └── score/                     # Éditeur de score
 │   │               ├── question_card.dart     # Bloc réordonnable (poignée, id, actions)
 │   │               ├── question_field.dart    # Rendu d'un élément (aperçu + saisie)

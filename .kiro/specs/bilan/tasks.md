@@ -90,8 +90,8 @@ réalisation ; l'export rend ce qui existe.
       place des numéros, éditeur grisé et inactif tant que le mode est actif,
       Ajouter / Importer désactivés). Pied du rail : trois **boutons icône**
       avec infobulle — Ajouter (`add` ; section ajoutée en dernier et
-      activée), Importer (`file_download_outlined` ; mécanique à venir :
-      message « bientôt ») et bascule Réorganiser (`swap_vert`) ; en
+      activée), Importer (`file_download_outlined` ; assistant d'import livré
+      en #6a-import) et bascule Réorganiser (`swap_vert`) ; en
       onglets : le « + » est remplacé par un **menu « ⋮ »** (Ajouter une
       section / Importer des sections / Réorganiser les sections — devient
       « Terminer la réorganisation » en mode actif), même mode réorganiser
@@ -198,32 +198,31 @@ réalisation ; l'export rend ce qui existe.
         `RefusInsertion.typeNonAdmisEnCase`, `TemplateDefinition.echanger`.
       - Palette : activer l'entrée « Tableau ».
       - Formulaire : titre (facultatif) + 2 champs numériques lignes (1–20) /
-        colonnes (1–6), confirmation si cases non vides perdues (`casesPerdues`).
+        colonnes (1–4 ; 1–6 à la livraison de 6.6a, abaissé à 4 en 6.6f), confirmation si cases non vides perdues (`casesPerdues`).
       - Grille : sélection d'une case vide + insertion par clic palette ;
         rendu réel compact **sans libellé** ; en-tête d'actions de la case
-        sans bascules d'attributs ; Supprimer vide la case ; largeur
-        adaptative avec retour à la ligne, défilement horizontal local si l'écran
-        est trop étroit (largeur prévue conservée, R2.42) ; titre
-        vide toléré, icônes d'attributs en suffixe même sans titre.
+        sans bascules d'attributs ; Supprimer vide la case ; largeur des
+        colonnes adaptée au contenu, avec retour à la ligne et défilement
+        horizontal local si l'écran est trop étroit (R2.42, livrée en 6.6f) ;
+        titre vide toléré, icônes d'attributs en suffixe même sans titre.
       - Glisser-déposer : état d'**échange** symbolisé (icône `swap_horiz`,
         surlignage `accent`) sur case occupée ; refus depuis la palette.
       - **Dépendance (tranchée)** : l'**échelle** est admise en case ; **6.6c
         est donc livrée avant 6.6a**.
-      - ⚠️ **Dette (R2.42)** : la largeur des colonnes est pour l'instant
-        **égale / fixe** (`_largeurColonne`, `FlexColumnWidth`), pas **adaptée
-        au contenu** de chaque colonne comme spécifié (largeur intrinsèque bornée
-        à un minimum, retour à la ligne, défilement horizontal seulement si la
-        somme des minimales dépasse la place). Comportement correct et sans
-        plantage, mais à retravailler. TODO posé dans `_ApercuTableau`
-        (`element_card.dart`).
+      - ✅ **Dette (R2.42) soldée par 6.6f** : à la livraison de 6.6a, la
+        largeur des colonnes était égale / fixe ; elle est désormais adaptée au
+        contenu (voir **6.6f** ci-dessous).
     - [x] **6.6b Bloc colonnes** *(spécifié : R2.43–R2.51, design §9.6.3)*.
-      - Modèle : `ColonnesModele` (2–4 colonnes, sans titre ni attribut),
+      - Modèle : `ColonnesModele` (2–4 colonnes, sans attribut ; titre
+        facultatif ajouté après coup, comme le tableau),
         destinations `DansColonne`, refus (bloc / colonnes en colonne, colonnes
         en case), `avecNbColonnes` (report sans perte), copie à uuid neufs.
       - Palette : entrée « Colonnes » ; formulaire : nombre de colonnes.
       - Éditeur : colonnes égales avec filets, empilement < 600 px, zones de
         dépôt par colonne, sélection de colonne + clic palette, en-tête
         d'actions réduit (sans bascules d'attributs).
+      - En-tête d'actions qui **se replie en menu « ⋮ »** (Modifier, Dupliquer,
+        attributs cochables) quand la colonne est trop étroite (R2.27b).
       - Dépend de 6.6a pour la généralisation de la sélection d'emplacement
         (case de tableau / colonne) : à livrer **après** 6.6a.
     - [x] **6.6c Échelle** *(spécifiée : R3.12–R3.26, design §9.6.4 ;
@@ -274,6 +273,50 @@ réalisation ; l'export rend ce qui existe.
         effacer ; Changer de fond depuis le dialogue), modèle `AnnotationBodyChart`
         vectoriel 0–1 chiffré, `CustomPainter` partagé page / dialogue ;
         aplatissement PDF (#9).
+    - [x] **6.6f Largeur dynamique des colonnes de tableau** *(spécifiée :
+      R2.42–R2.42h, design §9.6.2 ; solde la dette de 6.6a ; aucune migration,
+      aucun changement de `TemplateDefinition` ; `flutter analyze` propre, 215
+      tests au vert. **Reste : la vérification à l'usage**, voir plus bas)*.
+      - `repartirColonnes` (Dart pur, `data/models/repartition_colonnes.dart`) :
+        trois régimes, continuité, garde-fous ; tests écrits en premier
+        (`repartition_colonnes_test.dart` : exemple chiffré du design,
+        frontières, continuité par balayage, une colonne, entrées dégénérées,
+        propriétés pseudo-aléatoires).
+      - `MesureColonnes` (`widgets/modele/mesure_colonnes_tableau.dart`) :
+        mesure `(min, pref)` par colonne depuis le modèle (`TextPainter`, style
+        réel, `TextScaler`) ; toutes les constantes (plancher 120, plafond 320,
+        remplissage 20, valeurs par type) y sont regroupées.
+        `mesure_colonnes_tableau_test.dart`.
+      - `_ApercuTableau` (devenu `StatefulWidget`) : mesure mise en cache par
+        (définition, `TextScaler`, `TextTheme`), `Table` en `FixedColumnWidth`
+        issues de la répartition, `Scrollbar` + défilement horizontal local en
+        régime 3 (`ScrollController(keepScrollOffset: false)` : retour à zéro en
+        quittant le régime) ; `_largeurColonne`, `FlexColumnWidth` et le TODO
+        supprimés.
+      - Remplissage de case ramené à **2 × 10 px exacts** (4 de cellule + 1,5 de
+        contour + 4,5 de contenu) pour coller à la mesure (il était de 2 × 11,5).
+      - En-tête d'actions de case hors calcul : `_EnTeteCase` (poignée + Modifier
+        + Dupliquer en 96 px, libellé du type tronqué puis masqué) ; il tient
+        dans une colonne au plancher de 120 px (R2.42e).
+      - **Maximum de 4 colonnes** (R2.38) : `TableauModele.maxColonnes` 6 → 4.
+        `TableauForm` ne plafonne plus les dimensions à l'ouverture : un tableau
+        enregistré à 5–6 colonnes reste intact, le compteur peut le réduire mais
+        pas l'augmenter.
+      - Tests de widget (`tableau_colonnes_widget_test.dart`) : trois régimes
+        vérifiés sur le rendu réel contre `repartirColonnes`, le focus d'une
+        case (4 colonnes au plancher) ne change aucune largeur et ne déborde
+        pas, recalcul au redimensionnement et à l'ajout d'un champ, défilement
+        conservé en régime 3 puis remis à zéro, tableau à 6 colonnes intact
+        après ouverture/enregistrement du formulaire.
+      - ⏳ **Vérification à l'usage (à faire sur appareil)** : tablette portrait
+        + paysage, Windows ; plancher (120), plafond (320), remplissage et
+        mesures par type, en particulier la **largeur du bouton segmenté** d'un
+        choix compact et la **liste déroulante**, estimées par `TextPainter` et
+        non mesurées sur le rendu réel (cf. « Alternative écartée » du design
+        §9.6.2). Les polices Ahem des tests ne valident pas ces estimations.
+      - Hors 6.6f : PDF (R2.42g, livré avec #9 en réutilisant `repartirColonnes`),
+        réglage manuel de largeur (R2.42h), auto-défilement horizontal pendant un
+        glisser.
   - **Correctif glisser depuis la palette (tablette, paysage)** : le glisser
     depuis la palette **permanente** ne démarrait pas de façon fiable sur
     tablette (`LongPressDraggable` en conflit avec le défilement de la liste).
@@ -286,15 +329,33 @@ réalisation ; l'export rend ce qui existe.
     (surchargeable en test). Tests : `template_editor_glisser_test.dart`
     (paysage sans défilement → glisser direct ; paysage avec défilement →
     poignée d'icône).
-- [ ] **#6a-import Import de sections** (R2.14, R2.31, R8.1–R8.3) — *(spécifié : R2.52–R2.59, design §9.6.7)*.
-  - `AssistantImportSections` : dialogue modal 2 pages (modèle source avec
-    recherche → sections avec cases + Aperçu), aperçu de section en lecture
-    seule via `ElementCard` sans focus, validation = sections copiées à uuid
-    neufs dans l'ordre d'origine.
+- [x] **#6a-import Import de sections dans l'éditeur** (R2.14, R2.31,
+  R2.52–R2.59) — *(spécifié : design §9.6.7 ; `flutter analyze` propre, 178
+  tests au vert. Reste, côté **réalisation**, R8.1–R8.3 : voir #7 / #8)*.
+  - Modèle : `SectionModele.copierAvecNouveauxIds` (copie profonde, uuids
+    neufs, titre et références `scoreUuid` / `fondUuid` conservés) et
+    `TemplateDefinition.ajouterSections` (ajout en fin, ordre donné).
+  - `importerSectionsDeModele` (`widgets/sections/assistant_import_sections.dart`) :
+    dialogue modal — page 1 modèle source (`AppSearchField`, modèle courant
+    exclu, favoris d'abord, requête conservée au retour), page 2 sections
+    (cases à cocher + **Aperçu**), aperçu en lecture seule via `ElementCard`
+    avec `ActionsElement.apercu` (aucun focus ni en-tête, dépôt refusé, repli
+    des blocs conservé) ; **Ajouter cette section** coche, **Retour** non.
+    Retourne les sections cochées déjà copiées, dans l'ordre du modèle
+    d'origine ; `null` si fermé. Validation impossible sans section cochée.
   - Éditeur : `template_detail_screen._importerSections` ajoute les sections en
-    fin, active la première, marque le brouillon modifié (remplace le message
-    « bientôt »). Références `scoreUuid`/`fondUuid` conservées (pas de copie).
-  - Réalisation (#7) : même assistant, naissance de lignées + gel du score.
+    fin, active la première importée, marque le brouillon modifié ; annuler
+    n'applique rien. Le message « bientôt » est supprimé.
+  - `AppSearchField` : paramètre optionnel `initialValue` (requête réaffichée
+    quand le champ est reconstruit).
+  - Réalisation (#7) : même assistant, l'appelant instanciera en lignées +
+    gel du score (R2.59).
+  - Tests : `assistant_import_sections_widget_test.dart` (exclusion du modèle
+    courant, recherche, ordre d'origine et uuids neufs après sauvegarde,
+    aperçu, fermeture sans effet, requête conservée), compléments
+    `template_definition_test.dart`, `template_detail_screen_test.dart`.
+  - ℹ️ Aperçu : un bloc / une colonne vide affiche encore son texte d'éditeur
+    (« Bloc vide. Glissez-y des éléments. », « Colonne vide »).
 - [x] **#6b Export / import par fichier** (R1.6–R1.10) — *(spécifié :
   R1.15–R1.26, design §9.6.8 ; `flutter analyze` propre, 161 tests au vert)*.
   - Format `.ksmodele` : modèle Dart pur `FichierEchangeBilan`
