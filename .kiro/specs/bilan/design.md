@@ -1,4 +1,4 @@
-# Bilan — Design (modèle de données)
+# Bilan — Design (modèle de données et réalisation)
 
 > Ce document fige les décisions de **modèle de données** de la fonction Bilan,
 > en complément de `requirements.md`. Il couvre l'**identité des entités**, la
@@ -9,6 +9,8 @@
 > `dateMiseAJour`, l'`id` auto-incrémenté restant PK technique locale.
 >
 > Statut : **modèle validé** (décisions issues de la conception Phase 2a/2b).
+> Le §10 (**réalisation d'un bilan**, tâche #7) est **rédigé, à valider** : ses
+> points à trancher sont listés au §10.17.
 
 ## 1. Problème central : figer vs requêter
 
@@ -148,6 +150,10 @@ aucune déduplication nécessaire. Coût négligeable à l'échelle d'un traitem
 | `désactivé` | **bilan** (par instance) | agencement JSON du bilan | R6.3 : replié/grisé **à la réalisation**, par bilan |
 | `invisible PDF` | **bilan** (par instance) | agencement JSON du bilan | R6.4 : exclu du PDF, par bilan |
 
+> **Précision (réalisation, §10.5)** : le bloc titré et le tableau portent leurs
+> propres `desactive` / `invisiblePdf` dans l'agencement. Un **tableau** n'a pas de
+> lignée : son `mémo` est porté par les lignées de ses cases.
+
 ## 7. Schéma des tables (logique)
 
 ```
@@ -263,6 +269,8 @@ pas les scores ; le tableau d'historique d'un score est construit à partir des
 `valeurData` de la lignée (même provenance bilan/session).
 
 Invariants :
+- Les valeurs de `typeValeur` (familles de stockage) et la forme exacte de
+  `valeurData` par famille sont fixées au §10.4.
 - `typeValeur` doit rester cohérent avec le type du champ dans
   `traitement_champs_bilan` (source de vérité du type) — `typeValeur` est une
   **commodité de lecture** (quelle colonne lire sans jointure).
@@ -715,7 +723,8 @@ séance.
 - **Formulaire** (`champ_form.dart`, branche `TypeChamp.bodyChart`) : libellé,
   ligne « Fond : *nom* » avec miniature et bouton **Changer de fond** ;
   libellé remplacé seulement s'il était égal à l'ancien nom (R3.37).
-- **Annotation** (réalisation, #7 — R3.47–R3.53) :
+- **Annotation** (réalisation, #7 — R3.47–R3.53 ; modèle, gestes et rendu
+  détaillés au §10.11) :
   `AnnotationBodyChart` (Dart pur) = liste ordonnée d'`ObjetAnnotation`
   (`Trait(points[], couleur, taille)` | `Tampon(type, x, y, taille, couleur)`),
   `type` ∈ { croix, plus, rond, triangle, flecheBas, flecheBasMiroir },
@@ -791,7 +800,7 @@ séance.
   ou une colonne vide affiche encore son texte d'éditeur.
 - **Requête de recherche** : conservée par l'assistant (`_requete`) et
   réinjectée dans `AppSearchField.initialValue` au retour à la page 1.
-- **Réalisation** (#7) : même assistant ; chaque champ importé **naît en lignée**
+- **Réalisation** (#7/#8, détail §10.15) : même assistant ; chaque champ importé **naît en lignée**
   (`ligneeUuid` neuf) via le chemin d'instanciation-template (§2.1), score figé
   par lignée (§9.4) ; sections réordonnables (R8.3). L'assistant ne connaît pas
   le contexte : l'appelant (éditeur vs réalisation) applique soit la copie de
@@ -844,7 +853,569 @@ séance.
   depuis l'éditeur (modèle courant pré-coché).
 - **Exclusions** : données patient, bilans réalisés, favori, preLivre (R1.20).
 
-## 10. Traçabilité des décisions
+## 10. Réalisation d'un bilan (tâche #7 — R6, R7, R3.31, R3.47–R3.53)
+
+**Périmètre de #7** : créer un bilan dans un traitement à partir d'un modèle, le
+renseigner (tous les types de champs), l'enregistrer automatiquement, gérer ses
+attributs, son titre, sa date, son statut et ses tags, le supprimer.
+**Hors #7** : import de sections en direct et « Copier le bilan » (#8, §10.15),
+export PDF (#9), historique et courbes (2b), onglets Mémo et Suivi (2c). Les
+structures de #7 sont conçues pour que ces étapes s'y branchent sans migration.
+
+Le modèle de données (§2–§8) est repris **tel quel**, sans nouvelle table. Ce
+paragraphe fixe ce qui manquait : les **formats JSON**, la **mécanique
+d'écriture** et l'**interface**. Seule évolution de schéma envisagée : les
+colonnes sync-ready de `bilan_tag_liens` (§10.13, à valider).
+
+### 10.1 Vue d'ensemble
+
+```
+TraitementDetailScreen ─ onglet Bilans (BilansTab : liste, création)
+        │  push /patients/:id/traitements/:traitementId/bilans/:bilanUuid
+        ▼
+BilanDetailScreen ── ControleurBilan (ChangeNotifier : état + file d'écriture)
+   ├─ SectionNavigator / SectionPager        (partagés avec l'éditeur de modèle)
+   ├─ ElementSaisie (arbre de saisie) ─► ChampSaisie* + dispositions partagées
+   └─ dialogues : Réaliser (score), AnnotationDialog, visionneuses média
+        │                              │
+        ▼                              ▼
+   BilanRepository            ValeurBilanRepository ──► Drift : bilans,
+        ▲                                               traitement_champs_bilan,
+   Dart pur : AgencementBilan · DefinitionChamp ·       bilan_valeurs,
+   Instanciation · ValeurChamp · AnnotationBodyChart    bilan_tags / liens
+```
+
+Nouveaux fichiers (sous `lib/features/bilan/`) :
+
+| Dossier | Fichiers |
+|---|---|
+| `data/models/` | `agencement_bilan.dart`, `definition_champ.dart`, `instanciation.dart`, `valeur_champ.dart`, `annotation_body_chart.dart`, `statut_bilan.dart` |
+| `data/repositories/` | `bilan_repository.dart`, `valeur_bilan_repository.dart`, `bilan_tag_repository.dart` |
+| `presentation/screens/` | `bilan_detail_screen.dart` |
+| `presentation/widgets/disposition/` | `disposition_bloc.dart`, `disposition_tableau.dart`, `disposition_colonnes.dart` (§10.7) |
+| `presentation/widgets/saisie/` | `controleur_bilan.dart`, `element_saisie.dart`, `champ_saisie.dart` et un fichier par famille, `entete_element.dart`, `indicateur_enregistrement.dart`, `score_realisation.dart` |
+| `presentation/widgets/annotation/` | `annotation_dialog.dart`, `calque_painter.dart` |
+
+Côté traitements : `bilans_tab.dart` (onglet) et l'assistant de création.
+
+### 10.2 Agencement figé (`AgencementBilan`, JSON v1)
+
+Classe **Dart pur** (`agencement_bilan.dart`), mêmes conventions que
+`TemplateDefinition` : immuable, `encode` / `decode`, clé `version`, migration à
+la lecture, testable isolément. Stockée dans `bilans.agencement_snapshot`.
+
+```json
+{ "version": 1,
+  "sections": [
+    { "uuid": "…", "titre": "Examen", "elements": [
+      { "kind": "champ",    "uuid": "…", "ligneeUuid": "…",
+        "desactive": false, "invisiblePdf": false },
+      { "kind": "texte",    "uuid": "…", "contenu": "Consigne", "gras": false,
+        "italique": false, "invisiblePdf": false },
+      { "kind": "bloc",     "uuid": "…", "titre": "Épaule",
+        "desactive": false, "invisiblePdf": false, "elements": [ … ] },
+      { "kind": "tableau",  "uuid": "…", "titre": "Amplitudes",
+        "desactive": false, "invisiblePdf": false,
+        "cases": [[ { champ | texte } , null ]] },
+      { "kind": "colonnes", "uuid": "…", "titre": "", "colonnes": [[ … ], [ … ]] }
+    ] } ] }
+```
+
+- Même arbre que le modèle (§9.1.1). Un champ devient une **référence**
+  `ligneeUuid` ; les textes fixes sont recopiés (§3).
+- Les `uuid` d'élément sont **locaux au document** (clés de widgets, repli,
+  sélection). Ils sont **régénérés à chaque instanciation** : un même modèle
+  réalisé deux fois, ou une section importée deux fois (#8), ne produit aucun
+  doublon dans un document.
+- Attributs portés : champ, bloc, tableau = `desactive` + `invisiblePdf` ; texte =
+  `invisiblePdf` ; colonnes = aucun (R2.43). Un champ **en case de tableau** a ses
+  deux drapeaux à `false`, ignorés : seuls ceux du tableau comptent (R2.37).
+- **Héritage calculé, jamais copié** (R2.9, R6.3, R6.4) : `parcourir()` fournit,
+  pour chaque nœud, `desactiveEffectif` et `invisiblePdfEffectif` (propre ou d'un
+  ancêtre bloc / tableau). Le rendu et le PDF (#9) lisent ces deux valeurs.
+- API immuable : `lignees` (ensemble des `ligneeUuid` cités), `section(uuid)`,
+  `avecAttribut(uuidElement, attribut, valeur)` (limité à `desactive` /
+  `invisiblePdf`), `deplacerSection`, `ajouterSections` (#8), `parcourir()`.
+- Lecture défensive : un JSON illisible affiche « Ce bilan ne peut pas être
+  ouvert » (aucun plantage, aucune réparation silencieuse).
+
+### 10.3 Définition de lignée et instanciation
+
+`DefinitionChamp` (Dart pur) est la lecture d'une ligne de
+`traitement_champs_bilan` :
+
+| Propriété | Colonne | Remarque |
+|---|---|---|
+| `ligneeUuid` | `lignee_uuid` | |
+| `type` (`TypeChamp`) | `type` | valeur = `TypeChamp.name` (camelCase : `texteCourt`, `bodyChart`, `choixUnique`…). Les commentaires de colonne citant `texte_court`, `body_chart`, `cases`, `radio` sont **obsolètes** et à corriger |
+| `libelle` | `libelle` | `''` pour un champ en case (R2.37) |
+| `params` | `params_rendu` | **JSON complet** de `ChampModele.params` (options, bornes, plages, compact, précision, `scoreUuid`, `fondUuid` par défaut…) |
+| unité | `unite` | copie de `params['unite']`, pour la lecture directe de l'indicateur (R9.2) |
+| `scoreUuid` | `score_uuid` | copie de `params['scoreUuid']` (traçabilité) |
+| `scoreFige` | `definition_score_figee` | `ScoreDefinition` encodée, gel par lignée (§9.4) |
+| `suivi`, `memo` | `suivi`, `memo` | niveau traitement (§4) |
+
+`DefinitionChamp.champ` reconstruit un `ChampModele` (uuid = `ligneeUuid`,
+libellé, params). Tous les accesseurs existants (`options`, `echelleMin`,
+`compact`, `precision`…) et tous les widgets de rendu sont ainsi réutilisés sans
+second analyseur de `params`.
+
+**Instanciation** : fonction **pure** `instancier(sections, genererId, scoreDe)`
+dans `instanciation.dart`. Elle prend une **liste de sections** (tout le modèle
+à la création, quelques sections en enrichissement #8) et retourne les sections
+d'agencement et les `DefinitionChamp` à créer.
+
+1. Un champ = une **lignée neuve**, y compris en case de tableau et en colonne.
+2. Champ **hors case** : `suivi` et `memo` reprennent les attributs par défaut du
+   champ (`suivi` seulement si `type.suiviApplicable`).
+3. Champ **en case** : libellé `''`, `suivi = false`, `memo` = `memo` du tableau.
+4. **Score** : `scoreFige` = définition courante de la librairie, résolue par
+   `scoreDe(scoreUuid)` (le dépôt précharge `scoresReferences`). Score
+   introuvable : lignée créée sans définition figée, le champ affiche « Score
+   indisponible » et n'est pas saisissable (l'utilisateur est prévenu avant la
+   création, §10.12).
+5. **Body chart** : `params.fondUuid` = fond par défaut ; le fond effectif d'un
+   bilan vit dans la valeur (§10.4).
+6. Texte fixe, bloc, tableau, colonnes : pas de lignée.
+
+**`BilanRepository.creerDepuisModele(traitementUuid, templateUuid)`** : lit et
+décode le modèle, précharge les scores, appelle `instancier`, puis, dans **une
+seule transaction** (invariant 1, §3.1), insère les lignes
+`traitement_champs_bilan` et la ligne `bilans`. Titre par défaut « Bilan
+{nom du modèle} du {JJ/MM/AAAA} » (R7.2), `date` = jour courant à 00:00 locale
+(R7.3), `statut = a_completer` (R7.4), `templateSourceUuid` = modèle.
+
+### 10.4 Valeurs : `ValeurChamp` et formats de `valeurData`
+
+Modèle Dart pur (`valeur_champ.dart`), classe scellée. Il traduit une valeur
+vers `(typeValeur, valeurNum, valeurData)` et inversement. `valeurData` est
+**toujours un objet JSON** (extensible) ; `typeValeur` désigne la **famille de
+stockage** (commodité de lecture, §8.1) :
+
+| `typeValeur` | Types de champ | `valeurNum` | `valeurData` |
+|---|---|---|---|
+| `num` | mesure | la valeur | — |
+| `num` | échelle | la valeur (peut être null) | `{ "precision": "…" }` si saisie |
+| `texte` | texte court, texte long | — | `{ "texte": "…" }` |
+| `choix` | choix unique, liste déroulante | — | `{ "option": i, "precision"?: "…", "texte"?: "…" }` (`texte` : texte édité d'une liste à `texteEditable`) |
+| `choixMultiple` | choix multiple | — | `{ "options": [ { "option": i, "precision"?: "…" } ] }` trié par `i` |
+| `medias` | photo, vidéo | — | `{ "medias": [ { "id": "<uuid>", "ext": "jpg" } ] }` (ordre = ordre d'ajout) |
+| `bodyChart` | body chart | — | `{ "fondUuid"?: "…", "annotation"?: { … } }` (§10.11) |
+| `score` | score | — | `{ "version": 1, "saisie": { … }, "resultats": { "r1": 12.0, "r2": null }, "interpretation": { "texte": "…", "couleur": 4283215696, "modifiee": false }, "commentaire"?: "…" }` (§10.10) |
+
+Règles :
+
+- Les options d'un choix sont référencées par **index** : les options d'une
+  lignée sont immuables (§3), l'index est stable.
+- **Absence de ligne = non renseigné.** Une valeur « vide » n'est jamais écrite
+  et efface la ligne existante : texte vide (après `trim`), nombre null sans
+  précision, aucune option, aucun média, body chart sans annotation ni fond
+  surchargé, score sans saisie ni commentaire ni interprétation modifiée.
+- `fondUuid` n'est écrit que s'il **diffère du défaut** du champ ; fond effectif
+  = `valeur.fondUuid ?? params.fondUuid`.
+- Les médias ne stockent que `id` et `ext` : le chemin se reconstruit
+  (`bilans/<bilanUuid>/<id>`, §10.9).
+- **Lecture tolérante** : une famille inconnue ou un JSON invalide donne un
+  champ vide (journal local sans donnée patient), jamais une exception.
+- Écriture par **SELECT puis `update` ou `insert`** dans la transaction (patron
+  du §9.6.8) : `insertOnConflictUpdate` ne résout que le conflit sur la PK `id`
+  et lèverait la contrainte `UNIQUE (bilanUuid, ligneeUuid)`.
+
+### 10.5 Où s'écrit chaque attribut (R6, R7.14)
+
+| Attribut | Élément | Écrit dans | Portée |
+|---|---|---|---|
+| `desactive` | champ, bloc, tableau | agencement | ce bilan |
+| `invisiblePdf` | champ, texte, bloc, tableau | agencement | ce bilan |
+| `suivi` | champ (mesure, échelle, score) | `traitement_champs_bilan.suivi` | toute la lignée, donc tous les bilans du traitement qui en descendent |
+| `memo` | champ | `traitement_champs_bilan.memo` | toute la lignée |
+| `memo` | tableau | `memo` de **chaque lignée de ses cases** | toute la lignée de chaque case |
+
+- Un **tableau n'a pas de lignée** : son bouton `memo` est actif si toutes ses
+  cases-champs sont `memo`, et masqué s'il n'en a aucune (rien à épingler). Les
+  deux sources ne divergent pas : l'attribut est écrit à un seul endroit.
+- `suivi` et `memo` étant portés par la lignée, basculer l'un dans un bilan le
+  change dans les autres bilans de la lignée. Les infobulles le disent :
+  « Suivi (tous les bilans de ce traitement) ».
+
+### 10.6 Contrôleur et enregistrement automatique (R7.12, R7.13)
+
+`ControleurBilan` (`ChangeNotifier`) est créé par l'écran et détruit avec lui.
+Il charge le bilan (`BilanRepository.charger(uuid)` : ligne, agencement,
+`DefinitionChamp` du traitement, valeurs du bilan) puis porte tout l'état en
+mémoire. Un seul écran de bilan est ouvert à la fois : pas de flux Drift de
+rechargement.
+
+- **Lecture par champ** : `valeur(ligneeUuid)` renvoie un `ValueListenable`
+  propre au champ. Chaque champ s'abonne à sa seule valeur : une frappe ne
+  reconstruit pas la page. `notifyListeners` est réservé aux changements
+  structurels (attributs, ordre des sections, titre, date, statut, sélection).
+- **Écriture** : `ecrire(ligneeUuid, valeur, urgence)` met à jour le notificateur
+  tout de suite, puis inscrit la lignée dans la file `_enAttente`.
+  Délais : `frappe` **600 ms** (texte, mesure, précisions, commentaire, titre) ;
+  `discret` **150 ms** (choix, curseur, bascules, tampons). Injectables pour les
+  tests, comme l'horloge de l'éditeur de modèle.
+- **File** : une seule écriture en cours (chaîne de `Future`) ; dernière valeur
+  gagnante par lignée. Un lot = **une transaction** (`BilanRepository.appliquer`)
+  qui regroupe valeurs écrites ou effacées, agencement s'il a changé, bascules
+  `memo` / `suivi`, méta (titre, date, statut) et `bilans.dateMiseAJour`.
+- **`flush()`** écrit tout de suite ce qui attend. Il est appelé au changement de
+  section, aux états `paused` / `inactive` / `hidden` du cycle de vie, au retour
+  arrière (`PopScope` attend le flush) et au `dispose` (sans attente : le
+  dépôt ne dépend pas du widget).
+- **Échec** : les éléments restent en attente, l'indicateur passe en rouge
+  (« Échec de l'enregistrement — Réessayer »), un seul message par série
+  d'échecs ; nouvelle tentative à la modification suivante ou au bouton.
+- **`IndicateurEnregistrement`** (sous-titre de l'AppBar) : « Enregistrement… »,
+  « Enregistré » (coche), « Échec… ». Pas de bouton Sauvegarder, pas de
+  confirmation de sortie, pas de `BoutonSauvegarde`.
+- **Date et suivi (R7.13)** : rien à propager. La vue `v_valeurs_indicateur` lit
+  la date du bilan par jointure (`b.date`) ; modifier `bilans.date` déplace
+  toutes les valeurs de ce bilan.
+- **Verrouillage** : l'écran reste monté sous l'écran de verrouillage
+  (`VerrouillageSuperpose`), donc rien n'est perdu. Si l'OS tue le processus, la
+  perte est bornée par le délai de frappe, grâce au flush sur `paused`.
+
+### 10.7 Rendu : dispositions partagées et arbre de saisie
+
+Constat : `ElementCard` mélange rendu et édition (focus, glisser-déposer), et
+ses rendus de bloc, de tableau et de colonnes sont privés et rappellent
+`ElementCard`. `ChampApercu` est inerte (aucune valeur, aucun rappel).
+
+**Décision** : extraire la **mise en page** dans `widgets/disposition/`, trois
+widgets sans notion d'édition ni de saisie qui reçoivent leurs cellules par
+fonction de construction.
+
+| Widget | Contenu | Reçoit |
+|---|---|---|
+| `DispositionBloc` | ligne de titre (chevron, titre, suffixe), repli, conteneur sur fond de carte (`Material`, §9.6) | titre, suffixe, état de repli, enfants |
+| `DispositionTableau` | titre, `MesureColonnes` (cache), `repartirColonnes`, `Table`, défilement horizontal local | `TableauModele`, `cellule(ligne, colonne)` |
+| `DispositionColonnes` | titre facultatif, `Row` ou empilement sous 600 px, filets | `ColonnesModele`, `colonne(i, filet)` |
+
+- L'éditeur garde ses rendus (`_ContenuBloc`, `_ApercuTableau`,
+  `_ContenuColonnes`) comme **enveloppes minces** qui fournissent leurs
+  cellules (`ElementCard`, `_CaseVide`, `_ZoneColonne`). **Étape 7.0, sans
+  changement de comportement** ; les tests `template_editor_*`,
+  `tableau_colonnes_widget_test` et `assistant_import_sections_widget_test`
+  servent de filet.
+- Le tableau est mesuré sur un `TableauModele`. En réalisation, on en reconstruit
+  un depuis l'agencement et les définitions (`TableauBilan.enModele` : cases =
+  `ChampModele` sans libellé ou `TexteModele`). Les largeurs de colonnes sont donc
+  **identiques** à celles de l'éditeur (R2.42c).
+- **Arbre de saisie** (`widgets/saisie/`) : `ElementSaisie` (aiguillage sur
+  l'élément d'agencement), `ChampSaisie` (une famille par fichier, §10.9),
+  `TexteApercu` réutilisé, `EnteteElement` (§10.8). `ChampApercu` reste
+  l'aperçu inerte de l'éditeur ; son commentaire « base du widget de saisie » est
+  à corriger.
+- **Réutilisés tels quels** : `ChampEchelle` (déjà interactif), `ChoixCompact`,
+  `QuestionField`, `TexteApercu`, `ScoreResume`, `BodyChartApercu` (calque
+  ajouté, §10.11). **À adapter** : `IndicateursAttributs` gagne un constructeur
+  `depuis(Iterable<Attribut>)` (aujourd'hui `de(ElementModele)`) ;
+  `_BasculeAttribut` devient public (`BoutonBasculeAttribut`).
+- **Alternatives écartées** : injecter un constructeur de champ dans
+  `ElementCard` / `ActionsElement` (attache la saisie au focus et au glisser de
+  l'éditeur, risque de régression sur ses 215 tests) ; dupliquer la mise en page
+  (deux implémentations de la répartition des colonnes à garder identiques).
+
+### 10.8 Libellé, attributs et désactivé (R7.15–R7.18)
+
+`EnteteElement` est la ligne de libellé de : champ **hors case** (au-dessus de la
+saisie, R2.26), titre de bloc (après le chevron), titre de tableau (visible même
+sans titre dès qu'un attribut est actif ou affichable) et texte fixe (bouton à
+droite). Le bloc colonnes n'en a pas (aucun attribut). La hauteur de ligne est
+**réservée à 36 px** (taille d'un bouton) pour éviter tout saut vertical au
+survol.
+
+| État | Affichage |
+|---|---|
+| Repos | libellé + icônes grises des attributs **actifs** (`IndicateursAttributs.depuis`) |
+| Survol (souris) ou focus (tactile, clavier) | libellé + **boutons** de tous les attributs applicables, identiques à l'éditeur (bascule outline / pleine sur pastille `secondary`) |
+| Désactivé | libellé (le type à défaut) + **seul** le bouton / l'icône « désactivé » ; contenu **non construit** (replié) et ligne grisée à 45 % ; valeurs conservées ; autres attributs masqués mais conservés |
+| Descendant d'un bloc ou tableau désactivé | non affiché (le parent est replié) |
+| Invisible PDF | aucun effet à l'écran, seulement l'icône (R7.18) |
+
+- **Focus = élément sélectionné**, un seul à la fois. Un `Listener` en
+  `onPointerDown` pose la sélection avec une **garde par événement** (l'élément le
+  plus profond l'emporte, ses ancêtres ignorent le même événement). Un
+  `TextField` ne propage pas son tap, donc un `Focus(onFocusChange)` sélectionne
+  l'élément quand son champ reçoit le clavier. Un tap dans le vide ou un
+  changement de section retire la sélection. **À valider par prototype** (7.x).
+- Les bascules `desactive` / `invisiblePdf` écrivent l'agencement ; `memo` /
+  `suivi` écrivent la lignée (§10.5).
+
+### 10.9 Saisie par type
+
+| Type | Widget | Écriture | Particularités |
+|---|---|---|---|
+| texte court / long | `TextField` | `frappe` | contrôleur créé une fois ; aucune resynchronisation pendant la frappe |
+| mesure | `TextField` numérique | `frappe` | clavier décimal ; accepte `,` et `.` ; filtre `[-0-9.,]` ; texte non convertible : bordure d'erreur « Nombre attendu », rien n'est écrit, retour à la dernière valeur écrite à la perte du focus ; affichage sans `.0` final ; unité en suffixe |
+| échelle | `ChampEchelle(valeur, onChanged)` | `discret` | `null` (croix) efface la ligne ; précision en `TextField` |
+| choix unique / multiple | `ChoixCompact` ou `RadioListTile` / `CheckboxListTile` | `discret` ; précisions `frappe` | précision par option cochée (multiple) ou globale (unique) ; décocher retire la précision de l'option |
+| liste déroulante | `DropdownButtonFormField` | `discret` | si `texteEditable`, champ texte pré-rempli sous la liste |
+| photo | grille de vignettes, **4 max** | `discret` | voir ci-dessous |
+| vidéo | une vignette | `discret` | voir ci-dessous |
+| body chart | `BodyChartApercu` + **Annoter** | à la validation du dialogue | §10.11 |
+| score | résultats + **Réaliser** | §10.10 | §10.10 |
+
+**Stockage des médias** :
+`MediaService.saveEncrypted(octets, 'bilans/<bilanUuid>/<mediaUuid>')`, soit le
+fichier `media/bilans/<bilanUuid>/<mediaUuid>.enc`. La valeur ne garde que `id`
+et `ext`. Les **chemins sont relatifs**, contrairement aux avatars et à la
+signature qui stockent aujourd'hui un chemin absolu (à reprendre avant la
+Phase 3, hors #7). Ajouts à `MediaService` :
+
+- `lireMediaRelatif`, `supprimerMediaRelatif`, `supprimerDossierMedia`
+  (suppression de `bilans/<bilanUuid>/`) ;
+- `choisirImage(source, maxCote: 1600, qualite: 85) → Uint8List?`, qui factorise
+  la capture de `pickAndSaveAvatar` ;
+- `showSourcePicker(avecSuppression: false)` (le libellé fixe « Supprimer la
+  photo » n'a pas lieu d'être ici) ;
+- `static bool get videoDisponible` (Android ou iOS).
+
+**Photo** (R3.4) : 4 images au plus. Mobile : feuille caméra / galerie ; la
+galerie accepte la sélection multiple, **tronquée** aux places restantes avec un
+message d'information (le paramètre `limit` de `pickMultiImage` n'est pas fiable
+sur Android, flutter/flutter#148735). Bureau : « Choisir une image » (pas de
+caméra) ; `image_picker` n'y redimensionne pas, l'original est conservé.
+Vignettes en `Image.memory(cacheWidth: 240)`, octets déchiffrés mis en cache par
+un `FutureProvider.autoDispose.family`. Un tap ouvre une visionneuse plein
+écran ; supprimer une vignette demande confirmation, le fichier étant effacé
+après l'écriture de la valeur.
+
+**Vidéo** (R3.5) : Android et iOS seulement. `pickVideo(camera, maxDuration: 15 s)`
+puis `video_compress` (qualité moyenne), `saveEncrypted`, et suppression des
+fichiers source et compressé dans un `finally`. Lecture par `video_player`
+(paquet officiel, sans Windows) via `withDecryptedTempFile`, fichier temporaire
+supprimé à la fermeture du dialogue. Sous Windows : carte « Vidéo non
+disponible sur ce système », ni capture ni lecture. Jamais exportée en PDF.
+
+### 10.10 Score à la réalisation (R3.31, R4.6, R4.13, R4.14)
+
+- **Définition figée** : le champ lit toujours `DefinitionChamp.scoreFige`, jamais
+  la librairie (R4.8, §9.4). `ScoreApercu` (éditeur) continue de lire la
+  définition vivante.
+- **Page** : libellé, bouton **Réaliser**, `ScoreResume` (résultats nommés, « — »
+  tant que non réalisé), **interprétation** (texte et couleur) avec un crayon pour
+  en modifier le texte et « Rétablir la proposition » une fois modifiée, puis le
+  **commentaire** libre multiligne.
+- **Dialogue Réaliser** : `showAppFormModal(maxWidth: 720)`. Son corps est
+  `ScoreFormulaire(definition, saisie, onChanged)`, extrait de `ScoreTester`
+  (qui devient un enveloppeur à état local, utilisé par l'éditeur de modèle et
+  l'éditeur de score). Boutons « Réinitialiser » et « Fermer ». Chaque réponse
+  est écrite **au fil de l'eau** par `ecrire` (cohérent avec R7.12) : pas de
+  Valider ni d'Annuler, la page derrière se met à jour.
+- **Calcul** : à chaque changement de `saisie`, `definition.evaluer(saisie)` donne
+  `resultats` (un `double?` par `r…`, `null` si la formule échoue) et
+  l'interprétation proposée. Tant que `interpretation.modifiee` est faux, texte
+  et couleur suivent la proposition ; une fois modifiée, ils sont conservés
+  (§8.1).
+- **Formats de `saisie`** en mémoire (ceux de `QuestionField`) : `double`
+  (mesure), `Set<int>` (cases), `int` (radio). En JSON : nombre, liste d'index
+  triée, entier. Une question absente vaut 0 (R4.14).
+- **La page affiche les valeurs stockées**, sans recalcul : un bilan ancien se
+  relit à l'identique même si le moteur de formules évolue. `ScoreResume` reçoit
+  une vue neutre (résultats nommés + interprétation) construite soit depuis une
+  `EvaluationScore` (éditeur, dialogue), soit depuis la valeur stockée.
+- `valeurNum` reste `null` ; le suivi d'un score est un tableau d'historique
+  construit sur `valeurData` (2b, R6.6).
+
+### 10.11 Body chart : annotation (R3.47–R3.53)
+
+**Modèle** `AnnotationBodyChart` (Dart pur, `annotation_body_chart.dart`),
+stocké dans `valeurData.annotation` :
+
+```json
+{ "version": 1, "objets": [
+  { "type": "trait",  "couleur": 4294198070, "taille": 1,
+    "points": [0.1203, 0.4410, 0.1250, 0.4466] },
+  { "type": "tampon", "forme": "croix", "couleur": 4280391411, "taille": 1,
+    "x": 0.4200, "y": 0.3100 } ] }
+```
+
+- Coordonnées **normalisées 0–1** par rapport au fond (R3.43). `points` est une
+  liste plate `[x0, y0, x1, y1, …]` pour limiter la taille du JSON.
+- `taille` = cran 0 / 1 / 2, jamais des pixels. Le rendu convertit par le plus
+  petit côté du fond : trait **0,4 / 0,8 / 1,4 %**, diamètre du tampon
+  **3 / 5 / 8 %** (valeurs v1 à affiner à l'usage). L'aspect est donc identique à
+  l'écran, dans la page et dans le PDF.
+- `forme` ∈ `croix`, `plus`, `rond`, `triangle`, `flecheBas`, `flecheBasMiroir`.
+  `couleur` = ARGB parmi les 6 valeurs de R3.49 (§9.6.6).
+- **Échantillonnage** : un point n'est gardé que s'il s'écarte d'au moins 0,002
+  du précédent ; arrondi à 4 décimales ; simplification de Ramer-Douglas-Peucker
+  (tolérance 0,0008) à la fin du trait. Un trait de plusieurs secondes tient en
+  quelques centaines d'octets.
+
+**`AnnotationDialog`** (`widgets/annotation/`) : reçoit le fond effectif et
+l'annotation initiale, retourne `ResultatAnnotation(fondUuid, annotation)?`
+(`null` = annulé).
+
+- **Mise en page** (R3.47) : barre supérieure, fond au centre, barre latérale
+  droite. Sous 600 px, « Changer de fond » et « Tout effacer » passent dans un
+  menu « ⋮ » ; la barre latérale défile si la hauteur manque (smartphone en
+  paysage).
+- **Gestes** : `InteractiveViewer` en **montage hybride** (comportement vérifié
+  dans le code de Flutter 3.47). `panEnabled` vaut `false` par défaut : un doigt
+  ne déplace pas la page. Le tracé, le tampon et la gomme se lisent par un
+  `Listener` (événements bruts, hors de l'arène des gestes) placé dans l'enfant,
+  qui compte aussi les pointeurs. À partir de **deux pointeurs**, `panEnabled`
+  passe à `true` (un déplacement à deux doigts sans pincement est sinon classé
+  « déplacement » et ignoré) et le **trait en cours est annulé**. La molette, les
+  bornes de zoom (1× à 6×) et l'inertie sont fournies par le widget.
+  **Repli** si le passage de un à deux doigts n'est pas fiable sur tablette :
+  `Listener` + matrice de zoom maintenue par le dialogue (zoom, molette et bornes
+  à écrire). **Risque technique : à prototyper en premier, sur tablette.**
+- **Rendu** en deux couches : objets validés (`CustomPainter`, repeint à chaque
+  ajout ou suppression) et trait en cours (`ValueNotifier`), pour ne pas tout
+  repeindre à chaque point.
+- **`CalquePainter(annotation, rectFond, surligne)`** est partagé avec la page
+  (`BodyChartApercu`, lecture seule) et le PDF (#9, aplatissement par
+  `PictureRecorder`).
+- **Rectangle du fond** : calculé depuis le **ratio intrinsèque** de l'image
+  (résolu une fois par fond, `fondRatioProvider`), jamais depuis les contraintes
+  du parent. La page place le fond dans un `AspectRatio` et peint le calque dans
+  ce même rectangle ; le calque ne dérive pas d'un recadrage.
+- **Conversion** : point écran → (x, y) ∈ [0, 1] par l'inverse de la matrice de
+  zoom puis du rectangle du fond.
+- **Gomme** : distance point-segment pour un trait, distance au centre pour un
+  tampon, tolérance **14 px écran** indépendante du zoom. L'objet le plus proche
+  est surligné pendant le contact (souris : au survol) ; il est supprimé au
+  relâchement, ce qui permet de glisser vers une autre cible (R3.52).
+- **Annuler / rétablir** : deux piles de commandes inversibles (ajout,
+  suppression, effacement total) ; toute nouvelle action vide la pile rétablir.
+- **Changer de fond** : `choisirFond` ; si le calque n'est pas vide, confirmation
+  puis calque vidé (R3.38). Le fond du dialogue change, rien n'est écrit avant
+  **Valider**.
+- **Valider** : le contrôleur écrit `{ fondUuid?, annotation? }` (§10.4). **Annuler**
+  demande confirmation s'il y a des modifications non validées (R3.41).
+- **Fond introuvable** : la page affiche la carte d'erreur discrète (R3.44) et
+  **Annoter** est inactif.
+
+### 10.12 Écrans : liste, création, bilan
+
+**Onglet Bilans** (`BilansTab`, dans `TraitementDetailScreen`). Liste triée par
+date décroissante puis création décroissante (R7.9). Chaque carte montre le
+titre, la date, le statut (couleur **et** texte) et les tags. État vide habituel.
+Le bouton « Ajouter » de la fiche, aujourd'hui sans action sur tous les onglets,
+devient **« Nouveau bilan »** sur l'onglet Bilans ; les autres onglets sont
+inchangés.
+
+**Création** : `showAppFormModal` « Nouveau bilan » liste les modèles
+(`templatesProvider`, favoris en tête) avec recherche. Au choix :
+- si `TemplateDefinition.problemes()` n'est pas vide, une confirmation liste les
+  problèmes (« Créer quand même ») ;
+- sinon le bilan est **créé tout de suite** (titre par défaut, date du jour,
+  « À compléter ») et ouvert ; titre et date s'y modifient.
+Sans modèle, un message oriente vers la Base Bilan. #8 ajoutera ici « Copier un
+bilan existant » (R8.4).
+
+**Route** : `/patients/:id/traitements/:traitementId/bilans/:bilanUuid`, hors
+shell (plein écran). Les identifiants entiers existants servent à l'en-tête
+(rappel du nom du patient) ; le bilan est chargé par `uuid`.
+
+**`BilanDetailScreen`** :
+- AppBar `primary` : retour (avec flush), titre (tap : renommer via `NomForm`),
+  sous-titre « Patient · Traitement » + `IndicateurEnregistrement`, menu « ⋮ »
+  (Supprimer le bilan ; Copier et Exporter PDF viendront avec #8 et #9).
+- **Bandeau fixe** sous l'AppBar : puces **Statut** (menu à 4 valeurs, R7.5),
+  **Date** (sélecteur de date, plafonnée au jour courant) et **Tags** (modal),
+  défilement horizontal si étroit.
+- Puis `SectionNavigator` (même préférence onglets / rail que l'éditeur),
+  `CustomScrollView` limité à 860 px, `SectionPager` en haut et en bas (R7.10).
+- Navigateur : `onAdd`, `onImport` (#8), `onRename`, `onDelete` valent `null`
+  (boutons masqués). `onReorder` est réel : il écrit l'ordre dans l'agencement
+  (R7.10, R8.3).
+- **`StatutBilan`** (`statut_bilan.dart`) : énumération Dart avec code stocké
+  (`a_completer`, `a_finaliser`, `a_envoyer`, `a_jour`), libellé et couleur ;
+  `fromCode` tolérant (code inconnu → À compléter). Aucune transition
+  automatique (R7.5).
+
+### 10.13 Tags de bilan (R7.8)
+
+- `BilanTagRepository` (CRUD, liens par `uuid`) calqué sur `TagRepository`.
+- Réglages : écran « Tags de bilan » (`/settings/tags-bilan`), à côté de « Tags ».
+  `TagsSettingsScreen` est factorisé en `GestionTagsView`, paramétrée par une vue
+  neutre `TagVue(cle, nom, couleur)` et des rappels de création, édition et
+  suppression ; deux écrans la consomment. Sinon ~200 lignes dupliquées.
+- Sélection dans le bilan : modal à `FilterChip` (patron `_EditTraitementSheet`),
+  **écriture immédiate** à chaque bascule, lien « Gérer » vers les réglages.
+- Supprimer un tag supprime ses liens (cascade).
+- **Recommandé, à valider** : donner à `bilan_tag_liens` un `uuid`, une
+  `dateCreation` et une `dateMiseAJour` **maintenant** (`schemaVersion` 4, table
+  vide, donc aucun backfill), conformément à la convention sync-ready. Sinon la clé
+  naturelle `(bilanUuid, tagUuid)` sert d'identité.
+
+### 10.14 Intégrité, suppression et nettoyage
+
+- **Invariant 1** (§3.1) : la création est atomique (§10.3).
+- **Suppression d'un bilan** : une transaction supprime le bilan (la cascade
+  retire valeurs et liens de tags), puis les **lignées orphelines** du traitement,
+  c'est-à-dire celles de ce bilan qui ne sont citées par aucun autre agencement du
+  traitement et n'ont aucune ligne `suivi_valeurs` (2c). Les agencements restants
+  sont décodés en Dart (exact) plutôt que cherchés par `LIKE`. Après le commit,
+  le dossier `media/bilans/<bilanUuid>/` est supprimé.
+- **Confirmation** : « Supprimer ce bilan ? Ses valeurs, photos, vidéos et
+  annotations seront supprimées. » ; si des champs suivis ont des valeurs : « Les
+  courbes de suivi perdront les valeurs de ce bilan. » Action irréversible.
+- **Suppression d'un traitement ou d'un patient** : la cascade SQL ne supprime pas
+  les `.enc`. `TraitementRepository.delete` et `PatientRepository.delete` relèvent
+  d'abord les `bilanUuid` concernés, puis nettoient les dossiers média après la
+  suppression en base (la base est prioritaire ; un fichier orphelin ne restaure
+  aucune donnée, comme pour l'avatar).
+- **Comptage de références des fonds** (§9.3) : `nombreReferences` ajoute
+  `traitement_champs_bilan.params_rendu`. Sans cela, le fond par défaut d'un
+  champ jamais annoté (donc sans ligne de valeur) pourrait être supprimé
+  physiquement après suppression du modèle.
+- **Lecture défensive** : lignée citée mais absente → carte « Champ
+  introuvable » ; valeur illisible → champ vide.
+
+### 10.15 Compatibilité avec #8, #9, 2b et 2c
+
+- **#8 Enrichissement** (R8.1–R8.3) : `instancier` accepte déjà une liste de
+  sections. Transaction : nouvelles lignées + `agencement.ajouterSections`.
+  `importerSectionsDeModele` fournit les `SectionModele` copiés ; l'appelant les
+  instancie. Le réordonnancement existe déjà (§10.12).
+- **#8 Copier le bilan** (R8.4–R8.6) : nouvelle ligne `bilans`, agencement
+  identique (uuid d'éléments régénérés), **mêmes lignées**, `valeurData` recopiée,
+  médias copiés vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id`, statut
+  « À compléter », date du jour. L'historique n'est pas copié : la continuité est
+  portée par la lignée (R9.3).
+- **#9 PDF** : lit `parcourir()` (états effectifs), `DefinitionChamp`,
+  `ValeurChamp`, `CalquePainter` et `repartirColonnes`.
+- **2b** : ajouter l'index `bilan_valeurs(ligneeUuid)` avec la requête du §7.1
+  (l'unicité `(bilanUuid, ligneeUuid)` ne couvre pas une recherche par lignée).
+- **2c** : l'onglet Mémo lit `traitement_champs_bilan.memo` ; pour un tableau, le
+  regroupement se fait par l'agencement.
+
+### 10.16 Sécurité (esprit HDS)
+
+- Pas de `share_plus`. Médias déchiffrés **en mémoire** (`MemoryImage`) ou dans un
+  fichier temporaire supprimé dans un `finally`.
+- Tout fichier temporaire contenant une image ou une vidéo de patient (cache de
+  `image_picker`, sortie de `video_compress`) est supprimé après chiffrement, même
+  en cas d'erreur. Le code actuel des avatars ne le fait pas ; #7 ne le reproduit pas.
+- Valeurs, commentaires et annotations restent dans la base SQLCipher. Aucune
+  valeur de bilan dans les journaux.
+
+### 10.17 Points à valider et écarts de spec
+
+| # | Sujet | Proposition retenue | Alternative |
+|---|---|---|---|
+| 1 | Création | immédiate, titre et date modifiables ensuite | formulaire titre + date avant création |
+| 2 | Score | écriture au fil de l'eau, pas de Valider / Annuler | validation à la fermeture du dialogue |
+| 3 | Interprétation et commentaire | modifiables **sur la page** (crayon) | dans le dialogue |
+| 4 | Élément désactivé | le bouton de réactivation n'apparaît qu'au survol ou au focus (2 taps au tactile) | bouton toujours visible |
+| 5 | Mémo d'un tableau | propagé aux lignées de ses cases | mémo non proposé sur un tableau |
+| 6 | Suppression d'un bilan | prévue (§10.14), **absente de la spec** | — |
+| 7 | Tags de bilan | écran dédié + factorisation de la vue de gestion | duplication de l'écran |
+| 8 | `bilan_tag_liens` | ajouter `uuid` + dates (`schemaVersion` 4) | clé naturelle seule |
+| 9 | Date du bilan | plafonnée au jour courant | libre |
+| 10 | Gestes d'annotation | `InteractiveViewer` hybride (`Listener` + `panEnabled` selon le nombre de doigts), prototype d'abord | `Listener` + matrice maison (repli si le passage 1 → 2 doigts est peu fiable) |
+| 11 | Chemins média | relatifs pour les nouveaux médias | absolus comme les avatars |
+| 12 | Photos et vidéo | 1600 px / 85 % ; `video_player` ajouté ; pas de lecture sous Windows | — |
+
+**Écarts reportés dans `requirements.md`** : suppression d'un bilan (R7.19) ; gestion des tags de bilan (R7.20) ; plafond de la date (R7.21) ; réactivation d'un élément désactivé (R7.22) ; interprétation et commentaire du score (R3.54) ; mémo d'un tableau (R6.1).
+
+## 11. Traçabilité des décisions
 
 1. Séparation **structure figée / valeurs requêtables** (résout figer vs requêter, R9).
 2. **Deux uuid** : `bilanUuid` + `ligneeUuid` ; `champUuid` abandonné (redondant).
@@ -861,4 +1432,11 @@ séance.
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
 15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections affichées une à une via un **navigateur** réordonnable (onglets **ou** rail latéral, à trancher à l'usage — §9.6.1) + boutons **précédente / suivante** en haut et en bas (éditeur **et** réalisation) ; palette à **droite** ; **blocs titrés imbricables** (3 niveaux max) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
-```
+16. **Réalisation (tâche #7, §10)** : aucune nouvelle table ; **agencement** en `AgencementBilan` (Dart pur, JSON v1, références `ligneeUuid`, uuid d'élément régénérés, héritage des états calculé) ; **instanciation** par fonction pure réutilisable par l'enrichissement (#8) ; **`DefinitionChamp`** = ligne de `traitement_champs_bilan` (`params_rendu` = JSON complet des params, type = `TypeChamp.name`) ; **valeurs** en familles de stockage (`num`, `texte`, `choix`, `choixMultiple`, `medias`, `bodyChart`, `score`), absence de ligne = non renseigné, options par index.
+17. **Enregistrement automatique (§10.6)** : contrôleur à valeurs observables par champ, file d'écriture sérielle, délais 600 ms (frappe) / 150 ms (discret), flush sur changement de section, cycle de vie et retour ; la date du bilan n'a rien à propager (jointure de la vue).
+18. **Rendu (§10.7)** : extraction de trois dispositions partagées (bloc, tableau, colonnes) plutôt que double mode de `ElementCard` ou duplication ; `ChampApercu` reste inerte ; arbre de saisie dédié.
+19. **Attributs à la réalisation (§10.5, §10.8)** : `desactive` / `invisiblePdf` dans l'agencement, `memo` / `suivi` dans la lignée (mémo d'un tableau porté par les lignées de ses cases) ; survol ou focus affiche les boutons, désactivé prioritaire et replié.
+20. **Médias de bilan (§10.9)** : chemins relatifs `bilans/<bilanUuid>/<id>`, 4 photos max à 1600 px, vidéo Android / iOS seulement, suppression des temporaires patient, nettoyage des dossiers à la suppression de bilan, de traitement et de patient.
+21. **Score réalisé (§10.10)** : définition figée par lignée, écriture au fil de l'eau, page alimentée par les valeurs stockées (pas de recalcul à la relecture).
+22. **Annotation (§10.11)** : calque vectoriel normalisé 0–1, tailles en crans relatifs au plus petit côté du fond, gestes par `InteractiveViewer` hybride (repli : matrice maison), painter partagé page / dialogue / PDF.
+23. **Intégrité (§10.14)** : suppression de bilan avec lignées orphelines et médias, comptage de références des fonds étendu à `traitement_champs_bilan.params_rendu`.

@@ -296,6 +296,8 @@ Template / Bilan
 > 51. The **tampons** SHALL être **6 symboles fixes** (sans rotation libre) : **croix**, **plus**, **rond**, **triangle**, **flèche diagonale (pointe vers le bas)** et son **miroir** (flèche diagonale inverse, pointe vers le bas). WHEN le kiné touche la zone de dessin avec l'outil tampon THEN le symbole SHALL être posé **centré sur le point touché**, à la **taille** (R3.50) et la **couleur** (R3.49) courantes.
 > 52. The **gomme** SHALL supprimer l'**objet entier** (trait ou tampon) le plus proche du toucher, dans un **rayon de tolérance** ; l'objet visé SHALL être **surligné** au survol avant suppression. **Annuler** retire la dernière action (tracé, tampon ou effacement) et **rétablir** la réapplique ; **rétablir** est **invalidé par toute nouvelle action** (deux piles). **Tout effacer** vide le calque après **confirmation** (et reste annulable).
 > 53. The dialogue SHALL permettre un **zoom simple par geste** (pincer pour zoomer, deux doigts pour déplacer) ; le **tracé** se fait à **un doigt**. Le zoom est **purement visuel** : les objets restent en **coordonnées relatives au fond** (0–1, R3.43), inchangées par le zoom. **Valider** applique le calque à la valeur du bilan (R3.43, chiffré) ; **Annuler** ferme sans l'appliquer, avec **confirmation** s'il y a des modifications non validées (R3.41).
+>
+> 54. **Réalisation du score : interprétation et commentaire** (précise R3.31, R4.6, R4.13). Dans la **page** du bilan, l'**interprétation** proposée SHALL être **modifiable** par le kiné (texte ; la couleur de la proposition est conservée), avec une action **Rétablir la proposition** une fois modifiée, et le **commentaire libre** SHALL se saisir sous elle. Ni l'un ni l'autre ne se trouve dans le dialogue **Réaliser**, dont chaque réponse est enregistrée au fil de l'eau (R7.12).
 
 ### Requirement 4 — Librairie de scores et moteur de formules
 
@@ -338,7 +340,7 @@ Template / Bilan
 
 #### Acceptance Criteria
 
-1. The chaque champ et chaque bloc SHALL porter quatre attributs : **désactivé**, **invisible à l'export PDF**, **mémo**, **suivi**. *Précision (retour d'essai 6.x, à reprendre en respécification)* : seuls les attributs **applicables** sont portés — **bloc titré** : désactivé et invisible PDF uniquement (mémo et suivi concernent une valeur, pas un conteneur ; un ancien `memo` / `suivi` posé sur un bloc est ignoré à la lecture) ; **tableau** : désactivé, invisible PDF, mémo ; **texte fixe** : invisible PDF ; **champ** : les quatre, `suivi` réservé aux valeurs chiffrées (R6.6).
+1. The chaque champ et chaque bloc SHALL porter quatre attributs : **désactivé**, **invisible à l'export PDF**, **mémo**, **suivi**. *Précision (retour d'essai 6.x, à reprendre en respécification)* : seuls les attributs **applicables** sont portés — **bloc titré** : désactivé et invisible PDF uniquement (mémo et suivi concernent une valeur, pas un conteneur ; un ancien `memo` / `suivi` posé sur un bloc est ignoré à la lecture) ; **tableau** : désactivé, invisible PDF, mémo ; **texte fixe** : invisible PDF ; **champ** : les quatre, `suivi` réservé aux valeurs chiffrées (R6.6). *Mémo d'un tableau* : un tableau n'ayant pas de valeur propre, son attribut **mémo** s'applique à **chacun des champs de ses cases** (sans effet s'il ne contient aucun champ).
 2. WHEN un template définit la valeur par défaut d'un attribut THEN cette valeur SHALL être **héritée** par le bilan réalisé, ET SHALL rester **modifiable** à la réalisation.
 3. WHEN un champ/bloc est **désactivé** à la réalisation THEN il SHALL se replier et se griser, ET SHALL ne pas apparaître à l'export PDF.
 4. WHEN un champ est **invisible à l'export PDF** THEN il SHALL rester renseignable et visible dans l'app, mais SHALL être exclu du PDF.
@@ -366,7 +368,19 @@ Template / Bilan
 > **Précisions de réalisation (décisions du 7 novembre)**
 >
 > 12. The **enregistrement** d'un bilan réalisé SHALL être **automatique, au fil de l'eau** : chaque modification est enregistrée sans bouton Sauvegarder.
-> 13. The **valeur d'un champ marqué suivi** SHALL être datée de la **date du bilan** dans lequel elle est saisie, même si elle est modifiée ensuite.
+> 13. The **valeur d'un champ marqué suivi** SHALL être datée de la **date du bilan** dans lequel elle est saisie, même si elle est modifiée ensuite. WHEN la date du bilan est modifiée THEN les dates de ses valeurs suivi SHALL suivre cette nouvelle date.
+> 14. The **quatre attributs** (désactivé, invisible PDF, mémo, suivi) SHALL pouvoir être modifiés **à la réalisation**, pour chaque élément, dans les limites des attributs applicables (R6.1, R2.27).
+> 15. **Affichage au repos** : le principe de rappel de R2.30 SHALL être conservé, à savoir des icônes grisées des attributs actifs, placées à la fin du libellé de l'élément (champ, bloc, tableau).
+> 16. **Affichage au survol ou au focus** : à la place du rappel, l'ensemble des boutons d'attributs applicables SHALL s'afficher, identiques à ceux de l'éditeur (bascules outline / pleine, R2.27).
+> 17. **Désactivé prioritaire** : l'état désactivé SHALL primer sur les autres attributs. Un élément désactivé SHALL n'afficher que son libellé (ou son type, à défaut) suivi du bouton **désactivé**, sélectionné selon la même règle que ci-dessus. Les autres attributs SHALL être masqués mais conservés, et réapparaître à la réactivation.
+> 18. **Invisible PDF** n'a aucun effet à l'écran pendant la réalisation ; il ne joue que sur l'export PDF (R6.4).
+>
+> **Précisions complémentaires (design §10)**
+>
+> 19. **Suppression d'un bilan** : le kiné SHALL pouvoir supprimer un bilan, après une **confirmation** qui rappelle que ses valeurs, photos, vidéos et annotations seront supprimées (et, si des champs suivis ont des valeurs, que les courbes de suivi perdent celles de ce bilan). La suppression est **irréversible** et retire aussi les champs du traitement qu'aucun autre bilan ne cite plus.
+> 20. **Tags de bilan** (précise R7.8) : la librairie de tags de bilan SHALL se gérer (création, édition, suppression) dans un **écran dédié des Paramètres**, distinct de celui des tags de traitement ; supprimer un tag le retire de tous les bilans. L'application d'un tag à un bilan SHALL être **immédiate**, sans validation.
+> 21. **Date du bilan** (précise R7.3) : la date SHALL pouvoir être antidatée mais SHALL **ne pas dépasser le jour courant**.
+> 22. **Réactivation** (précise R7.17) : le bouton **désactivé** d'un élément désactivé SHALL s'afficher, comme les autres boutons d'attributs, **au survol ou au focus** (R7.16) ; au repos, l'élément montre l'icône grisée de rappel (R7.15).
 
 ### Requirement 8 — Enrichissement en direct et copie de bilan
 
