@@ -3,6 +3,7 @@ import '../../../../../core/common/formula/formula.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/score_definition.dart';
 import '../choix_compact.dart';
+import '../densite_options.dart';
 
 /// Rendu d'un élément du formulaire de score : question, texte ou résultat.
 ///
@@ -63,7 +64,7 @@ class _QuestionFieldState extends State<QuestionField> {
   }
 
   Widget _titre(String libelle) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.only(bottom: 4),
         child: Text(libelle, style: Theme.of(context).textTheme.titleSmall),
       );
 
@@ -75,23 +76,18 @@ class _QuestionFieldState extends State<QuestionField> {
   Widget _texte(SousChampScore s) {
     final theme = Theme.of(context).textTheme;
     final titre = s.styleTexte == StyleTexte.titre;
-    final base = titre
-        ? theme.titleLarge?.copyWith(color: AppColors.primary)
-        : theme.bodyMedium;
-    final style = base?.copyWith(
-      fontWeight: s.gras ? FontWeight.w700 : null,
-      fontStyle: s.italique ? FontStyle.italic : null,
-    );
+    final style = titre
+        ? styleTitreScore(context, s)
+        : theme.bodyMedium?.copyWith(
+            fontWeight: s.gras ? FontWeight.w700 : null,
+            fontStyle: s.italique ? FontStyle.italic : null,
+          );
     final texte = Text(s.libelle, style: style);
     if (!titre) return texte;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(height: 20, thickness: 1.5, color: AppColors.secondary),
-        texte,
-      ],
-    );
+    return Padding(padding: const EdgeInsets.only(top: 4), child: texte);
   }
+
+
 
   /// Question compacte : libellé + bouton segmenté sur la même ligne
   /// ([ChoixCompact], partagé avec les champs à choix des modèles).
@@ -155,18 +151,15 @@ class _QuestionFieldState extends State<QuestionField> {
       children: [
         _titre(s.libelle),
         for (var i = 0; i < s.options.length; i++)
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: coches.contains(i),
-            title: Text(s.options[i].libelle),
-            secondary: widget.afficherValeurs
+          LigneCase(
+            libelle: s.options[i].libelle,
+            coche: coches.contains(i),
+            valeur: widget.afficherValeurs
                 ? _valeurOption(s.options[i].valeur)
                 : null,
             onChanged: (v) {
               final set = {...coches};
-              v == true ? set.add(i) : set.remove(i);
+              v ? set.add(i) : set.remove(i);
               widget.onChanged?.call(set);
             },
           ),
@@ -191,13 +184,11 @@ class _QuestionFieldState extends State<QuestionField> {
         children: [
           _titre(s.libelle),
           for (var i = 0; i < s.options.length; i++)
-            RadioListTile<int>(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              toggleable: true,
-              value: i,
-              title: Text(s.options[i].libelle),
-              secondary: widget.afficherValeurs
+            LigneRadio(
+              libelle: s.options[i].libelle,
+              valeur: i,
+              reclicDeselectionne: true,
+              valeurDiscrete: widget.afficherValeurs
                   ? _valeurOption(s.options[i].valeur)
                   : null,
             ),
@@ -246,3 +237,13 @@ class _QuestionFieldState extends State<QuestionField> {
     );
   }
 }
+
+/// Style d'un texte « titre » : celui de l'en-tête d'un bloc titré du bilan
+/// (titleMedium, primary, semi-gras — voir `_ContenuBloc`). Partagé avec
+/// l'en-tête des groupes repliables du formulaire de réalisation.
+TextStyle? styleTitreScore(BuildContext context, SousChampScore s) =>
+    Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: AppColors.primary,
+          fontWeight: s.gras ? FontWeight.w700 : FontWeight.w600,
+          fontStyle: s.italique ? FontStyle.italic : null,
+        );

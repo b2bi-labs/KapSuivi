@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/models/fichier_echange_bilan.dart';
 import '../../../data/repositories/echange_bilan_repository.dart';
@@ -63,19 +64,12 @@ Future<void> ouvrirImportBilan(BuildContext context, WidgetRef ref) async {
   final analyse = await ref.read(echangeBilanRepositoryProvider).analyser(fichier);
   if (!context.mounted) return;
 
-  await showDialog<void>(
+  await showAppFormModal<void>(
     context: context,
-    builder: (_) => Dialog(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 600,
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        child: RecapImportBilan(analyse: analyse),
-      ),
-    ),
+    title: 'Importer des éléments',
+    maxWidth: 600,
+    scrollable: false,
+    body: (_) => RecapImportBilan(analyse: analyse),
   );
 }
 
@@ -136,25 +130,9 @@ class _RecapImportState extends ConsumerState<RecapImportBilan> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text('Importer des éléments',
-                    style: Theme.of(context).textTheme.titleLarge),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: 'Fermer',
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
         if (f.description.trim().isNotEmpty || f.versionApp.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -168,7 +146,8 @@ class _RecapImportState extends ConsumerState<RecapImportBilan> {
               ],
             ),
           ),
-        const Divider(height: 16),
+        if (f.description.trim().isNotEmpty || f.versionApp.isNotEmpty)
+          const Divider(height: 16),
         Flexible(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),

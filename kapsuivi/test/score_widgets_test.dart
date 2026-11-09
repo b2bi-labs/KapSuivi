@@ -2,6 +2,7 @@
 // mode compact des questions à options.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kapsuivi/core/theme/app_colors.dart';
 import 'package:kapsuivi/features/bilan/data/models/score_definition.dart';
 import 'package:kapsuivi/features/bilan/presentation/widgets/score/question_field.dart';
 import 'package:kapsuivi/features/bilan/presentation/widgets/score/sous_champ_form.dart';
@@ -73,7 +74,8 @@ void main() {
       expect(find.byType(Divider), findsNothing);
     });
 
-    testWidgets('titre : séparateur au-dessus', (tester) async {
+    testWidgets('titre : style de l\'en-tête d\'un bloc titré du bilan',
+        (tester) async {
       await tester.pumpWidget(_app(const QuestionField(
         element: SousChampScore(
           id: '',
@@ -82,7 +84,10 @@ void main() {
           styleTexte: StyleTexte.titre,
         ),
       )));
-      expect(find.byType(Divider), findsOneWidget);
+      final style = texteRendu(tester, 'Partie A').style!;
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.color, AppColors.primary);
+      expect(find.byType(Divider), findsNothing);
     });
   });
 

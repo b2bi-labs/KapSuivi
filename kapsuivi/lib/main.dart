@@ -5,10 +5,10 @@ import 'core/database/app_database.dart';
 import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode_provider.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'core/widgets/mode_immersif_android.dart';
 import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
-
-final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,13 +17,18 @@ void main() async {
   final encryption = EncryptionService();
   final db = await openAppDatabase(encryption);
 
+  // Thème enregistré, lu avant le premier affichage (évite un flash de thème).
+  final themeInitial = await const ThemeModeStore().charger();
+
   runApp(
     ProviderScope(
       overrides: [
         // Injecte la DB dans le provider global
         appDatabaseProvider.overrideWithValue(db),
+        themeModeProvider.overrideWith((_) => ThemeModeNotifier(themeInitial)),
       ],
-      child: const KapSuiviApp(),
+      // Plein écran immersif sur Android (barres système masquées).
+      child: const ModeImmersifAndroid(child: KapSuiviApp()),
     ),
   );
 }

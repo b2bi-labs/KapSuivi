@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../data/models/echelle_definition.dart';
 
 /// Curseur d'**échelle** à pas discrets (R3.18–R3.24), partagé par l'aperçu de
@@ -177,33 +178,14 @@ class ChampEchelle extends StatelessWidget {
   }
 
   Future<void> _saisirClavier(BuildContext context) async {
-    final ctrl =
-        TextEditingController(text: valeur == null ? '' : _format(valeur!));
-    final v = await showDialog<double?>(
+    final v = await showAppFormModal<double?>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Valeur'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType:
-              const TextInputType.numberWithOptions(decimal: true, signed: true),
-          decoration: InputDecoration(
-              helperText: 'Entre ${_format(min)} et ${_format(max)}',
-              suffixText: unite),
-          onSubmitted: (_) =>
-              Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, null),
-              child: const Text('Annuler')),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-                ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))),
-            child: const Text('Valider'),
-          ),
-        ],
+      title: 'Valeur',
+      maxWidth: 360,
+      body: (_) => _SaisieValeurForm(
+        initiale: valeur == null ? '' : _format(valeur!),
+        aide: 'Entre ${_format(min)} et ${_format(max)}',
+        unite: unite,
       ),
     );
     if (v != null) _definir(v);
@@ -214,6 +196,62 @@ class ChampEchelle extends StatelessWidget {
     return arrondi == arrondi.roundToDouble()
         ? arrondi.toInt().toString()
         : arrondi.toString();
+  }
+}
+
+/// Formulaire de saisie clavier d'une valeur numérique (dans
+/// `showAppFormModal`). Ferme avec le nombre saisi (virgule ou point), ou null
+/// si le texte n'est pas un nombre.
+class _SaisieValeurForm extends StatefulWidget {
+  const _SaisieValeurForm({
+    required this.initiale,
+    required this.aide,
+    this.unite,
+  });
+
+  final String initiale;
+  final String aide;
+  final String? unite;
+
+  @override
+  State<_SaisieValeurForm> createState() => _SaisieValeurFormState();
+}
+
+class _SaisieValeurFormState extends State<_SaisieValeurForm> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initiale);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _valider() =>
+      Navigator.pop(context, double.tryParse(_ctrl.text.replaceAll(',', '.')));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _ctrl,
+          autofocus: true,
+          keyboardType:
+              const TextInputType.numberWithOptions(decimal: true, signed: true),
+          decoration: InputDecoration(
+              helperText: widget.aide, suffixText: widget.unite),
+          onSubmitted: (_) => _valider(),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: _valider,
+          icon: const Icon(Icons.check),
+          label: const Text('Valider'),
+        ),
+      ],
+    );
   }
 }
 

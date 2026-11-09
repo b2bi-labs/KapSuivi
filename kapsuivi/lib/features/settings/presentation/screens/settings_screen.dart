@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../main.dart';
+import '../../../../core/theme/theme_mode_provider.dart';
+import '../../../../core/utils/breakpoints.dart';
+import '../../../../core/widgets/corps_sans_app_bar.dart';
 
 /// Écran principal des paramètres de l'application.
 class SettingsScreen extends ConsumerWidget {
@@ -10,10 +12,10 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    // Écran large : le rail indique déjà « Paramètres », pas d'AppBar.
+    final large = estEcranLarge(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Paramètres')),
-      body: ListView(
+    final liste = ListView(
         children: [
           const _SectionHeader('Praticien'),
           ListTile(
@@ -29,7 +31,7 @@ class SettingsScreen extends ConsumerWidget {
             groupValue: themeMode,
             onChanged: (v) {
               if (v != null) {
-                ref.read(themeModeProvider.notifier).state = v;
+                ref.read(themeModeProvider.notifier).definir(v);
               }
             },
             child: const Column(
@@ -76,7 +78,11 @@ class SettingsScreen extends ConsumerWidget {
             enabled: false,
           ),
         ],
-      ),
+      );
+
+    return Scaffold(
+      appBar: large ? null : AppBar(title: const Text('Paramètres')),
+      body: large ? CorpsSansAppBar(child: liste) : liste,
     );
   }
 }

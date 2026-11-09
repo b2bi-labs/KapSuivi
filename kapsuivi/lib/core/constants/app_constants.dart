@@ -45,4 +45,7 @@ class AppConstants {
   static const String keyLastActivity = 'last_activity';
   static const String keyFailedPinAttempts = 'failed_pin_attempts';
   static const String keyPinLockoutUntil = 'pin_lockout_until';
+
+  /// Thème choisi (`system` / `light` / `dark`) — réglage propre à l'appareil.
+  static const String keyThemeMode = 'theme_mode';
 }

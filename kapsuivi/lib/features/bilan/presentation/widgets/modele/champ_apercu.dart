@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 import '../choix_compact.dart';
+import '../densite_options.dart';
+import '../liste_deroulante.dart';
 import 'body_chart_apercu.dart';
 import 'champ_echelle.dart';
 import 'score_apercu.dart';
@@ -37,8 +39,9 @@ class ChampApercu extends StatelessWidget {
     }
 
     final Widget saisie = switch (c.type) {
-      TypeChamp.texteCourt => _champTexte(lignes: 1),
-      TypeChamp.texteLong => _champTexte(lignes: 3),
+      TypeChamp.texteCourt => _champTexte(),
+      // Texte long : 2 lignes par défaut, extensible jusqu'à 4 avant défilement.
+      TypeChamp.texteLong => _champTexte(minLignes: 2, maxLignes: 4),
       TypeChamp.mesure => _mesure(c),
       TypeChamp.choixMultiple => _choixMultiple(c),
       TypeChamp.choixUnique => _choixUnique(c),
@@ -71,7 +74,7 @@ class ChampApercu extends StatelessWidget {
       children: [
         if (!masquerLibelle)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Row(
               children: [
                 Flexible(
@@ -91,10 +94,14 @@ class ChampApercu extends StatelessWidget {
     return colonne;
   }
 
-  static Widget _champTexte({required int lignes}) => TextField(
+  static Widget _champTexte({int minLignes = 1, int maxLignes = 1}) =>
+      TextField(
         readOnly: true,
-        minLines: lignes,
-        maxLines: lignes,
+        minLines: minLignes,
+        maxLines: maxLignes,
+        // Multiligne : Entrée insère un saut de ligne (règle design.md).
+        keyboardType: maxLignes > 1 ? TextInputType.multiline : null,
+        textInputAction: maxLignes > 1 ? TextInputAction.newline : null,
         decoration: const InputDecoration(isDense: true),
       );
 
@@ -153,59 +160,20 @@ class ChampApercu extends StatelessWidget {
           : _precision();
 
   /// Choix multiple : avec précision, chaque option porte son champ de
-  /// précision **sur la même ligne**, à la taille du texte de l'option (saisi
-  /// pour chaque option cochée à la réalisation).
-  static Widget _choixMultiple(ChampModele c) {
-    if (!c.precision) {
-      return Column(
+  /// précision **sur la même ligne** (saisi pour chaque option cochée à la
+  /// réalisation). Mise en page commune : [LigneCase] (densite_options.dart).
+  static Widget _choixMultiple(ChampModele c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final o in c.options)
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: false,
-              title: Text(o.libelle),
+            LigneCase(
+              libelle: o.libelle,
+              coche: false,
               onChanged: (_) {},
+              fin: c.precision ? const _ChampPrecisionLigne() : null,
             ),
         ],
       );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final o in c.options)
-          Builder(builder: (context) {
-            final style = Theme.of(context).textTheme.bodyMedium;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Checkbox(value: false, onChanged: (_) {}),
-                  Flexible(flex: 2, child: Text(o.libelle, style: style)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      readOnly: true,
-                      style: style,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'Précision',
-                        hintStyle: style?.copyWith(color: Colors.grey),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 6),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-      ],
-    );
-  }
 
   static Widget _choixUnique(ChampModele c) => RadioGroup<int>(
         groupValue: null,
@@ -214,25 +182,21 @@ class ChampApercu extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < c.options.length; i++)
-              RadioListTile<int>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: i,
-                title: Text(c.options[i].libelle),
-              ),
+              LigneRadio(libelle: c.options[i].libelle, valeur: i),
             if (c.precision) _precisionDuType(c),
           ],
         ),
       );
-
-  static Widget _liste(ChampModele c) => DropdownButtonFormField<int>(
+  /// Liste déroulante : choix courant sur une ligne (ellipse), options
+  /// affichées en entier (plusieurs lignes) une fois déroulée.
+  static Widget _liste(ChampModele c) => ListeDeroulante<int>(
         decoration: InputDecoration(
           isDense: true,
           helperText: c.texteEditable ? 'Texte modifiable après choix' : null,
         ),
-        items: [
+        options: [
           for (var i = 0; i < c.options.length; i++)
-            DropdownMenuItem(value: i, child: Text(c.options[i].libelle)),
+            (valeur: i, libelle: c.options[i].libelle),
         ],
         onChanged: (_) {},
       );
@@ -258,6 +222,25 @@ class ChampApercu extends StatelessWidget {
   }
 }
 
+/// Champ de précision placé sur la ligne d'une option (choix multiple).
+class _ChampPrecisionLigne extends StatelessWidget {
+  const _ChampPrecisionLigne();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium;
+    return TextField(
+      readOnly: true,
+      style: style,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'Précision',
+        hintStyle: style?.copyWith(color: Colors.grey),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      ),
+    );
+  }
+}
 /// Rendu d'un **texte** statique (paragraphe, R2.21) : gras / italique.
 class TexteApercu extends StatelessWidget {
   const TexteApercu({super.key, required this.texte, this.prefixe});

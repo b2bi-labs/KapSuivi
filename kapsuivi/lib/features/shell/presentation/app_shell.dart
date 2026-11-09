@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/breakpoints.dart';
 
 /// Shell responsive : NavigationRail (tablette) ou BottomNavigationBar (mobile).
 class AppShell extends StatelessWidget {
@@ -42,7 +43,7 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isTablet = MediaQuery.of(context).size.width >= 600;
+    final isTablet = estEcranLarge(context);
     final selectedIndex = _selectedIndex(context);
 
     if (isTablet) {

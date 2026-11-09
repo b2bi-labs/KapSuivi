@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/date_input_formatter.dart';
+import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/utils/ins_validator.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
+import '../../../../core/widgets/corps_sans_app_bar.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../widgets/gender_selector.dart';
 import '../../data/repositories/patient_repository.dart';
@@ -36,29 +38,34 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
     final query = _searchController.text;
     final patientsAsync = ref.watch(patientsSearchProvider(query));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Patients'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.sort),
-            tooltip: 'Trier',
-            onPressed: () {},
-          ),
-        ],
-      ),
-      body: Column(
+    // Écran large : le rail indique déjà « Patients », pas d'AppBar ; le bouton
+    // de tri passe sur la ligne de recherche.
+    final large = estEcranLarge(context);
+    final triBouton = IconButton(
+      icon: const Icon(Icons.sort),
+      tooltip: 'Trier',
+      onPressed: () {},
+    );
+
+    final contenu = Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: 'Rechercher un patient...',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      hintText: 'Rechercher un patient...',
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                if (large) triBouton,
+              ],
             ),
           ),
           Expanded(
@@ -82,7 +89,16 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
             ),
           ),
         ],
-      ),
+      );
+
+    return Scaffold(
+      appBar: large
+          ? null
+          : AppBar(
+              title: const Text('Patients'),
+              actions: [triBouton],
+            ),
+      body: large ? CorpsSansAppBar(child: contenu) : contenu,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddPatientSheet(context),
         icon: const Icon(Icons.person_add),

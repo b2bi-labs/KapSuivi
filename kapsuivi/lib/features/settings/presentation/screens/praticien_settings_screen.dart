@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/media_service.dart';
+import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/repositories/praticien_repository.dart';
-import '../widgets/signature_pad_dialog.dart';
+import '../widgets/signature_pad_form.dart';
 
 /// Écran "Informations praticien" (table singleton).
 class PraticienSettingsScreen extends ConsumerStatefulWidget {
@@ -227,9 +228,11 @@ class _PraticienSettingsScreenState
   }
 
   Future<void> _drawSignature() async {
-    final bytes = await showDialog<Uint8List?>(
+    final bytes = await showAppFormModal<Uint8List?>(
       context: context,
-      builder: (_) => const SignaturePadDialog(),
+      title: 'Signer',
+      maxWidth: 560,
+      body: (_) => const SignaturePadForm(),
     );
     if (bytes != null && mounted) {
       setState(() {

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/text_utils.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/repositories/template_repository.dart';
@@ -27,11 +28,13 @@ Future<List<SectionModele>?> importerSectionsDeModele(
   BuildContext context, {
   String? exclureTemplateUuid,
 }) {
-  return showDialog<List<SectionModele>>(
+  return showAppFormModal<List<SectionModele>>(
     context: context,
-    builder: (_) => Dialog(
-      child: _AssistantImportSections(exclureTemplateUuid: exclureTemplateUuid),
-    ),
+    title: 'Importer des sections',
+    maxWidth: 720,
+    scrollable: false,
+    body: (_) =>
+        _AssistantImportSections(exclureTemplateUuid: exclureTemplateUuid),
   );
 }
 
@@ -75,14 +78,11 @@ class _AssistantImportSectionsState
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 720, maxHeight: 680),
-      child: _apercu != null
-          ? _vueApercu(_apercu!)
-          : _source != null
-              ? _vueSections(_source!)
-              : _vueModeles(),
-    );
+    return _apercu != null
+        ? _vueApercu(_apercu!)
+        : _source != null
+            ? _vueSections(_source!)
+            : _vueModeles();
   }
 
   // ── Page 1 : modèle source ───────────────────────────────────────────────
@@ -92,7 +92,6 @@ class _AssistantImportSectionsState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _entete('Importer des sections'),
         AppSearchField(
           hint: 'Rechercher un modèle',
           // Conservée au retour depuis la page des sections (R2.53).
@@ -157,7 +156,7 @@ class _AssistantImportSectionsState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _entete(source.nom),
+        _sousTitre(source.nom),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Align(
@@ -243,7 +242,7 @@ class _AssistantImportSectionsState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _entete(section.titre.isEmpty ? 'Sans titre' : section.titre),
+        _sousTitre(section.titre.isEmpty ? 'Sans titre' : section.titre),
         Flexible(
           child: section.elements.isEmpty
               ? const _Vide('Cette section est vide.')
@@ -292,22 +291,15 @@ class _AssistantImportSectionsState
     );
   }
 
-  Widget _entete(String titre) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(titre,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600)),
-            ),
-            IconButton(
-              tooltip: 'Fermer',
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
+  /// Intitulé de l'étape (modèle source, section), sous le titre du modal.
+  Widget _sousTitre(String titre) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(titre,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.primary, fontWeight: FontWeight.w600)),
         ),
       );
 }

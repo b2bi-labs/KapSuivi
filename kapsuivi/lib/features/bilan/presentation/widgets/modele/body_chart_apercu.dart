@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/text_utils.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/repositories/fond_body_chart_repository.dart';
@@ -13,9 +14,12 @@ import '../../../data/repositories/fond_body_chart_repository.dart';
 /// fonds non masqués + recherche par nom. Un toucher **choisit immédiatement**
 /// (pas d'aperçu). Retourne le `FondBodyChart` choisi, ou null si annulé.
 Future<FondBodyChart?> choisirFond(BuildContext context) {
-  return showDialog<FondBodyChart>(
+  return showAppFormModal<FondBodyChart>(
     context: context,
-    builder: (_) => const Dialog(child: _SelecteurFond()),
+    title: 'Choisir un fond',
+    maxWidth: 640,
+    scrollable: false,
+    body: (_) => const _SelecteurFond(),
   );
 }
 
@@ -32,70 +36,48 @@ class _SelecteurFondState extends ConsumerState<_SelecteurFond> {
   @override
   Widget build(BuildContext context) {
     final fondsAsync = ref.watch(fondsBodyChartActifsProvider);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 640, maxHeight: 640),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text('Choisir un fond',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600)),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppSearchField(
+          hint: 'Rechercher un fond',
+          onChanged: (v) => setState(() => _requete = v),
+        ),
+        Flexible(
+          child: fondsAsync.when(
+            loading: () =>
+                const Center(child: CircularProgressIndicator.adaptive()),
+            error: (_, _) => const Center(child: Text('Erreur de chargement.')),
+            data: (fonds) {
+              final filtres = [
+                for (final f in fonds)
+                  if (TextUtils.correspond(f.nom, _requete)) f,
+              ];
+              if (fonds.isEmpty) {
+                return const _Vide('Aucun fond dans la librairie.');
+              }
+              if (filtres.isEmpty) {
+                return _Vide('Aucun résultat pour « $_requete ».');
+              }
+              return GridView.builder(
+                padding: const EdgeInsets.all(16),
+                shrinkWrap: true,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 160,
+                  childAspectRatio: 0.8,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
+                itemCount: filtres.length,
+                itemBuilder: (_, i) => _Miniature(
+                  fond: filtres[i],
+                  onTap: () => Navigator.pop(context, filtres[i]),
                 ),
-              ],
-            ),
+              );
+            },
           ),
-          AppSearchField(
-            hint: 'Rechercher un fond',
-            onChanged: (v) => setState(() => _requete = v),
-          ),
-          Flexible(
-            child: fondsAsync.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator.adaptive()),
-              error: (_, _) =>
-                  const Center(child: Text('Erreur de chargement.')),
-              data: (fonds) {
-                final filtres = [
-                  for (final f in fonds)
-                    if (TextUtils.correspond(f.nom, _requete)) f,
-                ];
-                if (fonds.isEmpty) {
-                  return const _Vide('Aucun fond dans la librairie.');
-                }
-                if (filtres.isEmpty) {
-                  return _Vide('Aucun résultat pour « $_requete ».');
-                }
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  shrinkWrap: true,
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 160,
-                    childAspectRatio: 0.8,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: filtres.length,
-                  itemBuilder: (_, i) => _Miniature(
-                    fond: filtres[i],
-                    onTap: () => Navigator.pop(context, filtres[i]),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

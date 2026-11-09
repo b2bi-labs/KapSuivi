@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_form_modal.dart';
 import '../../../traitements/data/repositories/tag_repository.dart';
 
 /// Écran de gestion des tags de traitement (création, édition, suppression).
@@ -88,16 +89,16 @@ class TagsSettingsScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, TraitementTag tag) async {
     final confirm = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog.adaptive(
+      builder: (dialogContext) => AlertDialog.adaptive(
         title: const Text('Supprimer ce tag ?'),
         content: Text(
             'Le tag "${tag.nom}" sera retiré de tous les traitements qui l\'utilisent.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Annuler')),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Supprimer'),
           ),
@@ -111,24 +112,25 @@ class TagsSettingsScreen extends ConsumerWidget {
 
   void _showTagDialog(BuildContext context, WidgetRef ref,
       {TraitementTag? tag}) {
-    showAdaptiveDialog(
+    showAppFormModal<void>(
       context: context,
-      builder: (_) => _TagDialog(tag: tag),
+      title: tag == null ? 'Nouveau tag' : 'Modifier le tag',
+      body: (_) => _TagForm(tag: tag),
     );
   }
 }
 
-// ── Dialog création/édition de tag ───────────────────────────────────────────
+// ── Formulaire création/édition de tag (showAppFormModal) ───────────────────
 
-class _TagDialog extends ConsumerStatefulWidget {
-  const _TagDialog({this.tag});
+class _TagForm extends ConsumerStatefulWidget {
+  const _TagForm({this.tag});
   final TraitementTag? tag;
 
   @override
-  ConsumerState<_TagDialog> createState() => _TagDialogState();
+  ConsumerState<_TagForm> createState() => _TagFormState();
 }
 
-class _TagDialogState extends ConsumerState<_TagDialog> {
+class _TagFormState extends ConsumerState<_TagForm> {
   late final TextEditingController _nomCtrl;
   late int _couleur;
 
@@ -151,60 +153,52 @@ class _TagDialogState extends ConsumerState<_TagDialog> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.tag != null;
-    return AlertDialog.adaptive(
-      title: Text(isEdit ? 'Modifier le tag' : 'Nouveau tag'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _nomCtrl,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Nom du tag',
-              prefixIcon: Icon(Icons.label_outline),
-            ),
-            textCapitalization: TextCapitalization.sentences,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _nomCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Nom du tag',
+            prefixIcon: Icon(Icons.label_outline),
           ),
-          const SizedBox(height: 20),
-          const Text('Couleur', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _palette.map((c) {
-              final selected = c == _couleur;
-              return GestureDetector(
-                onTap: () => setState(() => _couleur = c),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Color(c),
-                    shape: BoxShape.circle,
-                    border: selected
-                        ? Border.all(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            width: 3)
-                        : null,
-                  ),
-                  child: selected
-                      ? const Icon(Icons.check, color: Colors.white, size: 20)
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        const SizedBox(height: 20),
+        const Text('Couleur', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: _palette.map((c) {
+            final selected = c == _couleur;
+            return GestureDetector(
+              onTap: () => setState(() => _couleur = c),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: selected
+                      ? Border.all(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          width: 3)
                       : null,
                 ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
+                child: selected
+                    ? const Icon(Icons.check, color: Colors.white, size: 20)
+                    : null,
+              ),
+            );
+          }).toList(),
         ),
-        FilledButton(
+        const SizedBox(height: 20),
+        FilledButton.icon(
           onPressed: _save,
-          child: Text(isEdit ? 'Enregistrer' : 'Créer'),
+          icon: const Icon(Icons.check),
+          label: Text(isEdit ? 'Enregistrer' : 'Créer'),
         ),
       ],
     );

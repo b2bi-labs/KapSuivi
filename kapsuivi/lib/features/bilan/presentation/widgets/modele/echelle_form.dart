@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../data/models/echelle_definition.dart';
 import '../score/couleur_picker.dart';
 
@@ -303,36 +304,33 @@ class _EchelleFormState extends State<EchelleForm> {
   }
 
   Future<void> _choisirCouleur(int i) async {
-    final choix = await showAdaptiveDialog<int>(
+    final choix = await showAppFormModal<int>(
       context: context,
-      builder: (ctx) => AlertDialog.adaptive(
-        title: const Text('Couleur de la plage'),
-        content: SingleChildScrollView(
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final c in AppColors.palette)
-                InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.pop(ctx, c),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Color(c),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: _plages[i].couleur == c
-                              ? Theme.of(ctx).colorScheme.onSurface
-                              : Colors.grey.shade400,
-                          width: _plages[i].couleur == c ? 3 : 1),
-                    ),
-                  ),
+      title: 'Couleur de la plage',
+      maxWidth: 400,
+      body: (ctx) => Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final c in AppColors.palette)
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.pop(ctx, c),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: _plages[i].couleur == c
+                          ? Theme.of(ctx).colorScheme.onSurface
+                          : Colors.grey.shade400,
+                      width: _plages[i].couleur == c ? 3 : 1),
                 ),
-            ],
-          ),
-        ),
+              ),
+            ),
+        ],
       ),
     );
     if (choix != null) {

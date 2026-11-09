@@ -213,16 +213,16 @@ class _TraitementDetailScreenState
       case 'supprimer':
         final confirm = await showAdaptiveDialog<bool>(
           context: context,
-          builder: (_) => AlertDialog.adaptive(
+          builder: (dialogContext) => AlertDialog.adaptive(
             title: const Text('Supprimer ce traitement ?'),
             content: const Text(
                 'Tous les bilans, exercices et notes associés seront également supprimés.'),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(context, false),
+                  onPressed: () => Navigator.pop(dialogContext, false),
                   child: const Text('Annuler')),
               FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () => Navigator.pop(dialogContext, true),
                 style: FilledButton.styleFrom(backgroundColor: Colors.red),
                 child: const Text('Supprimer'),
               ),

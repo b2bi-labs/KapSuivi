@@ -3,6 +3,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/app_card.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../data/models/score_definition.dart';
+import '../liste_deroulante.dart';
 import 'couleur_picker.dart';
 import 'plage_form.dart';
 import 'regle_form.dart';
@@ -80,14 +81,14 @@ class InterpretationSection extends StatelessWidget {
       if (resultats.isEmpty)
         const _Info('Ajoutez un résultat de score pour définir des plages.')
       else
-        DropdownButtonFormField<String>(
-          initialValue: selection,
+        ListeDeroulante<String>(
+          valeur: selection,
           decoration: const InputDecoration(labelText: 'Résultat interprété'),
-          items: [
+          options: [
             for (final r in resultats)
-              DropdownMenuItem(
-                value: r.id,
-                child: Text(r.libelle.isEmpty ? r.id : '${r.id} · ${r.libelle}'),
+              (
+                valeur: r.id,
+                libelle: r.libelle.isEmpty ? r.id : '${r.id} · ${r.libelle}',
               ),
           ],
           onChanged: (id) => _maj(_interp.copyWith(resultatId: id)),

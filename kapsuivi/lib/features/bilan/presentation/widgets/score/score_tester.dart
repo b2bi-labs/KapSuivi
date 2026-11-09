@@ -19,6 +19,10 @@ class ScoreTester extends StatefulWidget {
 class _ScoreTesterState extends State<ScoreTester> {
   final Map<String, Object?> _saisie = {};
 
+  /// Groupes repliés, désignés par l'index de leur titre (état d'affichage
+  /// local, non enregistré).
+  final Set<int> _replies = {};
+
   /// Incrémenté pour reconstruire les champs (vide les saisies de mesure).
   int _generation = 0;
 
@@ -43,16 +47,59 @@ class _ScoreTesterState extends State<ScoreTester> {
             label: const Text('Réinitialiser'),
           ),
         ),
-        for (var i = 0; i < def.sousChamps.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _element(def.sousChamps[i], i, evaluation),
-          ),
+        ..._elements(def, evaluation),
         // Interprétation en fin de formulaire, comme à la réalisation.
         const SizedBox(height: 8),
         _Interpretation(definition: def, evaluation: evaluation),
       ],
     );
+  }
+
+  static bool _estTitre(SousChampScore s) =>
+      s.type == TypeSousChamp.texte && s.styleTexte == StyleTexte.titre;
+
+  Widget _ligne(ScoreDefinition def, int i, EvaluationScore evaluation) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: _element(def.sousChamps[i], i, evaluation),
+      );
+
+  /// Éléments du formulaire. Un texte de style **titre** ouvre un groupe
+  /// repliable qui couvre les éléments suivants jusqu'au titre suivant, dans
+  /// un cadre à fond clair comme le bloc titré du bilan. Les éléments avant le
+  /// premier titre, et un titre sans contenu, s'affichent à plat.
+  List<Widget> _elements(ScoreDefinition def, EvaluationScore evaluation) {
+    final champs = def.sousChamps;
+    final widgets = <Widget>[];
+    var i = 0;
+    while (i < champs.length) {
+      if (!_estTitre(champs[i])) {
+        widgets.add(_ligne(def, i, evaluation));
+        i++;
+        continue;
+      }
+      var fin = i + 1;
+      while (fin < champs.length && !_estTitre(champs[fin])) {
+        fin++;
+      }
+      if (fin == i + 1) {
+        widgets.add(_ligne(def, i, evaluation)); // titre sans contenu
+      } else {
+        final titre = i;
+        widgets.add(GroupeRepliableScore(
+          titre: champs[titre],
+          replie: _replies.contains(titre),
+          nombre: fin - i - 1,
+          onBasculer: () => setState(() =>
+              _replies.contains(titre) ? _replies.remove(titre) : _replies.add(titre)),
+          enfants: [
+            for (var k = i + 1; k < fin; k++) _ligne(def, k, evaluation),
+          ],
+        ));
+      }
+      i = fin;
+    }
+    return widgets;
   }
 
   Widget _element(SousChampScore s, int i, EvaluationScore evaluation) {
@@ -72,6 +119,86 @@ class _ScoreTesterState extends State<ScoreTester> {
       onChanged: s.type.estQuestion
           ? (v) => setState(() => _saisie[s.id] = v)
           : null,
+    );
+  }
+}
+
+/// Groupe **repliable** d'un formulaire de score : en-tête (chevron + titre, au
+/// style de l'en-tête d'un bloc titré du bilan) et [enfants] dans un cadre à
+/// fond clair, comme `_ContenuBloc` de l'éditeur de modèle.
+///
+/// Replié, le contenu reste **monté mais masqué** : les saisies et les champs
+/// de mesure conservent leur état.
+class GroupeRepliableScore extends StatelessWidget {
+  const GroupeRepliableScore({
+    super.key,
+    required this.titre,
+    required this.replie,
+    required this.nombre,
+    required this.onBasculer,
+    required this.enfants,
+  });
+
+  final SousChampScore titre;
+  final bool replie;
+
+  /// Nombre d'éléments du groupe (affiché une fois replié).
+  final int nombre;
+  final VoidCallback onBasculer;
+  final List<Widget> enfants;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: replie ? 'Déplier' : 'Replier',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(replie ? Icons.chevron_right : Icons.expand_more,
+                    color: AppColors.primary),
+                onPressed: onBasculer,
+              ),
+              Expanded(
+                child: Text(titre.libelle.isEmpty ? 'Sans titre' : titre.libelle,
+                    style: styleTitreScore(context, titre)),
+              ),
+              if (replie)
+                Text('$nombre élément${nombre > 1 ? 's' : ''}',
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+            ],
+          ),
+          Visibility(
+            visible: !replie,
+            maintainState: true,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 18, top: 2),
+              // Fond porté par un Material : les contrôles d'option peignent
+              // leur ink dessus (même principe que le bloc titré du bilan).
+              child: Material(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.cardDark
+                    : AppColors.cardLight,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Colors.grey.shade200),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: enfants,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

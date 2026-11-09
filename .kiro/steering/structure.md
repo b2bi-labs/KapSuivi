@@ -22,16 +22,18 @@ lib/
 │   │   └── auth_service.dart          # PIN + biométrie + session + verrouillage différé
 │   ├── theme/
 │   │   ├── app_colors.dart            # Palette de couleurs
-│   │   └── app_theme.dart             # ThemeData light + dark (Material 3)
+│   │   ├── app_theme.dart             # ThemeData light + dark (Material 3)
+│   │   └── theme_mode_provider.dart   # Thème choisi (clair / sombre / système), persisté en secure storage
 │   ├── utils/
 │   │   ├── ins_validator.dart         # Validation NIR (clé 97, Corse 2A/2B)
 │   │   ├── text_utils.dart            # Casse des noms + normalisation de recherche (casse/accents)
 │   │   └── media_service.dart         # Médias chiffrés (.enc) + copie NON chiffrée (fonds body chart)
 │   └── widgets/
 │       ├── app_card.dart              # Carte cliquable (hover arrondi + curseur main)
-│       ├── app_form_modal.dart        # Point d'entrée unique des formulaires modaux
+│       ├── app_form_modal.dart        # Point d'entrée unique des modaux (à utiliser au maximum, jamais showDialog direct)
 │       ├── app_search_field.dart      # Barre de recherche des listes + AucunResultat
 │       ├── app_snackbar.dart          # showAppSnackBar : messages succès / erreur / info
+│       ├── mode_immersif_android.dart # Plein écran immersif Android (immersiveSticky), réappliqué à la reprise
 │       ├── pin_keyboard_listener.dart # Saisie du PIN au clavier physique (lock + setup)
 │       └── section_tab_bar.dart       # Barre d'onglets interne (icône + label, pastille secondary)
 ├── features/
@@ -89,7 +91,7 @@ lib/
 │   │   ├── data/{models/praticien.dart, repositories/praticien_repository.dart}
 │   │   └── presentation/
 │   │       ├── screens/{settings_screen, tags_settings_screen, praticien_settings_screen}.dart
-│   │       └── widgets/signature_pad_dialog.dart
+│   │       └── widgets/signature_pad_form.dart
 │   └── shell/presentation/app_shell.dart   # NavigationRail / BottomNav responsive
 └── l10n/{app_fr.arb, app_en.arb}
 ```
@@ -97,6 +99,7 @@ lib/
 ## Conventions
 
 - **Feature-first** : chaque domaine sous `features/<feature>/` avec `data/` (models + repositories) et `presentation/` (screens + widgets + providers).
+- **Modaux** : tout contenu modal (formulaire, assistant, sélecteur, saisie ponctuelle) utilise **`showAppFormModal`** (`core/widgets/app_form_modal.dart`) **au maximum** ; pas de `showDialog` + `Dialog` ni de `showModalBottomSheet` direct. Seule exception : les confirmations (`AlertDialog.adaptive`). Un clic en dehors d'un modal ne le ferme pas. Détail : `.kiro/steering/design.md` (« Formulaires modaux »).
 - **Repositories** exposent des **StreamProviders** Riverpod pour un UI réactif (Drift `.watch()`).
 - **Widgets partagés** transverses dans `core/widgets/` (ex. `SectionTabBar`).
 - **Getters métier** (`nomComplet`, `initiales`, `estActif`) en extensions dans `app_database.dart`, jamais dans le `.g.dart`.

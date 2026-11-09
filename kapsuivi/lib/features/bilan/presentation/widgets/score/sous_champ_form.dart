@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/common/formula/formula.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/score_definition.dart';
 import 'formule_input.dart';
 
@@ -284,9 +285,14 @@ class _SousChampFormState extends State<SousChampForm> {
               controller: _libelleCtrl,
               // Aperçu immédiat de la mise en forme dans la saisie.
               style: TextStyle(
-                fontWeight: _gras ? FontWeight.w700 : FontWeight.normal,
+                fontWeight: _gras
+                    ? FontWeight.w700
+                    : (_styleTexte == StyleTexte.titre
+                        ? FontWeight.w600
+                        : FontWeight.normal),
                 fontStyle: _italique ? FontStyle.italic : FontStyle.normal,
-                fontSize: _styleTexte == StyleTexte.titre ? 20 : null,
+                fontSize: _styleTexte == StyleTexte.titre ? 16 : null,
+                color: _styleTexte == StyleTexte.titre ? AppColors.primary : null,
               ),
               autofocus: !_isEdit,
               autovalidateMode: AutovalidateMode.onUserInteraction,

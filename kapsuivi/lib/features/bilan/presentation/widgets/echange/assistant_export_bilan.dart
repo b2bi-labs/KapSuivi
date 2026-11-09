@@ -8,6 +8,7 @@ import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/text_utils.dart';
+import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
 import '../../../../../core/widgets/app_snackbar.dart';
 import '../../../data/repositories/echange_bilan_repository.dart';
@@ -36,19 +37,12 @@ class AssistantExportBilan extends ConsumerStatefulWidget {
 }
 
 Future<void> ouvrirExportBilan(BuildContext context, {String? modelePreCoche}) {
-  return showDialog<void>(
+  return showAppFormModal<void>(
     context: context,
-    builder: (_) => Dialog(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 560,
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        child: AssistantExportBilan(modelePreCoche: modelePreCoche),
-      ),
-    ),
+    title: 'Exporter des éléments',
+    maxWidth: 560,
+    scrollable: false,
+    body: (_) => AssistantExportBilan(modelePreCoche: modelePreCoche),
   );
 }
 
@@ -104,10 +98,8 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _header(context),
-        const Divider(height: 1),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: AppSearchField(
             hint: 'Filtrer par nom...',
             onChanged: (v) => setState(() => _requete = v),
@@ -253,23 +245,6 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
       ],
     );
   }
-
-  Widget _header(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text('Exporter des éléments',
-                  style: Theme.of(context).textTheme.titleLarge),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: 'Fermer',
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
-      );
 
   Widget _groupe({
     required String cle,

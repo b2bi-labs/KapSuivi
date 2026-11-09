@@ -867,6 +867,15 @@ paragraphe fixe ce qui manquait : les **formats JSON**, la **mécanique
 d'écriture** et l'**interface**. Seule évolution de schéma envisagée : les
 colonnes sync-ready de `bilan_tag_liens` (§10.13, à valider).
 
+**Modaux de #7** : tous (création de bilan, dialogue Réaliser, annotation du body
+chart, tags, assistant d'import de sections en #8…) passent par
+**`showAppFormModal`**, utilisé au maximum (`scrollable: false` pour un contenu qui
+gère son défilement), sauf les simples confirmations (`AlertDialog.adaptive`).
+Si `AnnotationDialog` (quasi plein écran) dépasse ce que le helper permet, on
+**étend le helper** (paramètre de taille) au lieu de créer un dialogue à part. Un
+clic en dehors d'un modal ne le ferme pas (steering `design.md`, « Formulaires
+modaux »).
+
 ### 10.1 Vue d'ensemble
 
 ```
