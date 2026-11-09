@@ -48,4 +48,4 @@ Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 ## Plateforme
 
 - Permissions iOS caméra, photothèque et Face ID déclarées dans `Info.plist`.
-- La signature **release Android** n'utilise plus la clé debug ; un keystore de distribution doit être injecté par l'environnement CI/local avant publication.
+- La signature **release Android** n'utilise jamais la clé debug. `android/app/build.gradle.kts` lit `android/key.properties` (ignoré par git) : `storeFile`, `storePassword`, `keyAlias` (`kapsuivi`), `keyPassword`. Sans ce fichier, la release reste **non signée**. Le keystore de distribution (`kapsuivi-release.jks`, PKCS12, RSA 2048, validité 10 000 jours) est hors dépôt, dans `%USERPROFILE%\.kapsuivi\`. **À sauvegarder hors de la machine avec ses mots de passe** : le perdre empêche toute mise à jour d'une app déjà installée. Build : `flutter build apk --release` ; vérification : `apksigner verify --print-certs -v app-release.apk` (SDK Android, build-tools).
