@@ -1419,9 +1419,9 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 | 7 | Tags de bilan | écran dédié + factorisation de la vue de gestion | duplication de l'écran |
 | 8 | `bilan_tag_liens` | **tranché et fait** : `uuid` + dates ajoutés (`schemaVersion` 4) | clé naturelle seule |
 | 9 | Date du bilan | plafonnée au jour courant | libre |
-| 10 | Gestes d'annotation | `InteractiveViewer` hybride (`Listener` + `panEnabled` selon le nombre de doigts), prototype d'abord | `Listener` + matrice maison (repli si le passage 1 → 2 doigts est peu fiable) |
+| 10 | Gestes d'annotation | **validé** : `InteractiveViewer` hybride (`Listener` + `panEnabled` selon le nombre de doigts), prototype d'abord | `Listener` + matrice maison (repli si le passage 1 → 2 doigts est peu fiable) |
 | 11 | Chemins média | relatifs pour les nouveaux médias | absolus comme les avatars |
-| 12 | Photos et vidéo | 1600 px / 85 % ; `video_player` ajouté ; pas de lecture sous Windows | — |
+| 12 | Photos et vidéo | **validé** : 1600 px / 85 % ; `video_player` ajouté ; pas de lecture sous Windows | — |
 
 **Écarts reportés dans `requirements.md`** : suppression d'un bilan (R7.19) ; gestion des tags de bilan (R7.20) ; plafond de la date (R7.21) ; réactivation d'un élément désactivé (R7.22) ; interprétation et commentaire du score (R3.54) ; mémo d'un tableau (R6.1).
 

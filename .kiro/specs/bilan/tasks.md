@@ -48,6 +48,67 @@ réalisation ; l'export rend ce qui existe.
 
 > **Ordre de livraison de 6.6** : 6.6c (échelle) → 6.6a (tableau) → 6.6b (colonnes) → 6.6d (score) → 6.6e (body chart).
 
+- [ ] **#7 Réalisation d'un bilan** *(spécifié : R3.31, R3.47–R3.54, R6, R7,
+  R11 ; design §10 ; points §10.17 validés, dont #10 gestes d'annotation par
+  `InteractiveViewer` hybride avec prototype d'abord et #12 `video_player`
+  ajouté sans lecture sous Windows)*. Aucune nouvelle table ; schéma prêt
+  (`schemaVersion` 4, dont `bilan_tag_liens` sync-ready). Chaque étape se
+  termine par `flutter analyze` propre et des tests au vert.
+  - [ ] **7.0 Dispositions partagées** (§10.7) : extraire `DispositionBloc`,
+    `DispositionTableau`, `DispositionColonnes` dans `widgets/disposition/`.
+    L'éditeur garde des enveloppes minces. **Aucun changement de
+    comportement** ; filet : `template_editor_*`, `tableau_colonnes_widget_test`,
+    `assistant_import_sections_widget_test`.
+  - [ ] **7.1 Modèles Dart purs et repositories** (§10.2–§10.4, §10.14) :
+    `AgencementBilan` (JSON v1, `parcourir()` avec états effectifs),
+    `DefinitionChamp`, `instancier` (fonction pure), `ValeurChamp` (familles
+    `num` / `texte` / `choix` / `choixMultiple` / `medias` / `bodyChart` /
+    `score`), `StatutBilan` ; `BilanRepository` (`creerDepuisModele`
+    atomique, `charger`, `appliquer`, suppression avec lignées orphelines),
+    `ValeurBilanRepository` (SELECT puis update ou insert). Corriger les
+    commentaires obsolètes de `type` dans `bilan.dart`. Tests écrits en
+    premier, sans UI.
+  - [ ] **7.2 Onglet Bilans, création et écran du bilan** (§10.1, §10.6,
+    §10.12) : `BilansTab` (liste titre / date / statut / tags), création
+    immédiate depuis un modèle (avertissement si un score est introuvable),
+    `BilanDetailScreen` hors shell (route
+    `/patients/:id/traitements/:traitementId/bilans/:bilanUuid`),
+    `ControleurBilan` (valeurs observables par champ, file d'écriture
+    sérielle, délais 600 / 150 ms, `flush` sur section, cycle de vie et
+    retour), `IndicateurEnregistrement`, navigateur de sections et pager
+    partagés, titre / date (plafonnée au jour) / statut.
+  - [ ] **7.3 Saisie des champs simples** (§10.8, §10.9) : arbre
+    `ElementSaisie` / `ChampSaisie`, `EnteteElement` (rappel des attributs au
+    repos, boutons au survol ou au focus, désactivé prioritaire), texte court /
+    long, mesure, choix (unique, multiple, liste, compact, précisions),
+    échelle (`ChampEchelle` interactif), blocs, tableaux et colonnes en saisie ;
+    attributs `desactive` / `invisiblePdf` (agencement) et `memo` / `suivi`
+    (lignée, mémo d'un tableau propagé aux cases).
+  - [ ] **7.4 Photo et vidéo** (§10.9, §10.16) : photos 4 max à 1600 px / 85 %,
+    chemins relatifs `bilans/<bilanUuid>/<id>`, chiffrement `.enc`, suppression
+    des temporaires dans un `finally` ; vidéo Android / iOS seulement
+    (`video_player` ajouté, `video_compress` conditionné par plateforme),
+    champ vidéo non renseignable sous Windows avec message.
+  - [ ] **7.5 Score** (§10.10, R3.31, R3.54) : dialogue **Réaliser** via
+    `showAppFormModal` (écriture au fil de l'eau, définition figée par
+    lignée), résultats dans la page, interprétation modifiable avec
+    « Rétablir la proposition », commentaire libre.
+  - [ ] **7.6 Body chart et annotation** (§10.11, R3.47–R3.53) :
+    **prototype des gestes d'abord** (`InteractiveViewer` hybride, repli
+    `Listener` + matrice maison si le passage 1 → 2 doigts est peu fiable),
+    `AnnotationBodyChart` (vectoriel 0–1), `CalquePainter` partagé,
+    `AnnotationDialog` (crayon, 6 tampons, gomme par objet, annuler /
+    rétablir, Tout effacer, 6 couleurs, 3 tailles, changement de fond avec
+    confirmation). Étendre `showAppFormModal` si la taille quasi plein écran
+    l'exige.
+  - [ ] **7.7 Tags de bilan, suppression et nettoyage** (§10.13, §10.14,
+    R7.19, R7.20) : `BilanTagRepository` (uuid, dates), écran Paramètres
+    « Tags de bilan » (`GestionTagsView` factorisée avec `TagsSettingsScreen`),
+    sélecteur de tags à écriture immédiate, suppression d'un bilan avec
+    confirmation, nettoyage des dossiers média (bilan, traitement, patient),
+    `FondBodyChartRepository.nombreReferences` étendu à
+    `traitement_champs_bilan.params_rendu`.
+
 - [x] **#6 Librairie + éditeur de modèles de bilan** — toutes les étapes
   6.1 → 6.6 faites (`flutter analyze` propre, suite de tests au vert) :
   - [x] **6.1 Modèle et données** *(écrit sur Kiro Web, vérifié en local :
@@ -514,8 +575,9 @@ réalisation ; l'export rend ce qui existe.
   - Vérifié : `flutter analyze` propre + `test/bilan_schema_test.dart`
     (tables créées, vue interrogeable, FK uuid appliquées).
 
-Tâche en cours : **#6 Librairie + éditeur de modèles de bilan** (onglet
-« Modèles ») — prochaine étape : **6.6** (tableau, score, body chart, échelle).
+*(Note historique, #6 terminée ; tâche suivante : **#7**, voir son découpage
+plus haut.)* Tâche alors en cours : **#6 Librairie + éditeur de modèles de
+bilan** (onglet « Modèles »), étape **6.6** (tableau, score, body chart, échelle).
 À réutiliser : `AppSearchField` (liste), l'éditeur WYSIWYG du score (blocs
 réordonnables, brouillon + Sauvegarder), le rendu `QuestionField` et le bloc
 score (référence `scoreUuid`, dont dépend le refus de suppression d'un score).
