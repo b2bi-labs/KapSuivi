@@ -105,6 +105,44 @@ class BilanRepository {
         .watch();
   }
 
+  /// Problèmes à signaler **avant** de créer un bilan depuis [templateUuid]
+  /// (design §10.12) : défauts de structure du modèle (`problemes()`) et scores
+  /// référencés introuvables en librairie (le champ ne serait pas
+  /// saisissable). Liste vide = création sans avertissement.
+  Future<List<String>> problemesAvantCreation(String templateUuid) async {
+    final template = await (_db.select(_db.templates)
+          ..where((t) => t.uuid.equals(templateUuid)))
+        .getSingleOrNull();
+    if (template == null) return ['Le modèle est introuvable.'];
+    final TemplateDefinition modele;
+    try {
+      modele = TemplateDefinition.decode(template.structure);
+    } catch (_) {
+      return ['La structure du modèle est illisible.'];
+    }
+    final problemes = [...modele.problemes()];
+
+    final uuidsScores = modele.scoresReferences;
+    if (uuidsScores.isNotEmpty) {
+      final presents = {
+        for (final s in await (_db.select(_db.scores)
+              ..where((s) => s.uuid.isIn(uuidsScores)))
+            .get())
+          s.uuid,
+      };
+      for (final n in modele.noeuds) {
+        final e = n.element;
+        if (e is ChampModele &&
+            e.scoreUuid != null &&
+            !presents.contains(e.scoreUuid)) {
+          problemes.add('Le score de « ${e.libelle} » est introuvable : ce '
+              'champ ne sera pas saisissable.');
+        }
+      }
+    }
+    return problemes;
+  }
+
   /// Crée un bilan à partir d'un modèle et retourne son `uuid` (R7.1–R7.4).
   ///
   /// **Une seule transaction** (invariant 1, design §3.1) : les lignées et le

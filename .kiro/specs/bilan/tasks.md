@@ -54,12 +54,14 @@ réalisation ; l'export rend ce qui existe.
   ajouté sans lecture sous Windows)*. Aucune nouvelle table ; schéma prêt
   (`schemaVersion` 4, dont `bilan_tag_liens` sync-ready). Chaque étape se
   termine par `flutter analyze` propre et des tests au vert.
-  - [ ] **7.0 Dispositions partagées** (§10.7) : extraire `DispositionBloc`,
+  - [x] **7.0 Dispositions partagées** (§10.7) : extraire `DispositionBloc`,
     `DispositionTableau`, `DispositionColonnes` dans `widgets/disposition/`.
     L'éditeur garde des enveloppes minces. **Aucun changement de
     comportement** ; filet : `template_editor_*`, `tableau_colonnes_widget_test`,
-    `assistant_import_sections_widget_test`.
-  - [ ] **7.1 Modèles Dart purs et repositories** (§10.2–§10.4, §10.14) :
+    `assistant_import_sections_widget_test`. *Fait : `widgets/disposition/`
+    (3 widgets) ; `ElementCard` garde des enveloppes minces ; les 224 tests
+    existants passent sans modification.*
+  - [x] **7.1 Modèles Dart purs et repositories** (§10.2–§10.4, §10.14) :
     `AgencementBilan` (JSON v1, `parcourir()` avec états effectifs),
     `DefinitionChamp`, `instancier` (fonction pure), `ValeurChamp` (familles
     `num` / `texte` / `choix` / `choixMultiple` / `medias` / `bodyChart` /
@@ -67,8 +69,12 @@ réalisation ; l'export rend ce qui existe.
     atomique, `charger`, `appliquer`, suppression avec lignées orphelines),
     `ValeurBilanRepository` (SELECT puis update ou insert). Corriger les
     commentaires obsolètes de `type` dans `bilan.dart`. Tests écrits en
-    premier, sans UI.
-  - [ ] **7.2 Onglet Bilans, création et écran du bilan** (§10.1, §10.6,
+    premier, sans UI. *Fait : `statut_bilan`, `agencement_bilan`,
+    `definition_champ`, `instanciation`, `valeur_champ`, `bilan_repository`
+    (dont `problemesAvantCreation`), `valeur_bilan_repository` ; tests
+    `agencement_instanciation_test`, `valeur_champ_test`,
+    `bilan_repository_test`.*
+  - [x] **7.2 Onglet Bilans, création et écran du bilan** (§10.1, §10.6,
     §10.12) : `BilansTab` (liste titre / date / statut / tags), création
     immédiate depuis un modèle (avertissement si un score est introuvable),
     `BilanDetailScreen` hors shell (route
@@ -76,7 +82,11 @@ réalisation ; l'export rend ce qui existe.
     `ControleurBilan` (valeurs observables par champ, file d'écriture
     sérielle, délais 600 / 150 ms, `flush` sur section, cycle de vie et
     retour), `IndicateurEnregistrement`, navigateur de sections et pager
-    partagés, titre / date (plafonnée au jour) / statut.
+    partagés, titre / date (plafonnée au jour) / statut. *Fait ; 305 tests au
+    vert. Le contenu d'une section est un aperçu sommaire provisoire
+    (`_ContenuProvisoire`) en attendant 7.3 ; les **tags** de la liste et du
+    bandeau arrivent en 7.7 ; l'action Supprimer le bilan aussi. Tests :
+    `controleur_bilan_test`, `bilan_detail_screen_test`, `bilans_tab_test`.*
   - [ ] **7.3 Saisie des champs simples** (§10.8, §10.9) : arbre
     `ElementSaisie` / `ChampSaisie`, `EnteteElement` (rappel des attributs au
     repos, boutons au survol ou au focus, désactivé prioritaire), texte court /

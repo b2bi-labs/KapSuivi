@@ -49,13 +49,18 @@ lib/
 │   │   │   │   ├── session_suivi.dart# SessionsSuivi, SuiviValeurs
 │   │   │   │   ├── bilan_tag.dart    # BilanTags, BilanTagLiens
 │   │   │   │   ├── score_definition.dart  # Modèle métier JSON d'un score (Dart pur, v2)
-│   │   │   │   └── template_definition.dart # Structure d'un modèle de bilan (Dart pur, arbre JSON v1)
-│   │   │   └── repositories/{fond_body_chart_repository, score_repository, template_repository}.dart
+│   │   │   │   ├── template_definition.dart # Structure d'un modèle de bilan (Dart pur, arbre JSON v1)
+│   │   │   │   ├── agencement_bilan.dart  # Agencement figé d'un bilan réalisé (Dart pur, JSON v1)
+│   │   │   │   ├── definition_champ.dart, instanciation.dart # Lignée de champ + instanciation d'un modèle (Dart pur)
+│   │   │   │   ├── valeur_champ.dart      # Valeurs saisies par famille de stockage (Dart pur)
+│   │   │   │   └── statut_bilan.dart      # Statut manuel d'un bilan (Dart pur)
+│   │   │   └── repositories/{fond_body_chart_repository, score_repository, template_repository, bilan_repository, valeur_bilan_repository}.dart
 │   │   └── presentation/
 │   │       ├── screens/
 │   │       │   ├── base_bilan_screen.dart     # 3 onglets (Modèles / Scores / Body Charts)
 │   │       │   ├── score_detail_screen.dart   # Éditeur WYSIWYG d'un score (hors shell)
-│   │       │   └── template_detail_screen.dart # Éditeur d'un modèle de bilan (hors shell)
+│   │       │   ├── template_detail_screen.dart # Éditeur d'un modèle de bilan (hors shell)
+│   │       │   └── bilan_detail_screen.dart   # Réalisation d'un bilan (hors shell, enregistrement automatique)
 │   │       └── widgets/
 │   │           ├── body_charts_library_view.dart, scores_library_view.dart, templates_library_view.dart
 │   │           ├── nom_form.dart              # Saisie d'un nom (création / renommage)
@@ -69,6 +74,11 @@ lib/
 │   │           │   ├── texte_form.dart, bloc_form.dart
 │   │           │   ├── glisser_deposer.dart   # Sources / zones de dépôt, indicateur d'insertion
 │   │           │   └── element_form_commun.dart # Résultat, attributs, indicateurs d'attributs, boutons, ligne à interrupteur
+│   │           ├── disposition/               # Mise en page partagée éditeur + réalisation
+│   │           │   └── disposition_{bloc,tableau,colonnes}.dart
+│   │           ├── saisie/                    # Réalisation d'un bilan
+│   │           │   ├── controleur_bilan.dart  # État + file d'écriture (enregistrement au fil de l'eau)
+│   │           │   └── indicateur_enregistrement.dart
 │   │           ├── sections/                  # Partagé éditeur de modèle + réalisation
 │   │           │   ├── section_navigator.dart # Navigateur de sections (onglets / rail) + mode Réorganiser, Ajouter / Importer
 │   │           │   ├── section_pager.dart     # Boutons section précédente / suivante
@@ -86,7 +96,7 @@ lib/
 │   │   └── presentation/screens/{patients_screen,patient_detail_screen}.dart
 │   ├── traitements/
 │   │   ├── data/{models/traitement.dart, repositories/{traitement_repository,tag_repository}.dart}
-│   │   └── presentation/screens/traitement_detail_screen.dart
+│   │   └── presentation/{screens/traitement_detail_screen.dart, widgets/bilans_tab.dart}
 │   ├── settings/
 │   │   ├── data/{models/praticien.dart, repositories/praticien_repository.dart}
 │   │   └── presentation/

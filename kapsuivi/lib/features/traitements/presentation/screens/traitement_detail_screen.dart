@@ -10,6 +10,7 @@ import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../patients/data/repositories/patient_repository.dart';
 import '../../data/repositories/tag_repository.dart';
 import '../../data/repositories/traitement_repository.dart';
+import '../widgets/bilans_tab.dart';
 
 /// Détail d'un traitement — sections Bilans / Exercices / Notes (rail interne).
 class TraitementDetailScreen extends ConsumerStatefulWidget {
@@ -160,29 +161,46 @@ class _TraitementDetailScreenState
                 ],
               ),
               const Divider(height: 1),
-              Expanded(child: _buildSection()),
+              Expanded(child: _buildSection(t, id, patientId)),
             ],
           ),
+          // « Nouveau bilan » sur l'onglet Bilans ; les autres onglets gardent
+          // le bouton « Ajouter » (leurs fonctions arrivent aux phases 2c / 4).
           floatingActionButton: FloatingActionButton.extended(
-            onPressed: () {},
+            onPressed: _selectedIndex == 1 && patientId != null
+                ? () => ouvrirNouveauBilan(
+                      context,
+                      ref,
+                      traitementUuid: t.uuid,
+                      patientId: patientId,
+                      traitementId: id,
+                    )
+                : () {},
             backgroundColor: AppColors.accent,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.add),
-            label: const Text('Ajouter'),
+            label: Text(_selectedIndex == 1 ? 'Nouveau bilan' : 'Ajouter'),
           ),
         );
       },
     );
   }
 
-  Widget _buildSection() {
+  Widget _buildSection(Traitement t, int id, int? patientId) {
     switch (_selectedIndex) {
       case 0:
         return const _PlaceholderSection(
             icon: Icons.sticky_note_2_outlined, label: 'Mémo — Phase 2c');
       case 1:
-        return const _PlaceholderSection(
-            icon: Icons.assignment_outlined, label: 'Bilans — Phase 2a');
+        if (patientId == null) {
+          return const _PlaceholderSection(
+              icon: Icons.assignment_outlined, label: 'Patient introuvable');
+        }
+        return BilansTab(
+          traitementUuid: t.uuid,
+          patientId: patientId,
+          traitementId: id,
+        );
       case 2:
         return const _PlaceholderSection(
             icon: Icons.timeline_outlined, label: 'Suivi — Phase 2c');

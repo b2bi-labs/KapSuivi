@@ -5,6 +5,7 @@ import '../../features/auth/presentation/screens/lock_screen.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/bilan/presentation/screens/base_bilan_screen.dart';
+import '../../features/bilan/presentation/screens/bilan_detail_screen.dart';
 import '../../features/bilan/presentation/screens/score_detail_screen.dart';
 import '../../features/bilan/presentation/screens/template_detail_screen.dart';
 import '../../features/patients/presentation/screens/patients_screen.dart';
@@ -123,6 +124,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TraitementDetailScreen(
           traitementId: state.pathParameters['traitementId']!,
           patientId: state.pathParameters['id']!,
+        ),
+      ),
+      // Réalisation d'un bilan HORS du ShellRoute → plein écran, rail masqué
+      GoRoute(
+        path: '/patients/:id/traitements/:traitementId/bilans/:bilanUuid',
+        builder: (context, state) => BilanDetailScreen(
+          patientId: state.pathParameters['id']!,
+          traitementId: state.pathParameters['traitementId']!,
+          bilanUuid: state.pathParameters['bilanUuid']!,
         ),
       ),
     ],
