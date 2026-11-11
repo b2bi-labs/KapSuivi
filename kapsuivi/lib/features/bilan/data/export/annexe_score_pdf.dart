@@ -11,7 +11,7 @@ const _gris = PdfColors.grey600;
 /// Annexe d'un score pour l'export PDF (option « Exporter le détail des scores
 /// en annexe ») : le formulaire du score tel qu'il a été réalisé, dans la mise
 /// en page de la réalisation (éléments dans l'ordre, un texte de style titre
-/// ouvrant un groupe encadré, options cochées, résultats), puis l'interprétation
+/// ouvrant un groupe, options cochées, résultats), puis l'interprétation
 /// et le commentaire.
 ///
 /// Données figées : [score] est la définition **figée** de la lignée et
@@ -61,7 +61,7 @@ bool _estTitre(SousChampScore s) =>
     s.type == TypeSousChamp.texte && s.styleTexte == StyleTexte.titre;
 
 /// Un titre ouvre un groupe qui couvre les éléments suivants jusqu'au titre
-/// suivant, dans un cadre ; avant le premier titre et pour un titre sans
+/// suivant (sans fond ni bordure) ; avant le premier titre et pour un titre sans
 /// contenu, les éléments sont à plat (comme `ScoreFormulaire`).
 List<pw.Widget> _elements(
     ScoreDefinition score, Map<String, Object?> saisie, ValeurScore valeur) {
@@ -81,31 +81,23 @@ List<pw.Widget> _elements(
     if (fin == i + 1) {
       widgets.add(_ligne(champs[i], score, saisie, valeur)); // titre seul
     } else {
-      widgets.add(pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 6, bottom: 4),
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-          children: [
-            _titreGroupe(champs[i]),
-            pw.SizedBox(height: 3),
-            pw.Container(
-              padding:
-                  const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: pw.BoxDecoration(
-                color: PdfColors.grey100,
-                borderRadius: pw.BorderRadius.circular(5),
-                border: pw.Border.all(color: PdfColors.grey300, width: 0.5),
-              ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                children: [
-                  for (var k = i + 1; k < fin; k++)
-                    _ligne(champs[k], score, saisie, valeur),
-                ],
-              ),
+      // Le groupe est une colonne simple, sans fond ni bordure : MultiPage ne
+      // coupe entre deux pages que les colonnes, tableaux… ; un bloc encadré
+      // plus haut qu'une page lèverait PdfTooBigPageException. Les éléments
+      // sont seulement légèrement décalés sous leur titre.
+      widgets.add(pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          pw.SizedBox(height: 6),
+          _titreGroupe(champs[i]),
+          pw.SizedBox(height: 3),
+          for (var k = i + 1; k < fin; k++)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 8),
+              child: _ligne(champs[k], score, saisie, valeur),
             ),
-          ],
-        ),
+          pw.SizedBox(height: 4),
+        ],
       ));
     }
     i = fin;

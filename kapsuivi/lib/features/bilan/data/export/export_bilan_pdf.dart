@@ -79,6 +79,9 @@ Future<Uint8List> genererBilanPdf(
   final doc = pw.Document(compress: compresser, theme: theme);
   doc.addPage(
     pw.MultiPage(
+      // Limite par défaut : 20 pages. Un bilan long (photos, schémas) et une
+      // page par annexe de score la dépassent aisément.
+      maxPages: 300,
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(40, 36, 40, 40),
       build: (_) => contenu,
