@@ -1,8 +1,6 @@
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/utils/media_service.dart';
+import '../../../../core/utils/enregistrement_fichier.dart';
 import 'bilan_pdf_service.dart';
 
 /// Enregistre un PDF généré à l'emplacement **choisi par le praticien**
@@ -18,22 +16,15 @@ class EnregistreurPdf {
   ///
   /// Sur mobile, le plugin écrit lui-même les octets fournis (obligatoires) ;
   /// sur desktop, il ne fait que renvoyer un chemin et c'est ici qu'on écrit.
-  Future<String?> enregistrer(PdfGenere pdf) async {
-    final desktop = MediaService.isDesktop;
-    final chemin = await FilePicker.platform.saveFile(
-      dialogTitle: 'Enregistrer le PDF du bilan',
-      fileName: pdf.nomFichier,
+  Future<String?> enregistrer(PdfGenere pdf) {
+    return enregistrerAvecSelecteur(
+      titre: 'Enregistrer le PDF du bilan',
+      nomFichier: pdf.nomFichier,
+      octets: pdf.octets,
+      extension: '.pdf',
       type: FileType.custom,
-      allowedExtensions: const ['pdf'],
-      bytes: desktop ? null : pdf.octets,
+      extensionsAutorisees: const ['pdf'],
     );
-    if (chemin == null) return null; // annulé
-    if (!desktop) return chemin;
-
-    final cheminFinal =
-        chemin.toLowerCase().endsWith('.pdf') ? chemin : '$chemin.pdf';
-    await File(cheminFinal).writeAsBytes(pdf.octets, flush: true);
-    return cheminFinal;
   }
 }
 

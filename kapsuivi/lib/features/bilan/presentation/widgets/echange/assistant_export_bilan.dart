@@ -1,12 +1,13 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/enregistrement_fichier.dart';
 import '../../../../../core/utils/text_utils.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
@@ -317,20 +318,18 @@ class _AssistantExportBilanState extends ConsumerState<AssistantExportBilan> {
       final nomDefaut =
           'base-bilan-${DateTime.now().toIso8601String().substring(0, 10)}'
           '${AppConstants.bilanExchangeExtension}';
-      final chemin = await FilePicker.platform.saveFile(
-        dialogTitle: 'Enregistrer le fichier d\'échange',
-        fileName: nomDefaut,
-        type: FileType.any,
+      // Octets fournis au sélecteur : obligatoires sur Android / iOS, où le
+      // plugin écrit lui-même le fichier.
+      final chemin = await enregistrerAvecSelecteur(
+        titre: 'Enregistrer le fichier d\'échange',
+        nomFichier: nomDefaut,
+        octets: Uint8List.fromList(utf8.encode(fichier.encode())),
+        extension: AppConstants.bilanExchangeExtension,
       );
       if (chemin == null) {
         if (mounted) setState(() => _busy = false);
         return; // annulé
       }
-      final cheminFinal =
-          chemin.endsWith(AppConstants.bilanExchangeExtension)
-              ? chemin
-              : '$chemin${AppConstants.bilanExchangeExtension}';
-      await File(cheminFinal).writeAsString(fichier.encode());
 
       if (!mounted) return;
       Navigator.pop(context);
