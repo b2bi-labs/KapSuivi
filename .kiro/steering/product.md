@@ -59,7 +59,7 @@ Un **bilan réalisé** est un snapshot figé : modifier un template/score/fond n
 
 **Traitements** : création (titre + tags) ; édition (titre + tags) ; clôture/réouverture ; suppression confirmée ; affichage des tags dans l'AppBar de la fiche.
 
-**Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Destiné à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
+**Praticien** : écran Paramètres → « Informations praticien » (données uniques, usage solo) : NOM Prénom + Profession (obligatoires), adresse (multiligne), téléphone, messagerie sécurisée, courriel, N°ADELI, N°RPPS, et **signature** (dessin tactile/souris ou import d'image, stockée chiffrée). Bouton **Sauvegarder** `accent` dans l'AppBar (grisé tant que rien n'a changé) et confirmation de sortie en cas de modifications non sauvegardées. Destiné à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
 **Base Bilan (Phase 2a, en cours)** : item de navigation « Base Bilan » (entre Patients et Paramètres), 3 onglets **Modèles** / **Scores** / **Body Charts**, chacun avec **recherche par titre**.
 - **Modèles** (tâche #6, faite — éditeur complet) : librairie (favoris en tête via l'étoile de la carte, création, duplication, suppression) ; éditeur plein écran en brouillon avec navigateur de sections (onglets ou rail, bascule temporaire), sections ajoutables, **importables depuis un autre modèle** (#6a-import : assistant modal modèle source → sections cochées avec aperçu en lecture seule ; copies à uuids neufs ajoutées en fin, dans l'ordre d'origine), renommables et réordonnables via un mode « Réorganiser » (poignées, éditeur grisé), boutons précédente / suivante, rappel de sauvegarde (« Dernier enregistrement il y a X », bouton qui pulse après 10 min) ; palette d'insertion (clic), cartes avec rendu réel, blocs titrés repliables sur fond quasi blanc (sans mémo), textes fixes, rappel des attributs activés en icônes grises, champs simples (texte court/long, mesure, choix convertibles, photo, vidéo) et attributs par défaut ; glisser-déposer (palette et poignée : avant / après un élément, dans un bloc, en fin de section, vers une autre section, refus visuel au-delà de 3 niveaux). **Blocs et champs complexes (6.6) faits** : bloc **tableau** (grille sans en-têtes, cases = champ texte court / mesure / choix / échelle ou texte fixe, sans libellé ni attributs propres, échange de cases), bloc **colonnes** (mise en page 2–4 colonnes, sans attribut, tous champs sauf blocs), **échelle** (min / max / pas, plages de couleur contiguës, valeur numérique + croix d'effacement), **score** (sélecteur avec aperçu, résultats et interprétation dans la page, bouton « Réaliser » — saisie réelle en #7) et **body chart** (sélecteur de miniatures, fond affiché dans la page, bouton « Annoter » — annotation en #7).
@@ -112,9 +112,4 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 
 ## Prochaine étape recommandée
 
-→ **Phase 2a, tâche #7, étape 7.3** : saisie des champs simples dans le bilan
-(les étapes 7.0 à 7.2 sont faites : dispositions partagées, modèles et
-repositories, onglet Bilans, création depuis un modèle, écran du bilan avec
-enregistrement automatique, statut et date). Suite : 7.4 photo / vidéo, 7.5
-score, 7.6 body chart, 7.7 tags et suppression ; puis #8 enrichissement /
-copie, #9 export PDF (voir `.kiro/specs/bilan/tasks.md`).
+→ **Phase 2a** : #7 (réalisation) et le MVP de #9 (export PDF) sont faits ; restent 7.4b (vidéo, reportée), #8 (enrichissement d'un bilan par import de sections) et la finition du PDF (colonnes de tableau, suivi). Les gestes du dialogue d'annotation et le rendu du PDF restent à valider sur tablette (voir `.kiro/specs/bilan/tasks.md`).

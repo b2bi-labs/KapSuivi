@@ -39,7 +39,10 @@ class QuestionField extends StatefulWidget {
 }
 
 class _QuestionFieldState extends State<QuestionField> {
-  final _mesureCtrl = TextEditingController();
+  late final TextEditingController _mesureCtrl = TextEditingController(
+      text: widget.valeur is num
+          ? formatNombre((widget.valeur! as num).toDouble())
+          : '');
 
   @override
   void dispose() {

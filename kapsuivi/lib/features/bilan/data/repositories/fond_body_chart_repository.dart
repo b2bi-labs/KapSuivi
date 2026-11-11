@@ -92,10 +92,19 @@ class FondBodyChartRepository {
           'SELECT '
           '(SELECT COUNT(*) FROM templates WHERE structure LIKE ?1) + '
           '(SELECT COUNT(*) FROM bilan_valeurs WHERE valeur_data LIKE ?1) + '
-          '(SELECT COUNT(*) FROM suivi_valeurs WHERE valeur_data LIKE ?1) '
+          '(SELECT COUNT(*) FROM suivi_valeurs WHERE valeur_data LIKE ?1) + '
+          // Fond par défaut d'un champ de bilan jamais annoté (aucune ligne de
+          // valeur) : porté par la lignée du traitement.
+          '(SELECT COUNT(*) FROM traitement_champs_bilan '
+          ' WHERE params_rendu LIKE ?1) '
           'AS n',
           variables: [Variable<String>('%$uuid%')],
-          readsFrom: {_db.templates, _db.bilanValeurs, _db.suiviValeurs},
+          readsFrom: {
+            _db.templates,
+            _db.bilanValeurs,
+            _db.suiviValeurs,
+            _db.traitementChampsBilan,
+          },
         )
         .getSingle();
     return row.read<int>('n');

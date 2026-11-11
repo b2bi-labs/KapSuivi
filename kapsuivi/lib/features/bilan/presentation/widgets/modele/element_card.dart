@@ -413,7 +413,7 @@ class _EnTete extends StatelessWidget {
               _MenuActions(element: e, actions: actions, bloc: bloc)
             else ...[
               for (final a in attributs)
-                _BasculeAttribut(
+                BoutonBasculeAttribut(
                   attribut: a,
                   actif: e.attributs.valeur(a),
                   bloc: bloc,
@@ -628,12 +628,14 @@ String _libelleGlisse(ElementModele e, String type) {
 
 /// Bouton bascule d'un attribut par défaut : icône outline (inactif) /
 /// pleine sur pastille `secondary` (actif).
-class _BasculeAttribut extends StatelessWidget {
-  const _BasculeAttribut({
+class BoutonBasculeAttribut extends StatelessWidget {
+  const BoutonBasculeAttribut({
+    super.key,
     required this.attribut,
     required this.actif,
     required this.bloc,
     required this.onChanged,
+    this.infobulle,
   });
 
   final Attribut attribut;
@@ -641,10 +643,17 @@ class _BasculeAttribut extends StatelessWidget {
   final bool bloc;
   final ValueChanged<bool> onChanged;
 
+  /// Remplace l'infobulle par défaut (réalisation d'un bilan).
+  final String? infobulle;
+
+  /// Taille d'un bouton bascule (px), identique dans l'éditeur et à la
+  /// réalisation.
+  static const double taille = _EnTete._tailleBouton;
+
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: attribut.aide(bloc: bloc),
+      tooltip: infobulle ?? attribut.aide(bloc: bloc),
       isSelected: actif,
       iconSize: 18,
       icon: Icon(attribut.icone, color: Colors.grey.shade600),

@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../patients/data/repositories/patient_repository.dart';
+import '../../../settings/presentation/widgets/ouvrir_gestion_tags.dart';
 import '../../data/repositories/tag_repository.dart';
 import '../../data/repositories/traitement_repository.dart';
 import '../widgets/bilans_tab.dart';
@@ -388,10 +389,7 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
               TextButton.icon(
                 icon: const Icon(Icons.settings, size: 16),
                 label: const Text('Gérer'),
-                onPressed: () {
-                  Navigator.pop(context);
-                  context.go('/settings/tags');
-                },
+                onPressed: () => ouvrirGestionTagsTraitement(context),
               ),
             ],
           ),

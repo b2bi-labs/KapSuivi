@@ -100,3 +100,5 @@ flutter:
   generate: true  # active flutter_localizations
   assets:
     - assets/icons/icon-kapsuivi.png
+    # Polices embarquées dans les PDF (Roboto, licence Apache 2.0)
+    - assets/fonts/

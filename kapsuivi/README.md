@@ -1,4 +1,4 @@
-# kapsuivi
+# KapSuivi
 
 A new Flutter project.
 

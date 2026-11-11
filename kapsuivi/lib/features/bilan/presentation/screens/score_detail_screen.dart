@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/models/score_definition.dart';
 import '../../data/repositories/score_repository.dart';
 import '../widgets/nom_form.dart';
+import '../widgets/rappel_sauvegarde.dart';
 import '../widgets/score/interpretation_section.dart';
 import '../widgets/score/question_card.dart';
 import '../widgets/score/score_tester.dart';
@@ -225,16 +226,8 @@ class _ScoreDetailScreenState extends ConsumerState<ScoreDetailScreen> {
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: Colors.white24,
-              disabledForegroundColor: Colors.white54,
-            ),
+          child: BoutonSauvegarde(
             onPressed: modifie && !_sauvegarde ? _sauvegarder : null,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Sauvegarder'),
           ),
         ),
         PopupMenuButton<String>(

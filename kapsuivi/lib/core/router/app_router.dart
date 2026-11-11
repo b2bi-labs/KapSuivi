@@ -12,6 +12,7 @@ import '../../features/patients/presentation/screens/patients_screen.dart';
 import '../../features/patients/presentation/screens/patient_detail_screen.dart';
 import '../../features/traitements/presentation/screens/traitement_detail_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/settings/presentation/screens/tags_bilan_settings_screen.dart';
 import '../../features/settings/presentation/screens/tags_settings_screen.dart';
 import '../../features/settings/presentation/screens/praticien_settings_screen.dart';
 
@@ -94,6 +95,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'tags',
                 builder: (context, state) => const TagsSettingsScreen(),
+              ),
+              GoRoute(
+                path: 'tags-bilan',
+                builder: (context, state) => const TagsBilanSettingsScreen(),
               ),
               GoRoute(
                 path: 'praticien',

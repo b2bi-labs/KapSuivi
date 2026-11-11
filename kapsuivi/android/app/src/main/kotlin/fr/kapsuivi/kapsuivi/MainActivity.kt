@@ -1,5 +1,5 @@
 package fr.kapsuivi.kapsuivi
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-import io.flutter.embedding.android.FlutterActivity
-
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity est requis par local_auth (invite biométrique).
+class MainActivity : FlutterFragmentActivity()

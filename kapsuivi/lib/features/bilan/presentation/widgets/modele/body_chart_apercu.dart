@@ -1,14 +1,18 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/text_utils.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
+import '../../../data/models/annotation_body_chart.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/repositories/fond_body_chart_repository.dart';
+import '../annotation/calque_painter.dart';
 
 /// Sélecteur de **fond de body chart** (R3.35) : grille de miniatures des
 /// fonds non masqués + recherche par nom. Un toucher **choisit immédiatement**
@@ -101,7 +105,7 @@ class _Miniature extends StatelessWidget {
                 border: Border.all(color: Colors.grey.shade300),
               ),
               clipBehavior: Clip.antiAlias,
-              child: _ImageFond(fond: fond, fit: BoxFit.contain),
+              child: ImageFondBodyChart(fond: fond, fit: BoxFit.contain),
             ),
           ),
           const SizedBox(height: 4),
@@ -125,9 +129,18 @@ class BodyChartApercu extends ConsumerWidget {
     required this.champ,
     this.annoterActif = false,
     this.onAnnoter,
+    this.fondUuid,
+    this.annotation,
   });
 
   final ChampModele champ;
+
+  /// Fond effectif quand il diffère de celui du champ (surchargé à la
+  /// réalisation, design §10.4) ; par défaut le fond du champ.
+  final String? fondUuid;
+
+  /// Calque d'annotation superposé au fond (réalisation) ; null dans l'éditeur.
+  final AnnotationBodyChart? annotation;
 
   /// Actif en réalisation (#7) ; grisé dans l'éditeur (R3.40).
   final bool annoterActif;
@@ -135,7 +148,7 @@ class BodyChartApercu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final uuid = champ.fondUuid;
+    final uuid = fondUuid ?? champ.fondUuid;
     if (uuid == null) {
       return const _EtatFond('Aucun fond sélectionné');
     }
@@ -148,15 +161,36 @@ class BodyChartApercu extends ConsumerWidget {
         if (fond == null) {
           return const _EtatFond('Fond introuvable', erreur: true);
         }
+        // Rectangle du fond calculé depuis le ratio intrinsèque de l'image,
+        // jamais depuis les contraintes du parent : le calque ne dérive pas.
+        final ratio = ref
+            .watch(fondRatioProvider(
+                (origine: fond.origine, chemin: fond.imagePath)))
+            .valueOrNull;
+        final image = ImageFondBodyChart(fond: fond, fit: BoxFit.contain);
+        final calque = annotation;
+        final zone = ratio == null
+            ? image
+            : AspectRatio(
+                aspectRatio: ratio,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    image,
+                    if (calque != null && !calque.estVide)
+                      IgnorePointer(
+                        child: CustomPaint(
+                            painter: CalquePainter(annotation: calque)),
+                      ),
+                  ],
+                ),
+              );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320, minWidth: 160),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _ImageFond(fond: fond, fit: BoxFit.contain),
-              ),
+              child: Align(alignment: Alignment.centerLeft, child: zone),
             ),
             const SizedBox(height: 8),
             Align(
@@ -174,10 +208,27 @@ class BodyChartApercu extends ConsumerWidget {
   }
 }
 
+/// Ratio largeur / hauteur intrinsèque d'un fond (résolu une fois par fond),
+/// ou null s'il est illisible. Clé : origine et chemin de l'image.
+final fondRatioProvider = FutureProvider.family<double?,
+    ({String origine, String chemin})>((ref, fond) async {
+  try {
+    final Uint8List octets = fond.origine == 'predefini'
+        ? (await rootBundle.load(fond.chemin)).buffer.asUint8List()
+        : await File(fond.chemin).readAsBytes();
+    final image = await decodeImageFromList(octets);
+    final ratio = image.width / image.height;
+    image.dispose();
+    return ratio;
+  } catch (_) {
+    return null;
+  }
+});
+
 /// Affiche l'image du fond selon son origine (asset packagé ou fichier
 /// importé non chiffré).
-class _ImageFond extends StatelessWidget {
-  const _ImageFond({required this.fond, required this.fit});
+class ImageFondBodyChart extends StatelessWidget {
+  const ImageFondBodyChart({super.key, required this.fond, required this.fit});
   final FondBodyChart fond;
   final BoxFit fit;
 

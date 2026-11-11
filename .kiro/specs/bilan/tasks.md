@@ -48,7 +48,8 @@ réalisation ; l'export rend ce qui existe.
 
 > **Ordre de livraison de 6.6** : 6.6c (échelle) → 6.6a (tableau) → 6.6b (colonnes) → 6.6d (score) → 6.6e (body chart).
 
-- [ ] **#7 Réalisation d'un bilan** *(spécifié : R3.31, R3.47–R3.54, R6, R7,
+- [x] **#7 Réalisation d'un bilan** *(toutes les étapes faites sauf 7.4b vidéo, reportée)*
+   *(spécifié : R3.31, R3.47–R3.54, R6, R7,
   R11 ; design §10 ; points §10.17 validés, dont #10 gestes d'annotation par
   `InteractiveViewer` hybride avec prototype d'abord et #12 `video_player`
   ajouté sans lecture sous Windows)*. Aucune nouvelle table ; schéma prêt
@@ -93,27 +94,58 @@ réalisation ; l'export rend ce qui existe.
     **Depuis un nouveau modèle**) ; statut et date dans l'AppBar, sans
     préfixe ; renommage par un bouton dédié ; **suppression d'un bilan** dans le
     menu « ⋮ » (`BilanRepository.supprimer`, lignées orphelines retirées).*
-  - [ ] **7.3 Saisie des champs simples** (§10.8, §10.9) : arbre
+  - [x] **7.3 Saisie des champs simples** (§10.8, §10.9) : arbre
     `ElementSaisie` / `ChampSaisie`, `EnteteElement` (rappel des attributs au
     repos, boutons au survol ou au focus, désactivé prioritaire), texte court /
     long, mesure, choix (unique, multiple, liste, compact, précisions),
     échelle (`ChampEchelle` interactif), blocs, tableaux et colonnes en saisie ;
     attributs `desactive` / `invisiblePdf` (agencement) et `memo` / `suivi`
-    (lignée, mémo d'un tableau propagé aux cases).
-  - [ ] **7.4 Photo et vidéo** (§10.9, §10.16) : photos 4 max à 1600 px / 85 %,
-    chemins relatifs `bilans/<bilanUuid>/<id>`, chiffrement `.enc`, suppression
-    des temporaires dans un `finally` ; vidéo Android / iOS seulement
-    (`video_player` ajouté, `video_compress` conditionné par plateforme),
-    champ vidéo non renseignable sous Windows avec message. **À brancher ici
-    (dette laissée par 7.2)** : `BilanRepository.copierBilan` doit aussi copier
-    les fichiers médias vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id`,
-    et la suppression d'un bilan (`BilanRepository.supprimer`) doit supprimer
-    son dossier `bilans/<bilanUuid>/` après la transaction.
-  - [ ] **7.5 Score** (§10.10, R3.31, R3.54) : dialogue **Réaliser** via
+    (lignée, mémo d'un tableau propagé aux cases). *Fait : `widgets/saisie/`
+    (`element_saisie`, `entete_element` avec `BarreAttributs`, `champ_saisie`,
+    `champ_texte_saisie` avec `ZoneTexteLiee`, `champ_choix_saisie`,
+    `champ_echelle_saisie`) ; sélection dans `ControleurBilan` (un
+    `PointerDown` par événement, le plus profond l'emporte ; `Focus` pour le
+    clavier) ; `BoutonBasculeAttribut` rendu public et
+    `IndicateursAttributs.depuis`. Photo, vidéo, score et body chart affichent
+    une zone d'attente (7.4 à 7.6). Test : `saisie_champs_widget_test`.*
+  - [x] **7.4 Photo** (§10.9, §10.16) : photos 4 max à 1600 px / 85 %,
+    chiffrement `.enc` dans `media/bilans/<id>.enc` (chemin relatif **par `id`
+    de média**, sans dossier par bilan), suppression des temporaires du
+    sélecteur dans un `finally` (mobile seulement : sur desktop le fichier
+    choisi est l'original). **Fichiers partagés** : `copierBilan` ne copie
+    rien, la copie garde les mêmes `id` (un fichier n'est jamais modifié) ; un
+    fichier n'est supprimé que si plus aucune valeur ne le cite
+    (`BilanRepository.mediaEstReference` / `supprimerMediasOrphelins`,
+    appelés à la suppression d'un bilan et au retrait d'une photo via
+    `ControleurBilan.retirerMedias`, après l'écriture de la valeur). *Fait :
+    `PhotoSaisie` (vignettes, ajout caméra / galerie, visionneuse, retrait
+    avec confirmation), `MediaService.readRelative` / `deleteRelative` /
+    `choisirImages`, `showSourcePicker(avecSuppression:)`. Tests :
+    `medias_bilan_test`.*
+  - [ ] **7.4b Vidéo** *(reportée, non urgent)* (§10.9) : Android / iOS
+    seulement (`video_player` ajouté, `video_compress` conditionné par
+    plateforme, capture 15 s max), champ non renseignable sous Windows avec
+    message, fichier temporaire supprimé dans un `finally`. Même stockage
+    partagé et mêmes règles de suppression que les photos. D'ici là, le champ
+    vidéo affiche une zone « bientôt disponible ».  - [x] **7.5 Score** *(fait : `ScoreFormulaire` extrait de `ScoreTester`
+    (qui devient une enveloppe à état local), `saisie/champ_score_saisie`
+    (`ScoreSaisie`), `data/models/saisie_score` (conversions JSON ↔ mémoire,
+    calcul des résultats et de l'interprétation à stocker), `ScoreResume`
+    étendu (`valeursStockees`, `afficherInterpretation`) ; correctif de
+    `QuestionField` (mesure initialisée depuis la valeur). Tests :
+    `saisie_score_test`, `score_saisie_widget_test`.)* (§10.10, R3.31, R3.54) : dialogue **Réaliser** via
     `showAppFormModal` (écriture au fil de l'eau, définition figée par
     lignée), résultats dans la page, interprétation modifiable avec
     « Rétablir la proposition », commentaire libre.
-  - [ ] **7.6 Body chart et annotation** (§10.11, R3.47–R3.53) :
+  - [x] **7.6 Body chart et annotation** *(fait ; **gestes à valider sur
+    tablette** : le montage hybride `Listener` + `InteractiveViewer` est
+    écrit et testé en simulation, mais pas encore essayé au doigt. Repli prévu
+    si le passage 1 → 2 doigts est peu fiable : matrice de zoom maison.
+    `showAppFormModal` étendu par `pleinEcran`. Fichiers :
+    `annotation_body_chart` (modèle), `annotation/calque_painter`,
+    `annotation/annotation_dialog`, `saisie/champ_body_chart_saisie`,
+    `fondRatioProvider`. Tests : `annotation_body_chart_test`,
+    `annotation_dialog_test`, `body_chart_saisie_test`.)* (§10.11, R3.47–R3.53) :
     **prototype des gestes d'abord** (`InteractiveViewer` hybride, repli
     `Listener` + matrice maison si le passage 1 → 2 doigts est peu fiable),
     `AnnotationBodyChart` (vectoriel 0–1), `CalquePainter` partagé,
@@ -121,13 +153,26 @@ réalisation ; l'export rend ce qui existe.
     rétablir, Tout effacer, 6 couleurs, 3 tailles, changement de fond avec
     confirmation). Étendre `showAppFormModal` si la taille quasi plein écran
     l'exige.
-  - [ ] **7.7 Tags de bilan, suppression et nettoyage** (§10.13, §10.14,
+  - [x] **7.7 Tags de bilan, suppression et nettoyage** *(fait :
+    `BilanTagRepository` (uuid, dates, liens immédiats et idempotents),
+    `GestionTagsView` / `TagVue` partagés par « Tags de traitement » et « Tags de
+    bilan » (`/settings/tags-bilan`), sélecteur `choisirTagsBilan` à écriture
+    immédiate, tags dans l'AppBar du bilan (2 puis « +n » en ligne) et sur les
+    cartes de la liste ; la suppression d'un bilan était faite en 7.2 ;
+    `idsMediasDuTraitement` / `idsMediasDuPatient` + `supprimerMediasOrphelins`
+    appelés par `TraitementRepository.delete` et `PatientRepository.delete` ;
+    `nombreReferences` des fonds compte `traitement_champs_bilan.params_rendu`.
+    Un bilan copié ne reprend pas les tags. Tests : `tags_nettoyage_bilan_test`,
+    `tags_bilan_widget_test`.)* (§10.13, §10.14,
     R7.19, R7.20) : `BilanTagRepository` (uuid, dates), écran Paramètres
     « Tags de bilan » (`GestionTagsView` factorisée avec `TagsSettingsScreen`),
     sélecteur de tags à écriture immédiate, suppression d'un bilan avec
-    confirmation, nettoyage des dossiers média (bilan, traitement, patient),
+    confirmation, nettoyage des médias orphelins à la suppression d'un traitement ou
+    d'un patient (par `id`, via `supprimerMediasOrphelins`),
     `FondBodyChartRepository.nombreReferences` étendu à
     `traitement_champs_bilan.params_rendu`.
+
+- [x] **#9 Export PDF — MVP** *(fait ; design §11)* : `genererBilanPdf`, `aplatirBodyChart`, `BilanPdfService` (fichier temporaire, purge à 24 h, Roboto embarquée), formulaire `demanderExportPdf` (texte libre, avertissement d'en-tête incomplet), entrée « Exporter en PDF » du menu du bilan, ouverture par `open_filex`. Tests : `export_bilan_pdf_test`, `aplatisseur_polices_pdf_test`, `bilan_pdf_service_test`, `export_pdf_form_test`. **Reste (hors MVP)** : colonnes de tableau par `repartirColonnes` (R2.42g), tableaux et graphiques de suivi (2b), aperçu.
 
 - [x] **#6 Librairie + éditeur de modèles de bilan** — toutes les étapes
   6.1 → 6.6 faites (`flutter analyze` propre, suite de tests au vert) :

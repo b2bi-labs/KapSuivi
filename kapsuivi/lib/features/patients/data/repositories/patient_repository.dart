@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/media_service.dart';
+import '../../../bilan/data/repositories/bilan_repository.dart';
 
 /// Repository CRUD pour les patients.
 class PatientRepository {
-  PatientRepository(this._db, this._media);
+  PatientRepository(this._db, this._media, {BilanRepository? bilans})
+      // ignore: prefer_initializing_formals
+      : _bilans = bilans;
 
   final AppDatabase _db;
   final MediaService _media;
+  final BilanRepository? _bilans;
   static const _uuid = Uuid();
 
   // ── Lecture ──────────────────────────────────────────────────────────────
@@ -139,9 +143,15 @@ class PatientRepository {
 
   Future<int> delete(int id) async {
     final patient = await getById(id);
+    // Médias des bilans relevés avant la suppression (la cascade SQL retire
+    // les valeurs, pas les fichiers).
+    final medias = patient == null
+        ? <String>{}
+        : await _bilans?.idsMediasDuPatient(patient.uuid) ?? <String>{};
     final deleted = await (_db.delete(_db.patients)
           ..where((p) => p.id.equals(id)))
         .go();
+    if (deleted > 0) await _bilans?.supprimerMediasOrphelins(medias);
     if (deleted > 0 && patient?.avatarPath != null) {
       // La suppression DB est prioritaire ; un fichier orphelin peut être
       // nettoyé plus tard sans restaurer de données supprimées.
@@ -157,6 +167,7 @@ final patientRepositoryProvider = Provider<PatientRepository>((ref) {
   return PatientRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(mediaServiceProvider),
+    bilans: ref.watch(bilanRepositoryProvider),
   );
 });
 

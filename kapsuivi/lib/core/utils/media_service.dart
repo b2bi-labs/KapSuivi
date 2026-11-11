@@ -100,6 +100,94 @@ class MediaService {
     if (await file.exists()) await file.delete();
   }
 
+  // ── Médias adressés par chemin relatif (médias de bilan) ──────────────────
+
+  /// Lit et déchiffre `media/<relativePath>.enc`. Null si absent.
+  Future<Uint8List?> readRelative(String relativePath) async {
+    final file = await _mediaFile('$relativePath.enc');
+    return readDecrypted(file.path);
+  }
+
+  /// Supprime `media/<relativePath>.enc` s'il existe.
+  Future<void> deleteRelative(String relativePath) async {
+    final file = await _mediaFile('$relativePath.enc');
+    if (await file.exists()) await file.delete();
+  }
+
+  /// Image choisie : octets (déjà redimensionnés par le sélecteur sur mobile)
+  /// et extension en minuscules, sans point.
+  static const _extImages = {'jpg', 'jpeg', 'png', 'webp', 'gif'};
+
+  /// Capture ou sélectionne des images pour un bilan : côté max [maxCote] px,
+  /// qualité [qualite] %. La galerie accepte la sélection multiple, tronquée à
+  /// [max] images. Les fichiers temporaires du sélecteur (mobile) sont
+  /// supprimés après lecture, même en cas d'erreur ; sur desktop le fichier
+  /// choisi est l'original de l'utilisateur et n'est jamais supprimé.
+  ///
+  /// [tronque] est vrai si la sélection dépassait [max].
+  Future<({List<({Uint8List octets, String ext})> images, bool tronque})>
+      choisirImages(
+    ImageSource source, {
+    required int max,
+    int maxCote = 1600,
+    int qualite = 85,
+  }) async {
+    if (max <= 0) {
+      return (
+        images: const <({Uint8List octets, String ext})>[],
+        tronque: false
+      );
+    }
+    final effective = isDesktop ? ImageSource.gallery : source;
+    final List<XFile> fichiers;
+    var tronque = false;
+    if (effective == ImageSource.camera) {
+      final f = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: maxCote.toDouble(),
+        maxHeight: maxCote.toDouble(),
+        imageQuality: qualite,
+      );
+      fichiers = f == null ? const [] : [f];
+    } else {
+      final l = await _picker.pickMultiImage(
+        maxWidth: maxCote.toDouble(),
+        maxHeight: maxCote.toDouble(),
+        imageQuality: qualite,
+      );
+      // `limit` n'est pas fiable sur Android : on tronque nous-mêmes.
+      fichiers = l.take(max).toList();
+      tronque = l.length > max;
+      if (!isDesktop) {
+        for (final f in l.skip(max)) {
+          try {
+            await File(f.path).delete();
+          } catch (_) {}
+        }
+      }
+    }
+    final resultat = <({Uint8List octets, String ext})>[];
+    for (final f in fichiers) {
+      try {
+        final octets = await File(f.path).readAsBytes();
+        final ext = p.extension(f.path).replaceFirst('.', '').toLowerCase();
+        resultat.add((
+          octets: octets,
+          ext: _extImages.contains(ext) ? ext : 'jpg',
+        ));
+      } finally {
+        if (!isDesktop) {
+          try {
+            await File(f.path).delete();
+          } catch (_) {
+            // Cache du sélecteur : nettoyé par le système au besoin.
+          }
+        }
+      }
+    }
+    return (images: resultat, tronque: tronque);
+  }
+
   // ── Fichiers NON chiffrés (fonds de body chart — schémas génériques) ──────
 
   /// Copie [source] **sans chiffrement** dans `<Application Support>/<subDir>/`
@@ -224,7 +312,7 @@ class MediaService {
   /// Affiche un bottom sheet pour choisir caméra, galerie ou suppression.
   /// L'annulation et la suppression sont volontairement distinctes.
   static Future<MediaPickerResult> showSourcePicker(
-      BuildContext context) async {
+      BuildContext context, {bool avecSuppression = true}) async {
     final result = await showModalBottomSheet<MediaPickerAction>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -268,13 +356,14 @@ class MediaService {
                     Navigator.pop(sheetContext, MediaPickerAction.gallery),
               ),
             ],
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('Supprimer la photo',
-                  style: TextStyle(color: Colors.red)),
-              onTap: () => Navigator.pop(
-                  sheetContext, MediaPickerAction.delete),
-            ),
+            if (avecSuppression)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Supprimer la photo',
+                    style: TextStyle(color: Colors.red)),
+                onTap: () => Navigator.pop(
+                    sheetContext, MediaPickerAction.delete),
+              ),
             const SizedBox(height: 8),
           ],
         ),

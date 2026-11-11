@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -13,9 +15,12 @@ import '../../../../core/database/app_database.dart';
 import '../../data/models/agencement_bilan.dart';
 import '../../data/models/statut_bilan.dart';
 import '../../data/repositories/bilan_repository.dart';
-import '../widgets/modele/element_card.dart' show iconeChamp;
+import '../../data/repositories/bilan_tag_repository.dart';
+import '../widgets/export/export_pdf_form.dart';
 import '../widgets/nom_form.dart';
+import '../widgets/tags/tags_bilan.dart';
 import '../widgets/saisie/controleur_bilan.dart';
+import '../widgets/saisie/element_saisie.dart';
 import '../widgets/saisie/indicateur_enregistrement.dart';
 import '../widgets/sections/section_navigator.dart';
 import '../widgets/sections/section_pager.dart';
@@ -48,8 +53,9 @@ class BilanDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _BilanDetailScreenState extends ConsumerState<BilanDetailScreen> {
-  late final Future<ChargementBilan?> _chargement =
-      ref.read(bilanRepositoryProvider).charger(widget.bilanUuid);
+  late final Future<ChargementBilan?> _chargement = ref
+      .read(bilanRepositoryProvider)
+      .charger(widget.bilanUuid);
 
   @override
   Widget build(BuildContext context) {
@@ -58,36 +64,38 @@ class _BilanDetailScreenState extends ConsumerState<BilanDetailScreen> {
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return const Scaffold(
-              body: Center(child: CircularProgressIndicator.adaptive()));
+            body: Center(child: CircularProgressIndicator.adaptive()),
+          );
         }
         if (snap.hasError) {
           final illisible = snap.error is BilanIllisibleException;
           return _Message(
-              illisible
-                  ? 'Ce bilan ne peut pas être ouvert.'
-                  : 'Une erreur est survenue.',
-              icone: Icons.error_outline);
+            illisible
+                ? 'Ce bilan ne peut pas être ouvert.'
+                : 'Une erreur est survenue.',
+            icone: Icons.error_outline,
+          );
         }
         final charge = snap.data;
         if (charge == null) {
-          return const _Message('Bilan introuvable',
-              icone: Icons.assignment_outlined);
+          return const _Message(
+            'Bilan introuvable',
+            icone: Icons.assignment_outlined,
+          );
         }
         final patient = ref
             .watch(patientByIdProvider(int.tryParse(widget.patientId) ?? -1))
             .valueOrNull;
         final traitement = ref
             .watch(
-                traitementByIdProvider(int.tryParse(widget.traitementId) ?? -1))
+              traitementByIdProvider(int.tryParse(widget.traitementId) ?? -1),
+            )
             .valueOrNull;
         final contexteTexte = [
           if (patient != null) patient.nomComplet,
           if (traitement != null) traitement.titre,
         ].join(' · ');
-        return _BilanVue(
-          charge: charge,
-          contexte: contexteTexte,
-        );
+        return _BilanVue(charge: charge, contexte: contexteTexte);
       },
     );
   }
@@ -178,10 +186,8 @@ class _BilanVueState extends ConsumerState<_BilanVue>
       },
       child: ListenableBuilder(
         listenable: _c,
-        builder: (context, _) => Scaffold(
-          appBar: _appBar(),
-          body: _navigateur(),
-        ),
+        builder: (context, _) =>
+            Scaffold(appBar: _appBar(), body: _navigateur()),
       ),
     );
   }
@@ -199,12 +205,14 @@ class _BilanVueState extends ConsumerState<_BilanVue>
         builder: (dialogContext) => AlertDialog.adaptive(
           title: const Text('Enregistrement impossible'),
           content: const Text(
-              'Les dernières modifications n\'ont pas pu être enregistrées. '
-              'Quitter les fera perdre.'),
+            'Les dernières modifications n\'ont pas pu être enregistrées. '
+            'Quitter les fera perdre.',
+          ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Rester')),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Rester'),
+            ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
@@ -222,6 +230,7 @@ class _BilanVueState extends ConsumerState<_BilanVue>
 
   PreferredSizeWidget _appBar() {
     final presentation = ref.watch(presentationSectionsProvider);
+    final enLigne = MediaQuery.sizeOf(context).width >= _largeurMinEnLigne;
     return AppBar(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
@@ -238,21 +247,29 @@ class _BilanVueState extends ConsumerState<_BilanVue>
                     widget.contexte,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                        color: Colors.white70),
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.white70,
+                    ),
                   ),
                 ),
               if (widget.contexte.isNotEmpty) const SizedBox(width: 12),
               IndicateurEnregistrement(controleur: _c),
             ],
           ),
-          Text(_c.titre,
-              style: const TextStyle(fontSize: 18),
-              overflow: TextOverflow.ellipsis),
+          Text(
+            _c.titre,
+            style: const TextStyle(fontSize: 18),
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
       actions: [
+        // Statut et date alignés à droite, à gauche du bouton Renommer.
+        if (enLigne) ...[
+          _BarreEtat(controleur: _c, enLigne: true),
+          const SizedBox(width: 8),
+        ],
         // Renommer : bouton dédié (R7.2).
         IconButton(
           tooltip: 'Renommer le bilan',
@@ -276,39 +293,79 @@ class _BilanVueState extends ConsumerState<_BilanVue>
             ),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'supprimer',
-                child: ListTile(
-                  leading: Icon(Icons.delete_outline, color: Colors.red),
-                  title: Text('Supprimer le bilan',
-                      style: TextStyle(color: Colors.red)),
-                )),
+              value: 'pdf',
+              child: ListTile(
+                leading: Icon(Icons.picture_as_pdf_outlined),
+                title: Text('Exporter en PDF'),
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'supprimer',
+              child: ListTile(
+                leading: Icon(Icons.delete_outline, color: Colors.red),
+                title: Text(
+                  'Supprimer le bilan',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            ),
           ],
         ),
       ],
       // Statut et date dans l'AppBar (R7.5, R7.3).
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(48),
-        child: _BarreEtat(controleur: _c),
-      ),
+      // Sur la ligne du titre si la place le permet, sinon en dessous.
+      bottom: enLigne
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: _BarreEtat(controleur: _c),
+            ),
     );
   }
+
+  /// Largeur à partir de laquelle statut et date tiennent après le titre.
+  static const double _largeurMinEnLigne = 900;
+
   Future<void> _onMenuAction(String action) async {
     switch (action) {
       case 'supprimer':
         await _supprimer();
+      case 'pdf':
+        await _exporterPdf();
       case 'onglets':
         ref.read(presentationSectionsProvider.notifier).state =
             PresentationSections.onglets;
       case 'rail':
         ref.read(presentationSectionsProvider.notifier).state =
             PresentationSections.rail;
-        if (MediaQuery.sizeOf(context).width < SectionNavigator.largeurMinRail &&
+        if (MediaQuery.sizeOf(context).width <
+                SectionNavigator.largeurMinRail &&
             mounted) {
           showAppSnackBar(
-              ScaffoldMessenger.of(context),
-              'Écran trop étroit pour le rail : les sections restent en '
-              'onglets.');
+            ScaffoldMessenger.of(context),
+            'Écran trop étroit pour le rail : les sections restent en '
+            'onglets.',
+          );
         }
+    }
+  }
+
+  /// Exporte le bilan en PDF (R10) : écrit d'abord ce qui attend, demande le
+  /// texte libre, génère puis ouvre le fichier avec l'application système (sans
+  /// partage, R10.6).
+  Future<void> _exporterPdf() async {
+    await _c.flush();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final fichier = await demanderExportPdf(context, _c.bilanUuid);
+    if (fichier == null) return;
+    final r = await OpenFilex.open(fichier.path);
+    if (r.type != ResultType.done) {
+      showAppSnackBar(
+        messenger,
+        'PDF enregistré, mais impossible de l\'ouvrir : ${fichier.path}',
+        type: TypeMessage.erreur,
+      );
     }
   }
 
@@ -326,12 +383,13 @@ class _BilanVueState extends ConsumerState<_BilanVue>
           'Le bilan « ${_c.titre} » sera supprimé définitivement, avec ses '
           'valeurs, photos, vidéos et annotations.'
           '${suivies ? '\n\nLes courbes de suivi perdront les valeurs de ce '
-              'bilan.' : ''}',
+                    'bilan.' : ''}',
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler')),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
@@ -348,8 +406,11 @@ class _BilanVueState extends ConsumerState<_BilanVue>
       await _c.abandonnerEcritures();
       await repo.supprimer(_c.bilanUuid);
     } catch (_) {
-      showAppSnackBar(messenger, 'Impossible de supprimer le bilan.',
-          type: TypeMessage.erreur);
+      showAppSnackBar(
+        messenger,
+        'Impossible de supprimer le bilan.',
+        type: TypeMessage.erreur,
+      );
       return;
     }
     showAppSnackBar(messenger, 'Bilan supprimé', type: TypeMessage.succes);
@@ -408,67 +469,94 @@ class _BilanVueState extends ConsumerState<_BilanVue>
       onSuivante: suivante == null ? null : () => _allerA(suivante.uuid),
     );
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final h = math.max(12.0, (constraints.maxWidth - _largeurMax) / 2);
-      return CustomScrollView(
-        controller: _scroll,
-        slivers: [
-          _padded(h, Padding(padding: const EdgeInsets.only(top: 8), child: pager)),
-          _padded(h, _titreSection(section)),
-          if (section.elements.isEmpty)
-            _padded(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final h = math.max(12.0, (constraints.maxWidth - _largeurMax) / 2);
+        // Un appui dans le vide retire la sélection : les éléments, plus
+        // profonds, ont déjà traité le même événement (voir `selectionner`).
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (ev) => _c.selectionner(null, pointeur: ev.pointer),
+          child: CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              _padded(
                 h,
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('Cette section est vide.',
-                      style: TextStyle(color: Colors.grey.shade500)),
-                ))
-          else
-            _padded(
-              h,
-              // Aperçu sommaire provisoire : remplacé par l'arbre de saisie à
-              // l'étape 7.3.
-              _ContenuProvisoire(controleur: _c, elements: section.elements),
-            ),
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: h),
-            sliver: SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Spacer(),
-                  Padding(
-                      padding: const EdgeInsets.only(top: 16, bottom: 16),
-                      child: pager),
-                ],
+                Padding(padding: const EdgeInsets.only(top: 8), child: pager),
               ),
-            ),
+              _padded(h, _titreSection(section)),
+              if (section.elements.isEmpty)
+                _padded(
+                  h,
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Cette section est vide.',
+                      style: TextStyle(color: Colors.grey.shade500),
+                    ),
+                  ),
+                )
+              else
+                _padded(
+                  h,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final e in section.elements)
+                        ElementSaisie(
+                          key: ValueKey(e.uuid),
+                          controleur: _c,
+                          element: e,
+                        ),
+                    ],
+                  ),
+                ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: h),
+                sliver: SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16, bottom: 16),
+                        child: pager,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _padded(double h, Widget child) => SliverPadding(
-        padding: EdgeInsets.symmetric(horizontal: h),
-        sliver: SliverToBoxAdapter(child: child),
-      );
+    padding: EdgeInsets.symmetric(horizontal: h),
+    sliver: SliverToBoxAdapter(child: child),
+  );
 
   Widget _titreSection(SectionBilan s) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-        child: Row(
-          children: [
-            const Icon(Icons.view_agenda_outlined, color: AppColors.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(s.titre.isEmpty ? 'Sans titre' : s.titre,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600)),
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+    child: Row(
+      children: [
+        const Icon(Icons.view_agenda_outlined, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            s.titre.isEmpty ? 'Sans titre' : s.titre,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 // ── Barre d'état : statut et date ───────────────────────────────────────────
@@ -476,57 +564,108 @@ class _BilanVueState extends ConsumerState<_BilanVue>
 /// Ligne sous le titre, dans l'AppBar : **statut** (menu à 4 valeurs, R7.5) et
 /// **date** (sélecteur plafonné au jour courant, R7.21). Défilement horizontal
 /// si l'écran est étroit. Les tags de bilan s'y ajoutent à l'étape 7.7.
-class _BarreEtat extends StatelessWidget {
-  const _BarreEtat({required this.controleur});
+class _BarreEtat extends ConsumerWidget {
+  const _BarreEtat({required this.controleur, this.enLigne = false});
 
   final ControleurBilan controleur;
 
+  /// Puces seules (sur la ligne du titre), sans défilement ni marges. Les tags
+  /// y sont limités à [_maxTagsEnLigne] puis résumés (« +n »).
+  final bool enLigne;
+
+  static const int _maxTagsEnLigne = 2;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = controleur;
     final statut = c.statut;
+    final tags = ref.watch(tagsDuBilanProvider(c.bilanUuid)).valueOrNull ??
+        const <BilanTag>[];
+    final visibles = enLigne ? tags.take(_maxTagsEnLigne).toList() : tags;
+    final masques = tags.length - visibles.length;
+    final puces = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PopupMenuButton<StatutBilan>(
+          tooltip: 'Statut du bilan',
+          initialValue: statut,
+          onSelected: c.definirStatut,
+          itemBuilder: (_) => [
+            for (final s in StatutBilan.values)
+              CheckedPopupMenuItem(
+                value: s,
+                checked: s == statut,
+                child: Row(
+                  children: [
+                    CircleAvatar(backgroundColor: Color(s.couleur), radius: 6),
+                    const SizedBox(width: 8),
+                    Text(s.libelle),
+                  ],
+                ),
+              ),
+          ],
+          child: _Puce(
+            leading: CircleAvatar(
+              backgroundColor: Color(statut.couleur),
+              radius: 6,
+            ),
+            label: statut.libelle,
+            menu: true,
+          ),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _choisirDate(context),
+          child: _Puce(
+            leading: const Icon(
+              Icons.event_outlined,
+              size: 16,
+              color: Colors.white,
+            ),
+            label: DateFormat('dd/MM/yyyy').format(c.date),
+          ),
+        ),
+        // Tags de bilan (R7.8) : écriture immédiate depuis le sélecteur.
+        for (final tag in visibles) ...[
+          const SizedBox(width: 8),
+          _Puce(
+            leading: CircleAvatar(
+              backgroundColor: Color(tag.couleur),
+              radius: 6,
+            ),
+            label: tag.nom,
+          ),
+        ],
+        if (masques > 0) ...[
+          const SizedBox(width: 8),
+          _Puce(leading: const SizedBox.shrink(), label: '+$masques'),
+        ],
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Tags du bilan',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => choisirTagsBilan(context, c.bilanUuid),
+            child: _Puce(
+              leading: const Icon(
+                Icons.sell_outlined,
+                size: 16,
+                color: Colors.white,
+              ),
+              label: tags.isEmpty ? 'Tags' : '',
+            ),
+          ),
+        ),
+      ],
+    );
+    if (enLigne) return puces;
     return Align(
       alignment: Alignment.centerLeft,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        child: Row(
-          children: [
-            PopupMenuButton<StatutBilan>(
-              tooltip: 'Statut du bilan',
-              initialValue: statut,
-              onSelected: c.definirStatut,
-              itemBuilder: (_) => [
-                for (final s in StatutBilan.values)
-                  CheckedPopupMenuItem(
-                    value: s,
-                    checked: s == statut,
-                    child: Row(children: [
-                      CircleAvatar(backgroundColor: Color(s.couleur), radius: 6),
-                      const SizedBox(width: 8),
-                      Text(s.libelle),
-                    ]),
-                  ),
-              ],
-              child: _Puce(
-                leading: CircleAvatar(
-                    backgroundColor: Color(statut.couleur), radius: 6),
-                label: statut.libelle,
-                menu: true,
-              ),
-            ),
-            const SizedBox(width: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _choisirDate(context),
-              child: _Puce(
-                leading: const Icon(Icons.event_outlined,
-                    size: 16, color: Colors.white),
-                label: DateFormat('dd/MM/yyyy').format(c.date),
-              ),
-            ),
-          ],
-        ),
+        child: puces,
       ),
     );
   }
@@ -534,7 +673,11 @@ class _BarreEtat extends StatelessWidget {
   Future<void> _choisirDate(BuildContext context) async {
     final c = controleur;
     final maintenant = DateTime.now();
-    final aujourdhui = DateTime(maintenant.year, maintenant.month, maintenant.day);
+    final aujourdhui = DateTime(
+      maintenant.year,
+      maintenant.month,
+      maintenant.day,
+    );
     final choisie = await showDatePicker(
       context: context,
       initialDate: c.date.isAfter(aujourdhui) ? aujourdhui : c.date,
@@ -570,8 +713,10 @@ class _Puce extends StatelessWidget {
         children: [
           leading,
           const SizedBox(width: 6),
-          Text(label,
-              style: const TextStyle(color: Colors.white, fontSize: 13)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+          ),
           if (menu) ...[
             const SizedBox(width: 2),
             const Icon(Icons.arrow_drop_down, size: 18, color: Colors.white),
@@ -579,78 +724,5 @@ class _Puce extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-// ── Contenu provisoire ──────────────────────────────────────────────────────
-
-/// Liste sommaire des éléments d'une section (libellés et types), en attendant
-/// l'arbre de saisie de l'étape 7.3.
-class _ContenuProvisoire extends StatelessWidget {
-  const _ContenuProvisoire({
-    required this.controleur,
-    required this.elements,
-    this.niveau = 0,
-  });
-
-  final ControleurBilan controleur;
-  final List<ElementBilan> elements;
-  final int niveau;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(left: niveau * 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final e in elements) _ligne(context, e)],
-      ),
-    );
-  }
-
-  Widget _ligne(BuildContext context, ElementBilan e) {
-    final gris = TextStyle(color: Colors.grey.shade600);
-    switch (e) {
-      case ChampBilan c:
-        final d = controleur.definition(c.ligneeUuid);
-        return ListTile(
-          dense: true,
-          leading: Icon(d == null ? Icons.help_outline : iconeChamp(d.type),
-              size: 20),
-          title: Text(d == null ? 'Champ introuvable' : d.libelle),
-          subtitle: d == null ? null : Text(d.type.libelle, style: gris),
-        );
-      case TexteBilan t:
-        return ListTile(
-            dense: true,
-            leading: const Icon(Icons.notes, size: 20),
-            title: Text(t.contenu));
-      case BlocBilan b:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(b.titre.isEmpty ? 'Sans titre' : b.titre,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary, fontWeight: FontWeight.w600)),
-            _ContenuProvisoire(
-                controleur: controleur, elements: b.elements, niveau: niveau + 1),
-          ],
-        );
-      case TableauBilan t:
-        return ListTile(
-            dense: true,
-            leading: const Icon(Icons.table_chart_outlined, size: 20),
-            title: Text(t.titre.isEmpty ? 'Tableau' : t.titre),
-            subtitle:
-                Text('${t.nbLignes} × ${t.nbColonnes}', style: gris));
-      case ColonnesBilan c:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final col in c.colonnes)
-              _ContenuProvisoire(
-                  controleur: controleur, elements: col, niveau: niveau + 1),
-          ],
-        );
-    }
   }
 }

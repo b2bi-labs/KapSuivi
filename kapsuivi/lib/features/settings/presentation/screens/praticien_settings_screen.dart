@@ -1,7 +1,10 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../bilan/presentation/widgets/rappel_sauvegarde.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -31,6 +34,10 @@ class _PraticienSettingsScreenState
 
   bool _initialized = false;
   bool _saving = false;
+
+  /// Modifications non enregistrées (active le bouton Sauvegarder).
+  bool _modifie = false;
+  bool _sortieForcee = false;
 
   /// Chemin chiffré de la signature actuellement enregistrée (persisté).
   String? _signaturePath;
@@ -64,6 +71,8 @@ class _PraticienSettingsScreenState
     _adeliCtrl.text = p.numeroAdeli ?? '';
     _rppsCtrl.text = p.numeroRpps ?? '';
     _signaturePath = p.signaturePath;
+    // Les écritures programmatiques ne sont pas des modifications.
+    _modifie = false;
   }
 
   @override
@@ -87,10 +96,48 @@ class _PraticienSettingsScreenState
       }
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Informations praticien')),
+    return PopScope(
+      canPop: !_modifie || _sortieForcee,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await _confirmerSortie()) _quitter();
+      },
+      child: Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+                _modifie
+                    ? 'Paramètres · modifications non sauvegardées'
+                    : 'Paramètres',
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.normal,
+                    color: Colors.white70)),
+            const Text('Informations praticien',
+                style: TextStyle(fontSize: 18),
+                overflow: TextOverflow.ellipsis),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: BoutonSauvegarde(
+              onPressed: _modifie && !_saving ? _save : null,
+            ),
+          ),
+        ],
+      ),
       body: Form(
         key: _formKey,
+        onChanged: () {
+          if (!_modifie) setState(() => _modifie = true);
+        },
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -121,29 +168,44 @@ class _PraticienSettingsScreenState
                 keyboard: TextInputType.number),
             const SizedBox(height: 16),
             _buildSignatureSection(context),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator.adaptive(
-                          strokeWidth: 2,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(Colors.white),
-                        ))
-                    : const Icon(Icons.check),
-                label: const Text('Enregistrer'),
-              ),
-            ),
           ],
           ),
         ),
       ),
+      ),
     );
+  }
+
+  /// Quitte l'écran sans confirmation (différé d'une frame pour que `PopScope`
+  /// soit reconstruit avec `canPop: true`).
+  void _quitter() {
+    if (!mounted) return;
+    setState(() => _sortieForcee = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.pop();
+    });
+  }
+
+  Future<bool> _confirmerSortie() async {
+    final ok = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog.adaptive(
+        title: const Text('Quitter sans sauvegarder ?'),
+        content: const Text(
+            'Les modifications non sauvegardées seront perdues.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Rester')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Quitter'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   Widget _buildSignatureSection(BuildContext context) {
@@ -219,6 +281,7 @@ class _PraticienSettingsScreenState
                 onPressed: () => setState(() {
                   _pendingSignatureBytes = null;
                   _signatureCleared = true;
+                  _modifie = true;
                 }),
               ),
           ],
@@ -238,6 +301,7 @@ class _PraticienSettingsScreenState
       setState(() {
         _pendingSignatureBytes = bytes;
         _signatureCleared = false;
+        _modifie = true;
       });
     }
   }
@@ -252,6 +316,7 @@ class _PraticienSettingsScreenState
         _pendingSignatureBytes = null;
         _signaturePath = path;
         _signatureCleared = false;
+        _modifie = true;
       });
     }
   }
@@ -338,6 +403,7 @@ class _PraticienSettingsScreenState
         _signaturePath = signaturePath;
         _pendingSignatureBytes = null;
         _signatureCleared = false;
+        _modifie = false;
       });
       showAppSnackBar(messenger, 'Informations praticien enregistrées',
           type: TypeMessage.succes);

@@ -7,6 +7,9 @@ import 'question_field.dart';
 /// saisie (questions, textes, résultats calculés en direct), avec
 /// l'interprétation à la fin. Rien n'est enregistré. Une question non
 /// renseignée vaut 0.
+///
+/// Enveloppe à état local autour de [ScoreFormulaire], que la réalisation d'un
+/// bilan utilise aussi (avec une saisie enregistrée au fil de l'eau).
 class ScoreTester extends StatefulWidget {
   const ScoreTester({super.key, required this.definition});
 
@@ -19,6 +22,62 @@ class ScoreTester extends StatefulWidget {
 class _ScoreTesterState extends State<ScoreTester> {
   final Map<String, Object?> _saisie = {};
 
+  @override
+  Widget build(BuildContext context) {
+    final def = widget.definition;
+    final evaluation = def.evaluer(_saisie);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ScoreFormulaire(
+          definition: def,
+          saisie: _saisie,
+          onChanged: (id, v) => setState(() {
+            if (v == null) {
+              _saisie.remove(id);
+            } else {
+              _saisie[id] = v;
+            }
+          }),
+          onReinitialiser: () => setState(_saisie.clear),
+        ),
+        // Interprétation en fin de formulaire, comme à la réalisation.
+        const SizedBox(height: 8),
+        _Interpretation(definition: def, evaluation: evaluation),
+      ],
+    );
+  }
+}
+
+/// Formulaire d'un score : bouton **Réinitialiser**, éléments (questions,
+/// textes, groupes repliables sous les titres) et résultats calculés en direct
+/// depuis [saisie]. Sans état de saisie propre : les réponses viennent de
+/// [saisie] et remontent par [onChanged] (design §10.10).
+///
+/// [saisie] suit le format de [ScoreDefinition.valeursQuestions] : `double`
+/// (mesure), `Set<int>` (cases), `int` (radio). Une réponse effacée remonte
+/// `null` (jamais un ensemble vide). L'interprétation n'en fait pas partie :
+/// chaque appelant l'affiche à sa façon.
+class ScoreFormulaire extends StatefulWidget {
+  const ScoreFormulaire({
+    super.key,
+    required this.definition,
+    required this.saisie,
+    required this.onChanged,
+    required this.onReinitialiser,
+  });
+
+  final ScoreDefinition definition;
+  final Map<String, Object?> saisie;
+  final void Function(String id, Object? valeur) onChanged;
+  final VoidCallback onReinitialiser;
+
+  @override
+  State<ScoreFormulaire> createState() => _ScoreFormulaireState();
+}
+
+class _ScoreFormulaireState extends State<ScoreFormulaire> {
   /// Groupes repliés, désignés par l'index de leur titre (état d'affichage
   /// local, non enregistré).
   final Set<int> _replies = {};
@@ -26,15 +85,18 @@ class _ScoreTesterState extends State<ScoreTester> {
   /// Incrémenté pour reconstruire les champs (vide les saisies de mesure).
   int _generation = 0;
 
-  void _reinitialiser() => setState(() {
-        _saisie.clear();
-        _generation++;
-      });
+  void _reinitialiser() {
+    setState(() => _generation++);
+    widget.onReinitialiser();
+  }
+
+  void _surChangement(String id, Object? v) =>
+      widget.onChanged(id, v == null || (v is Set && v.isEmpty) ? null : v);
 
   @override
   Widget build(BuildContext context) {
     final def = widget.definition;
-    final evaluation = def.evaluer(_saisie);
+    final evaluation = def.evaluer(widget.saisie);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,9 +110,6 @@ class _ScoreTesterState extends State<ScoreTester> {
           ),
         ),
         ..._elements(def, evaluation),
-        // Interprétation en fin de formulaire, comme à la réalisation.
-        const SizedBox(height: 8),
-        _Interpretation(definition: def, evaluation: evaluation),
       ],
     );
   }
@@ -115,14 +174,12 @@ class _ScoreTesterState extends State<ScoreTester> {
     return QuestionField(
       key: ValueKey('$_generation-$i'),
       element: s,
-      valeur: _saisie[s.id],
-      onChanged: s.type.estQuestion
-          ? (v) => setState(() => _saisie[s.id] = v)
-          : null,
+      valeur: widget.saisie[s.id],
+      onChanged:
+          s.type.estQuestion ? (v) => _surChangement(s.id, v) : null,
     );
   }
 }
-
 /// Groupe **repliable** d'un formulaire de score : en-tête (chevron + titre, au
 /// style de l'en-tête d'un bloc titré du bilan) et [enfants] dans un cadre à
 /// fond clair, comme `_ContenuBloc` de l'éditeur de modèle.

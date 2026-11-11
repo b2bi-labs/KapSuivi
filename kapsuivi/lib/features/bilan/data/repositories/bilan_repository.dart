@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/media_service.dart';
 import '../models/agencement_bilan.dart';
 import '../models/definition_champ.dart';
 import '../models/instanciation.dart';
@@ -81,10 +82,14 @@ class LotBilan {
 
 /// Repository des **bilans réalisés** (design §10.3, §10.6).
 class BilanRepository {
-  BilanRepository(this._db, {ValeurBilanRepository? valeurs})
-      : _valeurs = valeurs ?? ValeurBilanRepository(_db);
+  BilanRepository(this._db,
+      {ValeurBilanRepository? valeurs, MediaService? media})
+      : _valeurs = valeurs ?? ValeurBilanRepository(_db),
+        // ignore: prefer_initializing_formals
+        _media = media;
 
   final AppDatabase _db;
+  final MediaService? _media;
   final ValeurBilanRepository _valeurs;
   static const _uuid = Uuid();
 
@@ -243,9 +248,10 @@ class BilanRepository {
   /// - **mêmes lignées** : aucune nouvelle ligne `traitement_champs_bilan`, la
   ///   continuité du suivi est portée par la lignée (R9.3) ; l'historique
   ///   lui-même n'est pas copié ;
-  /// - **valeurs** : lignes recopiées telles quelles. Les **médias** sont à
-  ///   copier vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id` (étape
-  ///   7.4) ;
+  /// - **valeurs** : lignes recopiées telles quelles. Les **médias** ne sont
+  ///   pas copiés : un fichier n'est jamais modifié, la copie garde les mêmes
+  ///   `id` et partage le fichier (`bilans/<id>`). Il n'est supprimé que
+  ///   lorsque plus aucune valeur ne le cite ([supprimerMediasOrphelins]) ;
   /// - statut « À compléter », date du jour, titre « [MODÈLE] - Suivi ». Les
   ///   tags de bilan ne sont pas repris.
   ///
@@ -347,9 +353,101 @@ class BilanRepository {
   /// (exact) ; si l'un d'eux est illisible, aucune lignée n'est supprimée
   /// (prudence : on ne sait pas ce qu'il cite).
   ///
-  /// Le dossier média `bilans/<bilanUuid>/` est à supprimer après cet appel
-  /// (étape 7.4). Retourne `false` si le bilan n'existait pas.
+  /// Après la transaction, les fichiers média cités par le bilan sont
+  /// supprimés **seulement s'ils ne sont plus cités par aucune autre valeur**
+  /// (une copie de bilan partage les mêmes fichiers). Retourne `false` si le
+  /// bilan n'existait pas.
   Future<bool> supprimer(String bilanUuid) async {
+    final medias = await idsMedias(bilanUuid);
+    final supprime = await _supprimerEnBase(bilanUuid);
+    if (supprime) await supprimerMediasOrphelins(medias);
+    return supprime;
+  }
+
+  // ── Médias partagés (design §10.9, §10.14) ────────────────────────────────
+
+  /// `id` des médias cités par les valeurs du bilan.
+  Future<Set<String>> idsMedias(String bilanUuid) async {
+    final lignes = await (_db.select(_db.bilanValeurs)
+          ..where((v) =>
+              v.bilanUuid.equals(bilanUuid) & v.typeValeur.equals('medias')))
+        .get();
+    return {
+      for (final l in lignes)
+        if (ValeurChamp.depuis(
+                typeValeur: l.typeValeur,
+                valeurNum: l.valeurNum,
+                valeurData: l.valeurData)
+            case ValeurMedias(:final medias))
+          for (final m in medias) m.id,
+    };
+  }
+
+  /// `id` des médias cités par tous les bilans d'un traitement. À relever
+  /// **avant** de supprimer le traitement (la cascade SQL retire les valeurs).
+  Future<Set<String>> idsMediasDuTraitement(String traitementUuid) =>
+      _idsMediasDepuis(
+        'JOIN bilans b ON b.uuid = v.bilan_uuid '
+        'WHERE b.traitement_uuid = ?',
+        traitementUuid,
+      );
+
+  /// `id` des médias cités par tous les bilans d'un patient, à relever avant
+  /// sa suppression.
+  Future<Set<String>> idsMediasDuPatient(String patientUuid) =>
+      _idsMediasDepuis(
+        'JOIN bilans b ON b.uuid = v.bilan_uuid '
+        'JOIN traitements t ON t.uuid = b.traitement_uuid '
+        'WHERE t.patient_uuid = ?',
+        patientUuid,
+      );
+
+  Future<Set<String>> _idsMediasDepuis(String jointure, String uuid) async {
+    final lignes = await _db.customSelect(
+      'SELECT v.type_valeur AS t, v.valeur_num AS n, v.valeur_data AS d '
+      'FROM bilan_valeurs v $jointure AND v.type_valeur = \'medias\'',
+      variables: [Variable<String>(uuid)],
+    ).get();
+    return {
+      for (final l in lignes)
+        if (ValeurChamp.depuis(
+                typeValeur: l.read<String>('t'),
+                valeurNum: l.read<double?>('n'),
+                valeurData: l.read<String?>('d'))
+            case ValeurMedias(:final medias))
+          for (final m in medias) m.id,
+    };
+  }
+
+  /// Vrai si au moins une valeur de bilan cite encore le média [id].
+  Future<bool> mediaEstReference(String id) async {
+    final lignes = await _db.customSelect(
+      'SELECT 1 FROM bilan_valeurs '
+      'WHERE type_valeur = \'medias\' AND instr(valeur_data, ?) > 0 LIMIT 1',
+      variables: [Variable<String>('"id":"$id"')],
+    ).get();
+    return lignes.isNotEmpty;
+  }
+
+  /// Supprime le fichier de chaque média de [ids] qu'aucune valeur ne cite
+  /// plus ; les autres sont conservés. Sans service média, ne fait rien. Une
+  /// erreur de suppression d'un fichier n'interrompt pas les suivants.
+  Future<void> supprimerMediasOrphelins(Iterable<String> ids) async {
+    final media = _media;
+    if (media == null) return;
+    for (final id in ids) {
+      try {
+        if (!await mediaEstReference(id)) await media.deleteRelative(cheminMedia(id));
+      } catch (_) {
+        // Fichier orphelin résiduel : sans conséquence pour les données.
+      }
+    }
+  }
+
+  /// Chemin relatif (sans extension) d'un média de bilan.
+  static String cheminMedia(String id) => 'bilans/$id';
+
+  Future<bool> _supprimerEnBase(String bilanUuid) async {
     return _db.transaction(() async {
       final bilan = await (_db.select(_db.bilans)
             ..where((b) => b.uuid.equals(bilanUuid)))
@@ -500,7 +598,8 @@ class BilanRepository {
 
 final bilanRepositoryProvider = Provider<BilanRepository>((ref) {
   return BilanRepository(ref.watch(appDatabaseProvider),
-      valeurs: ref.watch(valeurBilanRepositoryProvider));
+      valeurs: ref.watch(valeurBilanRepositoryProvider),
+      media: ref.watch(mediaServiceProvider));
 });
 
 /// Bilans d'un traitement (par `uuid`), le plus récent d'abord.

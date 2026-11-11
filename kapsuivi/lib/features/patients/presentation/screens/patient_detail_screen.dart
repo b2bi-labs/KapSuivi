@@ -15,6 +15,7 @@ import '../../../../core/utils/date_input_formatter.dart';
 import '../../../../core/utils/ins_validator.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
+import '../../../settings/presentation/widgets/ouvrir_gestion_tags.dart';
 import '../../../traitements/data/repositories/tag_repository.dart';
 import '../../../traitements/data/repositories/traitement_repository.dart';
 import '../../data/repositories/patient_repository.dart';
@@ -556,10 +557,7 @@ class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
               TextButton.icon(
                 icon: const Icon(Icons.settings, size: 16),
                 label: const Text('Gérer'),
-                onPressed: () {
-                  Navigator.pop(context);
-                  context.go('/settings/tags');
-                },
+                onPressed: () => ouvrirGestionTagsTraitement(context),
               ),
             ],
           ),

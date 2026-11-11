@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../bilan/data/repositories/bilan_repository.dart';
 
 /// Un traitement avec ses tags résolus.
 class TraitementAvecTags {
@@ -12,9 +13,12 @@ class TraitementAvecTags {
 
 /// Repository CRUD pour les traitements et leurs liens avec les tags.
 class TraitementRepository {
-  TraitementRepository(this._db);
+  TraitementRepository(this._db, {BilanRepository? bilans})
+      // ignore: prefer_initializing_formals
+      : _bilans = bilans;
 
   final AppDatabase _db;
+  final BilanRepository? _bilans;
   static const _uuid = Uuid();
 
   // ── Lecture ──────────────────────────────────────────────────────────────
@@ -119,8 +123,21 @@ class TraitementRepository {
         dateMiseAJour: Value(DateTime.now()),
       ));
 
-  Future<int> delete(int id) =>
-      (_db.delete(_db.traitements)..where((t) => t.id.equals(id))).go();
+  /// Supprime le traitement (cascade SQL : bilans, valeurs, liens). Les
+  /// fichiers média de ses bilans sont supprimés ensuite, sauf ceux que d'autres
+  /// bilans citent encore ; les id sont relevés **avant** la suppression.
+  Future<int> delete(int id) async {
+    final traitement = await (_db.select(_db.traitements)
+          ..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    final medias = traitement == null
+        ? <String>{}
+        : await _bilans?.idsMediasDuTraitement(traitement.uuid) ?? <String>{};
+    final supprimes =
+        await (_db.delete(_db.traitements)..where((t) => t.id.equals(id))).go();
+    if (supprimes > 0) await _bilans?.supprimerMediasOrphelins(medias);
+    return supprimes;
+  }
 
   /// Remplace l'ensemble des tags d'un traitement.
   Future<void> _setTags(String traitementUuid, List<String> tagUuids) async {
@@ -143,7 +160,8 @@ class TraitementRepository {
 // ── Providers ────────────────────────────────────────────────────────────────
 
 final traitementRepositoryProvider = Provider<TraitementRepository>((ref) {
-  return TraitementRepository(ref.watch(appDatabaseProvider));
+  return TraitementRepository(ref.watch(appDatabaseProvider),
+      bilans: ref.watch(bilanRepositoryProvider));
 });
 
 final traitementsByPatientProvider =

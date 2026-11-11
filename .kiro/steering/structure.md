@@ -243,7 +243,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **4** (v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens`) ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **5** (v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »

@@ -120,11 +120,16 @@ class IndicateursAttributs extends StatelessWidget {
   final bool bloc;
 
   /// Indicateurs de [e], ou null si aucun attribut n'est activé.
-  static Widget? de(ElementModele e) {
-    final actifs = e.attributsActifs;
-    if (actifs.isEmpty) return null;
-    return IndicateursAttributs(
-        attributs: actifs, bloc: e is BlocModele || e is TableauModele);
+  static Widget? de(ElementModele e) => depuis(e.attributsActifs,
+      bloc: e is BlocModele || e is TableauModele);
+
+  /// Indicateurs des [attributs] donnés, ou null s'il n'y en a aucun
+  /// (réalisation d'un bilan, où les attributs viennent de l'agencement et de
+  /// la lignée).
+  static Widget? depuis(Iterable<Attribut> attributs, {bool bloc = false}) {
+    final liste = attributs.toList();
+    if (liste.isEmpty) return null;
+    return IndicateursAttributs(attributs: liste, bloc: bloc);
   }
 
   @override

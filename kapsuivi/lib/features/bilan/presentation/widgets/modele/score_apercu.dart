@@ -74,12 +74,26 @@ class ScoreApercu extends ConsumerWidget {
 /// Résumé d'un score : liste des résultats (valeur « — » tant que non réalisé)
 /// + zone d'interprétation. Partagé éditeur / réalisation (R3.31).
 class ScoreResume extends StatelessWidget {
-  const ScoreResume({super.key, required this.definition, this.evaluation});
+  const ScoreResume({
+    super.key,
+    required this.definition,
+    this.evaluation,
+    this.valeursStockees,
+    this.afficherInterpretation = true,
+  });
 
   final ScoreDefinition definition;
 
-  /// Évaluation réelle (réalisation) ; null = aperçu (valeurs « — »).
+  /// Évaluation réelle (testeur) ; null = aperçu (valeurs « — »).
   final EvaluationScore? evaluation;
+
+  /// Résultats **stockés** d'un bilan réalisé (la page ne recalcule pas, design
+  /// §10.10) : prioritaires sur [evaluation] ; une valeur `null` = non calculée.
+  final Map<String, double?>? valeursStockees;
+
+  /// Faux : seuls les résultats sont listés (la page du bilan affiche
+  /// l'interprétation à part, modifiable).
+  final bool afficherInterpretation;
 
   @override
   Widget build(BuildContext context) {
@@ -113,23 +127,26 @@ class ScoreResume extends StatelessWidget {
                 ],
               ),
             ),
-          const Divider(),
-          Text(
-            _interpretation(),
-            style: theme.textTheme.bodyMedium?.copyWith(
-                color: evaluation?.estInterprete == true
-                    ? (evaluation?.couleur != null
-                        ? Color(evaluation!.couleur!)
-                        : AppColors.primary)
-                    : theme.hintColor),
-          ),
+          if (afficherInterpretation) ...[
+            const Divider(),
+            Text(
+              _interpretation(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                  color: evaluation?.estInterprete == true
+                      ? (evaluation?.couleur != null
+                          ? Color(evaluation!.couleur!)
+                          : AppColors.primary)
+                      : theme.hintColor),
+            ),
+          ],
         ],
       ),
     );
   }
 
   String _valeur(SousChampScore r) {
-    final v = evaluation?.resultats[r.id]?.value;
+    final stockees = valeursStockees;
+    final v = stockees != null ? stockees[r.id] : evaluation?.resultats[r.id]?.value;
     return v == null ? '—' : r.formater(v);
   }
 

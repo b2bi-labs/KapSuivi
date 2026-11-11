@@ -11,6 +11,8 @@ import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../bilan/data/models/statut_bilan.dart';
 import '../../../bilan/data/repositories/bilan_repository.dart';
+import '../../../bilan/data/repositories/bilan_tag_repository.dart';
+import '../../../bilan/presentation/widgets/tags/tags_bilan.dart';
 import '../../../bilan/data/repositories/template_repository.dart';
 
 /// Chemin de l'écran d'un bilan (hors shell, plein écran).
@@ -57,14 +59,16 @@ class BilansTab extends ConsumerWidget {
   }
 }
 
-class _CarteBilan extends StatelessWidget {
+class _CarteBilan extends ConsumerWidget {
   const _CarteBilan({required this.bilan, required this.onTap});
 
   final Bilan bilan;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tags = ref.watch(tagsDuBilanProvider(bilan.uuid)).valueOrNull ??
+        const <BilanTag>[];
     final statut = StatutBilan.fromCode(bilan.statut);
     final couleur = Color(statut.couleur);
     return AppCard(
@@ -98,6 +102,7 @@ class _CarteBilan extends StatelessWidget {
                   Text(statut.libelle),
                 ],
               ),
+              for (final tag in tags) TagBilanPuce(tag: tag),
             ],
           ),
         ),

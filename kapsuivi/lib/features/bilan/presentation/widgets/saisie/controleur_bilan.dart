@@ -256,6 +256,15 @@ class ControleurBilan extends ChangeNotifier {
   // ── Méta : titre, date, statut ────────────────────────────────────────────
 
   /// Titre du bilan (R7.2) ; un titre vide est refusé.
+  /// Supprime les fichiers de médias retirés d'une valeur, **seulement s'ils
+  /// ne sont plus cités ailleurs** (copies de bilan, design §10.9). Écrit
+  /// d'abord ce qui attend : si l'écriture échoue, la base cite encore le
+  /// média et le fichier est conservé.
+  Future<void> retirerMedias(Iterable<String> ids) async {
+    await flush();
+    await _repo.supprimerMediasOrphelins(ids);
+  }
+
   void definirTitre(String titre,
       {UrgenceEcriture urgence = UrgenceEcriture.frappe}) {
     final t = titre.trim();
@@ -296,7 +305,29 @@ class ControleurBilan extends ChangeNotifier {
     if (_agencement.section(sectionUuid) == null) return;
     unawaited(flush());
     _sectionActive = sectionUuid;
+    _selection.value = null;
     notifyListeners();
+  }
+
+  // ── Sélection (focus) d'un élément (design §10.8) ─────────────────────────
+
+  final ValueNotifier<String?> _selection = ValueNotifier<String?>(null);
+  int? _dernierPointeur;
+
+  /// `uuid` de l'élément sélectionné (un seul à la fois), ou null. Observable à
+  /// part : changer de sélection ne reconstruit pas la page.
+  ValueListenable<String?> get selection => _selection;
+
+  /// Sélectionne l'élément [uuid] (null = aucun). Avec [pointeur] (identifiant
+  /// d'un événement `PointerDown`), un seul appel par événement compte : les
+  /// écouteurs reçoivent l'événement du plus profond au plus haut, donc
+  /// l'élément le plus profond l'emporte sur ses ancêtres.
+  void selectionner(String? uuid, {int? pointeur}) {
+    if (pointeur != null) {
+      if (_dernierPointeur == pointeur) return;
+      _dernierPointeur = pointeur;
+    }
+    if (_selection.value != uuid) _selection.value = uuid;
   }
 
   /// Réordonne les sections (R7.10, R8.3) ; l'ordre est écrit dans l'agencement.
@@ -394,6 +425,7 @@ class ControleurBilan extends ChangeNotifier {
     for (final n in _valeurs.values) {
       n.dispose();
     }
+    _selection.dispose();
     super.dispose();
   }
 }

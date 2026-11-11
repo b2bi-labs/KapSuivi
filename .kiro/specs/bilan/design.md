@@ -1023,7 +1023,7 @@ Règles :
 - `fondUuid` n'est écrit que s'il **diffère du défaut** du champ ; fond effectif
   = `valeur.fondUuid ?? params.fondUuid`.
 - Les médias ne stockent que `id` et `ext` : le chemin se reconstruit
-  (`bilans/<bilanUuid>/<id>`, §10.9).
+  (`bilans/<id>`, §10.9).
 - **Lecture tolérante** : une famille inconnue ou un JSON invalide donne un
   champ vide (journal local sans donnée patient), jamais une exception.
 - Écriture par **SELECT puis `update` ou `insert`** dans la transaction (patron
@@ -1167,14 +1167,14 @@ survol.
 | score | résultats + **Réaliser** | §10.10 | §10.10 |
 
 **Stockage des médias** :
-`MediaService.saveEncrypted(octets, 'bilans/<bilanUuid>/<mediaUuid>')`, soit le
-fichier `media/bilans/<bilanUuid>/<mediaUuid>.enc`. La valeur ne garde que `id`
+`MediaService.saveEncrypted(octets, 'bilans/<mediaUuid>')`, soit le
+fichier `media/bilans/<mediaUuid>.enc` (pas de dossier par bilan : un fichier n'est jamais modifié et peut être **partagé** par une copie de bilan, qui garde les mêmes `id` ; il n'est supprimé que lorsque plus aucune valeur ne le cite). La valeur ne garde que `id`
 et `ext`. Les **chemins sont relatifs**, contrairement aux avatars et à la
 signature qui stockent aujourd'hui un chemin absolu (à reprendre avant la
 Phase 3, hors #7). Ajouts à `MediaService` :
 
 - `lireMediaRelatif`, `supprimerMediaRelatif`, `supprimerDossierMedia`
-  (suppression de `bilans/<bilanUuid>/`) ;
+  (suppression d'un média par chemin relatif) ;
 - `choisirImage(source, maxCote: 1600, qualite: 85) → Uint8List?`, qui factorise
   la capture de `pickAndSaveAvatar` ;
 - `showSourcePicker(avecSuppression: false)` (le libellé fixe « Supprimer la
@@ -1374,7 +1374,7 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
   c'est-à-dire celles de ce bilan qui ne sont citées par aucun autre agencement du
   traitement et n'ont aucune ligne `suivi_valeurs` (2c). Les agencements restants
   sont décodés en Dart (exact) plutôt que cherchés par `LIKE`. Après le commit,
-  le dossier `media/bilans/<bilanUuid>/` est supprimé.
+  les fichiers média cités par le bilan sont supprimés, sauf ceux que d'autres valeurs citent encore (copies de bilan).
 - **Confirmation** : « Supprimer ce bilan ? Ses valeurs, photos, vidéos et
   annotations seront supprimées. » ; si des champs suivis ont des valeurs : « Les
   courbes de suivi perdront les valeurs de ce bilan. » Action irréversible.
@@ -1398,7 +1398,7 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
   instancie. Le réordonnancement existe déjà (§10.12).
 - **#8 Copier le bilan** (R8.4–R8.6) : nouvelle ligne `bilans`, agencement
   identique (uuid d'éléments régénérés), **mêmes lignées**, `valeurData` recopiée,
-  médias copiés vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id`, statut
+  médias **partagés** (mêmes `id`, fichiers non copiés), statut
   « À compléter », date du jour. L'historique n'est pas copié : la continuité est
   portée par la lignée (R9.3).
 - **#9 PDF** : lit `parcourir()` (états effectifs), `DefinitionChamp`,
@@ -1458,7 +1458,49 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 17. **Enregistrement automatique (§10.6)** : contrôleur à valeurs observables par champ, file d'écriture sérielle, délais 600 ms (frappe) / 150 ms (discret), flush sur changement de section, cycle de vie et retour ; la date du bilan n'a rien à propager (jointure de la vue).
 18. **Rendu (§10.7)** : extraction de trois dispositions partagées (bloc, tableau, colonnes) plutôt que double mode de `ElementCard` ou duplication ; `ChampApercu` reste inerte ; arbre de saisie dédié.
 19. **Attributs à la réalisation (§10.5, §10.8)** : `desactive` / `invisiblePdf` dans l'agencement, `memo` / `suivi` dans la lignée (mémo d'un tableau porté par les lignées de ses cases) ; survol ou focus affiche les boutons, désactivé prioritaire et replié.
-20. **Médias de bilan (§10.9)** : chemins relatifs `bilans/<bilanUuid>/<id>`, 4 photos max à 1600 px, vidéo Android / iOS seulement, suppression des temporaires patient, nettoyage des dossiers à la suppression de bilan, de traitement et de patient.
+20. **Médias de bilan (§10.9)** : chemins relatifs `bilans/<id>` (fichiers partagés entre copies, supprimés quand plus cités), 4 photos max à 1600 px, vidéo Android / iOS seulement (reportée, 7.4b), suppression des temporaires patient, nettoyage des orphelins à la suppression de bilan, de traitement et de patient.
 21. **Score réalisé (§10.10)** : définition figée par lignée, écriture au fil de l'eau, page alimentée par les valeurs stockées (pas de recalcul à la relecture).
 22. **Annotation (§10.11)** : calque vectoriel normalisé 0–1, tailles en crans relatifs au plus petit côté du fond, gestes par `InteractiveViewer` hybride (repli : matrice maison), painter partagé page / dialogue / PDF.
 23. **Intégrité (§10.14)** : suppression de bilan avec lignées orphelines et médias, comptage de références des fonds étendu à `traitement_champs_bilan.params_rendu`.
+
+## 11. Export PDF (tâche #9, MVP — R10, R11.3)
+
+**Portée MVP** : un bilan se transforme en PDF A4 depuis le menu « ⋮ » de l'écran
+du bilan (« Exporter en PDF »). Reste à venir : largeurs de colonnes de tableau
+par `repartirColonnes` (R2.42g, aujourd'hui colonnes égales), tableaux et
+graphiques de suivi (2b, R10.4), en-tête répété à chaque page, aperçu avant
+ouverture.
+
+- **Générateur** (`data/export/export_bilan_pdf.dart`) : `genererBilanPdf(contexte)`
+  produit les octets. Il ne touche ni la base ni le disque : `ContexteExportPdf`
+  fournit les données chargées et deux rappels asynchrones (`lireMedia`,
+  `aplatirBodyChart`). Testable sans plateforme (polices Helvetica de repli,
+  `compresser: false` pour lire le flux).
+- **Contenu, dans l'ordre** (R10.1–R10.3) : en-tête praticien (nom, profession,
+  adresse, téléphone, MSSanté, courriel, ADELI, RPPS) → texte libre → signature →
+  patient (nom, date de naissance) et traitement → titre et date du bilan →
+  sections à la suite (filet sous le titre), blocs en niveaux de titre avec
+  retrait, tableaux (bordure fine), colonnes côte à côte. Pied de page : patient
+  et « Page x / y ». Le **NIR n'est pas imprimé**.
+- **Exclusions** (R10.5) : élément désactivé ou invisible PDF, lui-même ou par un
+  ancêtre (un champ en case suit son tableau), champs vidéo, section sans contenu
+  exportable. Un champ non renseigné affiche « — ».
+- **Rendu par type** : texte ; mesure + unité ; échelle (valeur, libellé de plage,
+  pastille de la couleur de plage, texte à contraste ≥ 3:1 par `couleurLisible`) ;
+  choix unique / liste (texte édité sinon libellé, + précision) ; choix multiple
+  (options cochées en puces, + précisions) ; photos (vignettes 150 pt, JPEG et PNG
+  seulement : sinon « photo indisponible ») ; body chart aplati ; score (résultats
+  **stockés**, interprétation colorée, commentaire).
+- **Body chart** (`aplatisseur_body_chart.dart`) : `PictureRecorder` + le même
+  `CalquePainter.peindreObjet` que la page, sur le fond décodé (largeur ≤ 1200 px),
+  sortie PNG.
+- **Polices** : Roboto (Regular, Bold, Italic, BoldItalic ; Apache 2.0) embarquée
+  dans `assets/fonts/` ; sans elle, les polices PDF standard perdent œ, ’, —, ≥.
+- **Fichier de sortie** (R10.6, R11.3) : `BilanPdfService.exporter` écrit
+  `Bilan_<NOM>_<Prénom>_<date>.pdf` dans `<dossier temporaire>/kapsuivi_exports/`
+  — jamais dans Documents ni dans un dossier synchronisé — et supprime à chaque
+  génération les exports de plus de **24 h**. Ouverture par `open_filex`, **sans**
+  `share_plus`. Le formulaire rappelle que le PDF contient des données en clair.
+- **Formulaire** (`demanderExportPdf`, `showAppFormModal`) : texte libre multiligne
+  facultatif ; avertissement orange si le nom ou la profession du praticien manque
+  (R10.7), l'export reste possible ; l'écran écrit d'abord ce qui attend (`flush`).

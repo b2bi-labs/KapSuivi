@@ -8,8 +8,8 @@ import 'champ_echelle.dart';
 import 'score_apercu.dart';
 
 /// Rendu d'un **champ** de modèle tel qu'il apparaîtra à la saisie (aperçu
-/// WYSIWYG de l'éditeur, en lecture seule). Base du widget de saisie de la
-/// réalisation (#7).
+/// WYSIWYG de l'éditeur, en lecture seule). La saisie de la réalisation (#7)
+/// a ses propres widgets, dans `widgets/saisie/`.
 ///
 /// Le **libellé** est toujours affiché **au-dessus** de la zone de saisie
 /// (jamais en placeholder), pour tous les types — sauf en compact, où il est

@@ -76,7 +76,27 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
+
+  /// Ajoute `uuid`, `dateCreation` et `dateMiseAJour` à `bilan_tag_liens`
+  /// (reconstruction de la table, lignes existantes conservées).
+  Future<void> _migrerLiensTagsBilan(Migrator m) {
+    return m.alterTable(TableMigration(
+      bilanTagLiens,
+      newColumns: [
+        bilanTagLiens.uuid,
+        bilanTagLiens.dateCreation,
+        bilanTagLiens.dateMiseAJour,
+      ],
+      columnTransformer: {
+        bilanTagLiens.uuid: const CustomExpression<String>(_sqlUuidV4),
+        bilanTagLiens.dateCreation:
+            const CustomExpression<int>(_sqlMaintenant),
+        bilanTagLiens.dateMiseAJour:
+            const CustomExpression<int>(_sqlMaintenant),
+      },
+    ));
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -151,23 +171,18 @@ class AppDatabase extends _$AppDatabase {
               // Liens de tags de bilan : identité stable + dates (design
               // §10.13, point 8). Depuis la v1, la table vient d'être créée
               // avec ce schéma par l'étape `from < 2` ci-dessus.
-              await m.alterTable(TableMigration(
-                bilanTagLiens,
-                newColumns: [
-                  bilanTagLiens.uuid,
-                  bilanTagLiens.dateCreation,
-                  bilanTagLiens.dateMiseAJour,
-                ],
-                columnTransformer: {
-                  bilanTagLiens.uuid:
-                      const CustomExpression<String>(_sqlUuidV4),
-                  bilanTagLiens.dateCreation:
-                      const CustomExpression<int>(_sqlMaintenant),
-                  bilanTagLiens.dateMiseAJour:
-                      const CustomExpression<int>(_sqlMaintenant),
-                },
-              ));
+              await _migrerLiensTagsBilan(m);
             }
+          }
+          if (from == 4) {
+            // Réparation : des bases déjà en v4 (build intermédiaire du
+            // schéma 4) ont une table `bilan_tag_liens` sans `uuid` ni dates,
+            // l'étape v4 ne se rejouant pas. On ne la rejoue que si la
+            // colonne manque (les bases saines ne sont pas touchées).
+            final colonnes =
+                await customSelect('PRAGMA table_info(bilan_tag_liens)').get();
+            final aUuid = colonnes.any((c) => c.read<String>('name') == 'uuid');
+            if (!aUuid) await _migrerLiensTagsBilan(m);
           }
         },
         beforeOpen: (details) async {

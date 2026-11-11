@@ -30,13 +30,21 @@ bool get _isDesktop =>
 /// (assistants : liste `Flexible` + pied de page fixe, grille de choix…). Le
 /// [body] reçoit alors une hauteur bornée, sans padding ni `SingleChildScrollView` ;
 /// seul le décalage du clavier reste géré ici.
+///
+/// [pleinEcran] pour un contenu qui occupe **presque tout l'écran** et porte
+/// lui-même sa barre de titre et ses boutons (ex. dialogue d'annotation d'un
+/// body chart) : ni header, ni défilement, ni limite de largeur ; le [body]
+/// reçoit toute la place. Il gère sa fermeture (`PopScope` pour confirmer
+/// Échap / retour). [title] et [maxWidth] sont alors ignorés.
 Future<T?> showAppFormModal<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder body,
   double maxWidth = 520,
   bool scrollable = true,
+  bool pleinEcran = false,
 }) {
+  if (pleinEcran) return _afficherPleinEcran<T>(context, body);
   if (_isDesktop) {
     return showDialog<T>(
       context: context,
@@ -80,6 +88,30 @@ Future<T?> showAppFormModal<T>({
       scrollable: scrollable,
       showHandle: true,
     ),
+  );
+}
+
+/// Modal quasi plein écran, sans header : le contenu porte ses propres barres.
+Future<T?> _afficherPleinEcran<T>(BuildContext context, WidgetBuilder body) {
+  if (_isDesktop) {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: SizedBox.expand(child: body(ctx)),
+      ),
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    isDismissible: false,
+    enableDrag: false,
+    builder: (ctx) => SizedBox.expand(child: body(ctx)),
   );
 }
 
@@ -146,8 +178,30 @@ class _FormModalContent extends StatelessWidget {
       ],
     );
     // Contenu non défilant : la place du clavier est réservée ici.
-    return scrollable
+    final corps = scrollable
         ? contenu
         : Padding(padding: EdgeInsets.only(bottom: viewInsets), child: contenu);
+    return _IsolerThemesIcones(child: corps);
+  }
+}
+
+/// `showDialog` / `showModalBottomSheet` capturent les thèmes hérités de
+/// l'endroit d'où le modal est ouvert. Ouvert depuis les `actions` d'une
+/// AppBar, il hériterait de ses icônes et boutons d'icône blancs (croix
+/// invisible sur fond clair). On rétablit ici ceux du thème de l'application.
+class _IsolerThemesIcones extends StatelessWidget {
+  const _IsolerThemesIcones({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconTheme(
+      data: Theme.of(context).iconTheme,
+      child: IconButtonTheme(
+        data: Theme.of(context).iconButtonTheme,
+        child: child,
+      ),
+    );
   }
 }
