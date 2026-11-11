@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/theme_mode_provider.dart';
 import '../../../../core/utils/breakpoints.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/corps_sans_app_bar.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// Écran principal des paramètres de l'application.
 class SettingsScreen extends ConsumerWidget {
@@ -25,6 +27,9 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/settings/praticien'),
           ),
+          const Divider(),
+          const _SectionHeader('Sécurité'),
+          const _BiometrieTile(),
           const Divider(),
           const _SectionHeader('Apparence'),
           RadioGroup<ThemeMode>(
@@ -83,6 +88,60 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: large ? null : AppBar(title: const Text('Paramètres')),
       body: large ? CorpsSansAppBar(child: liste) : liste,
+    );
+  }
+}
+
+/// Interrupteur du déverrouillage biométrique. L'activation exige une
+/// authentification biométrique réussie, pour ne pas activer une option qui
+/// ne fonctionnerait pas (aucune empreinte enregistrée, etc.).
+class _BiometrieTile extends ConsumerStatefulWidget {
+  const _BiometrieTile();
+
+  @override
+  ConsumerState<_BiometrieTile> createState() => _BiometrieTileState();
+}
+
+class _BiometrieTileState extends ConsumerState<_BiometrieTile> {
+  bool _enCours = false;
+
+  Future<void> _changer(bool activer) async {
+    if (_enCours) return;
+    setState(() => _enCours = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(authServiceProvider);
+    try {
+      if (activer) {
+        final ok = await service.authenticateWithBiometrics();
+        if (!ok) {
+          showAppSnackBar(
+            messenger,
+            'Biométrie non activée : authentification échouée ou annulée.',
+            type: TypeMessage.erreur,
+          );
+          return;
+        }
+      }
+      await service.setBiometricEnabled(activer);
+      ref.invalidate(biometricEnabledProvider);
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disponible = ref.watch(biometricAvailableProvider).value ?? false;
+    final active = ref.watch(biometricEnabledProvider).value ?? false;
+
+    return SwitchListTile(
+      secondary: const Icon(Icons.fingerprint),
+      title: const Text('Déverrouillage biométrique'),
+      subtitle: Text(disponible
+          ? 'Empreinte ou visage, en complément du code PIN'
+          : 'Aucune biométrie disponible sur cet appareil'),
+      value: active && disponible,
+      onChanged: (disponible && !_enCours) ? _changer : null,
     );
   }
 }

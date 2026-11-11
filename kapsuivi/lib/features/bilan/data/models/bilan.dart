@@ -34,8 +34,9 @@ class TraitementChampsBilan extends Table {
   /// Libellé affiché du champ (hérité du template à la création, immuable).
   TextColumn get libelle => text()();
 
-  /// Type de champ (texte_court, texte_long, mesure, photo, video, cases,
-  /// radio, liste, echelle, body_chart, score). Source de vérité du type.
+  /// Type de champ : `TypeChamp.name` (texteCourt, texteLong, mesure, echelle,
+  /// choixMultiple, choixUnique, listeDeroulante, photo, video, bodyChart,
+  /// score). Source de vérité du type.
   TextColumn get type => text()();
 
   /// Unité fixée (pour les mesures), null sinon.
@@ -116,13 +117,14 @@ class Bilans extends Table {
 /// Valeur saisie d'un champ **dans un bilan** (modèle relationnel, vraie FK).
 ///
 /// Stockage hybride (design §8.1) :
-///  - [typeValeur] : discriminant ('num' | 'texte' | 'bool' | 'liste' |
-///    'score' | 'bodychart' | ...), commodité de lecture (quelle colonne lire) ;
-///  - [valeurNum] : projection **requêtable** des valeurs **chiffrées** (mesure,
-///    échelle, résultat de score) — seul besoin du suivi ;
-///  - [valeurData] : JSON pour tout le reste (texte, listes, score complet,
-///    body chart). Pour un score : `{ saisie, resultat, commentaire }` **ET**
-///    `valeurNum = resultat` (duplication assumée, miroir requêtable).
+///  - [typeValeur] : famille de stockage ('num' | 'texte' | 'choix' |
+///    'choixMultiple' | 'medias' | 'bodyChart' | 'score'), commodité de lecture
+///    (quelle colonne lire) ; voir `ValeurChamp` ;
+///  - [valeurNum] : projection **requêtable** des valeurs **chiffrées
+///    uniques** (mesure, échelle) — seul besoin des courbes de suivi ;
+///  - [valeurData] : objet JSON pour tout le reste (texte, choix, médias, body
+///    chart, score complet). Un score n'a **pas** de `valeurNum` : tout est en
+///    `valeurData` (design §10.10).
 ///
 /// Table **sync-ready**. FK par **`uuid`** (→ `bilans.uuid`). Le data class
 /// généré s'appellera `BilanValeur`.

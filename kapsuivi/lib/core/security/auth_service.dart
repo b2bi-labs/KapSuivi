@@ -99,7 +99,9 @@ class AuthService {
       final success = await _localAuth.authenticate(
         localizedReason: 'Déverrouillez KapSuivi',
         options: const AuthenticationOptions(
-          biometricOnly: false,
+          // Biométrie seule : pas de repli sur le code de l'appareil, sinon
+          // quiconque connaît le code de l'appareil ouvrirait les données.
+          biometricOnly: true,
           stickyAuth: true,
         ),
       );
