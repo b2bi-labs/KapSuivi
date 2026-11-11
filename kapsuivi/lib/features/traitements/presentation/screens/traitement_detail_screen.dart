@@ -55,7 +55,7 @@ class _TraitementDetailScreenState
           );
         }
         final fmt = DateFormat('dd/MM/yyyy');
-        final tags = ref.watch(tagsForTraitementProvider(id)).valueOrNull ??
+        final tags = ref.watch(tagsForTraitementProvider(t.uuid)).valueOrNull ??
             const <TraitementTag>[];
         return Scaffold(
           appBar: AppBar(
@@ -303,7 +303,7 @@ class _EditTraitementSheet extends ConsumerStatefulWidget {
 
 class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
   late final TextEditingController _titreCtrl;
-  final Set<int> _selectedTagIds = {};
+  final Set<String> _selectedTagUuids = {};
   bool _tagsInitialized = false;
   bool _saving = false;
 
@@ -325,13 +325,13 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
     // Pré-sélection des tags actuels du traitement (une seule fois), dès que
     // le stream a résolu la liste.
     ref.listen<AsyncValue<List<TraitementTag>>>(
-      tagsForTraitementProvider(widget.traitement.id),
+      tagsForTraitementProvider(widget.traitement.uuid),
       (prev, next) {
         next.whenData((currentTags) {
           if (!_tagsInitialized && mounted) {
             setState(() {
               _tagsInitialized = true;
-              _selectedTagIds.addAll(currentTags.map((t) => t.id));
+              _selectedTagUuids.addAll(currentTags.map((t) => t.uuid));
             });
           }
         });
@@ -340,10 +340,10 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
     // Cas où le stream a déjà une valeur au premier build (seed synchrone).
     if (!_tagsInitialized) {
       final current =
-          ref.read(tagsForTraitementProvider(widget.traitement.id)).valueOrNull;
+          ref.read(tagsForTraitementProvider(widget.traitement.uuid)).valueOrNull;
       if (current != null) {
         _tagsInitialized = true;
-        _selectedTagIds.addAll(current.map((t) => t.id));
+        _selectedTagUuids.addAll(current.map((t) => t.uuid));
       }
     }
 
@@ -396,7 +396,7 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
                 runSpacing: 8,
                 children: tags.map((tag) {
                   final c = Color(tag.couleur);
-                  final selected = _selectedTagIds.contains(tag.id);
+                  final selected = _selectedTagUuids.contains(tag.uuid);
                   return FilterChip(
                     label: Text(
                       tag.nom,
@@ -420,9 +420,9 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
                         color: selected ? c : Colors.grey.shade300),
                     onSelected: (v) => setState(() {
                       if (v) {
-                        _selectedTagIds.add(tag.id);
+                        _selectedTagUuids.add(tag.uuid);
                       } else {
-                        _selectedTagIds.remove(tag.id);
+                        _selectedTagUuids.remove(tag.uuid);
                       }
                     }),
                   );
@@ -461,7 +461,7 @@ class _EditTraitementSheetState extends ConsumerState<_EditTraitementSheet> {
           widget.traitement.copyWith(titre: _titreCtrl.text.trim());
       await ref.read(traitementRepositoryProvider).updateTraitement(
             updated,
-            tagIds: _selectedTagIds.toList(),
+            tagUuids: _selectedTagUuids.toList(),
           );
       if (mounted) Navigator.pop(context);
     } catch (e) {

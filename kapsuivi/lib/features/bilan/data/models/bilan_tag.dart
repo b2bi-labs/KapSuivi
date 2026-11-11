@@ -22,12 +22,18 @@ class BilanTags extends Table {
 ///
 /// FK par **`uuid`** (règle sync-ready : les liens métier convergent par uuid,
 /// jamais par `id` — cf. `.kiro/steering/sync-ready.md`). La PK composite est
-/// (bilanUuid, tagUuid).
+/// (bilanUuid, tagUuid) ; la ligne porte en plus sa propre identité stable
+/// (`uuid`) et ses dates, pour la synchronisation (Phase 3).
 class BilanTagLiens extends Table {
+  TextColumn get uuid => text().unique()();
+
   TextColumn get bilanUuid =>
       text().references(Bilans, #uuid, onDelete: KeyAction.cascade)();
   TextColumn get tagUuid =>
       text().references(BilanTags, #uuid, onDelete: KeyAction.cascade)();
+
+  DateTimeColumn get dateCreation => dateTime()();
+  DateTimeColumn get dateMiseAJour => dateTime()();
 
   @override
   Set<Column> get primaryKey => {bilanUuid, tagUuid};

@@ -132,14 +132,14 @@ class _PatientDetailViewState extends ConsumerState<_PatientDetailView> {
           // ── Contenu ───────────────────────────────────────────────────────
           Expanded(
             child: _selectedIndex == 0
-                ? _TraitementsTab(patientId: p.id)
+                ? _TraitementsTab(patientId: p.id, patientUuid: p.uuid)
                 : _InfoTab(patient: p),
           ),
         ],
       ),
       floatingActionButton: _selectedIndex == 0
           ? FloatingActionButton.extended(
-              onPressed: () => _showNewTraitementSheet(p.id),
+              onPressed: () => _showNewTraitementSheet(p.uuid),
               backgroundColor: AppColors.accent,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
@@ -149,11 +149,11 @@ class _PatientDetailViewState extends ConsumerState<_PatientDetailView> {
     );
   }
 
-  void _showNewTraitementSheet(int patientId) {
+  void _showNewTraitementSheet(String patientUuid) {
     showAppFormModal(
       context: context,
       title: 'Nouveau traitement',
-      body: (_) => _NewTraitementSheet(patientId: patientId),
+      body: (_) => _NewTraitementSheet(patientUuid: patientUuid),
     );
   }
 
@@ -365,13 +365,18 @@ class _PatientAvatar extends ConsumerWidget {
 // ── Onglet Traitements ───────────────────────────────────────────────────────
 
 class _TraitementsTab extends ConsumerWidget {
-  const _TraitementsTab({required this.patientId});
+  const _TraitementsTab({required this.patientId, required this.patientUuid});
+
+  /// id local du patient, uniquement pour construire la route.
   final int patientId;
+
+  /// Identité stable du patient : clé des liens vers ses traitements.
+  final String patientUuid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final traitementsAsync =
-        ref.watch(traitementsByPatientProvider(patientId));
+        ref.watch(traitementsByPatientProvider(patientUuid));
 
     return traitementsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator.adaptive()),
@@ -397,7 +402,7 @@ class _TraitementsTab extends ConsumerWidget {
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
           itemCount: list.length,
-          itemBuilder: (ctx, i) => _TraitementCard(data: list[i]),
+          itemBuilder: (ctx, i) => _TraitementCard(data: list[i], patientId: patientId),
         );
       },
     );
@@ -405,7 +410,10 @@ class _TraitementsTab extends ConsumerWidget {
 }
 
 class _TraitementCard extends StatelessWidget {
-  const _TraitementCard({required this.data});
+  const _TraitementCard({required this.data, required this.patientId});
+
+  /// id local du patient (route de la fiche traitement).
+  final int patientId;
   final TraitementAvecTags data;
 
   @override
@@ -416,7 +424,7 @@ class _TraitementCard extends StatelessWidget {
 
     return AppCard(
       onTap: () =>
-          context.push('/patients/${t.patientId}/traitements/${t.id}'),
+          context.push('/patients/$patientId/traitements/${t.id}'),
       padding: const EdgeInsets.all(16),
       child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,8 +510,8 @@ class _TraitementCard extends StatelessWidget {
 // ── Sheet nouveau traitement ─────────────────────────────────────────────────
 
 class _NewTraitementSheet extends ConsumerStatefulWidget {
-  const _NewTraitementSheet({required this.patientId});
-  final int patientId;
+  const _NewTraitementSheet({required this.patientUuid});
+  final String patientUuid;
 
   @override
   ConsumerState<_NewTraitementSheet> createState() =>
@@ -512,7 +520,7 @@ class _NewTraitementSheet extends ConsumerStatefulWidget {
 
 class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
   final _titreCtrl = TextEditingController();
-  final Set<int> _selectedTagIds = {};
+  final Set<String> _selectedTagUuids = {};
   bool _saving = false;
 
   @override
@@ -574,7 +582,7 @@ class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
                 runSpacing: 8,
                 children: tags.map((tag) {
                   final c = Color(tag.couleur);
-                  final selected = _selectedTagIds.contains(tag.id);
+                  final selected = _selectedTagUuids.contains(tag.uuid);
                   return FilterChip(
                     label: Text(
                       tag.nom,
@@ -598,9 +606,9 @@ class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
                         color: selected ? c : Colors.grey.shade300),
                     onSelected: (v) => setState(() {
                       if (v) {
-                        _selectedTagIds.add(tag.id);
+                        _selectedTagUuids.add(tag.uuid);
                       } else {
-                        _selectedTagIds.remove(tag.id);
+                        _selectedTagUuids.remove(tag.uuid);
                       }
                     }),
                   );
@@ -636,9 +644,9 @@ class _NewTraitementSheetState extends ConsumerState<_NewTraitementSheet> {
     setState(() => _saving = true);
     try {
       await ref.read(traitementRepositoryProvider).create(
-            patientId: widget.patientId,
+            patientUuid: widget.patientUuid,
             titre: _titreCtrl.text,
-            tagIds: _selectedTagIds.toList(),
+            tagUuids: _selectedTagUuids.toList(),
           );
       if (mounted) Navigator.pop(context);
     } catch (e) {

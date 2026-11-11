@@ -19,17 +19,17 @@ class TraitementRepository {
 
   // ── Lecture ──────────────────────────────────────────────────────────────
 
-  /// Stream des traitements d'un patient, avec leurs tags, triés par date
-  /// de début décroissante (plus récent en premier).
-  Stream<List<TraitementAvecTags>> watchByPatient(int patientId) {
+  /// Stream des traitements d'un patient (identifié par son uuid), avec leurs
+  /// tags, triés par date de début décroissante (plus récent en premier).
+  Stream<List<TraitementAvecTags>> watchByPatient(String patientUuid) {
     final query = _db.select(_db.traitements)
-      ..where((t) => t.patientId.equals(patientId))
+      ..where((t) => t.patientUuid.equals(patientUuid))
       ..orderBy([(t) => OrderingTerm.desc(t.dateDebut)]);
 
     return query.watch().asyncMap((traitements) async {
       final result = <TraitementAvecTags>[];
       for (final t in traitements) {
-        final tags = await _tagsForTraitement(t.id);
+        final tags = await _tagsForTraitement(t.uuid);
         result.add(TraitementAvecTags(traitement: t, tags: tags));
       }
       return result;
@@ -40,54 +40,55 @@ class TraitementRepository {
       (_db.select(_db.traitements)..where((t) => t.id.equals(id)))
           .watchSingleOrNull();
 
-  Future<List<TraitementTag>> _tagsForTraitement(int traitementId) {
+  Future<List<TraitementTag>> _tagsForTraitement(String traitementUuid) {
     final query = _db.select(_db.traitementTags).join([
       innerJoin(
         _db.traitementTagLiens,
-        _db.traitementTagLiens.tagId.equalsExp(_db.traitementTags.id),
+        _db.traitementTagLiens.tagUuid.equalsExp(_db.traitementTags.uuid),
       ),
     ])
-      ..where(_db.traitementTagLiens.traitementId.equals(traitementId));
+      ..where(_db.traitementTagLiens.traitementUuid.equals(traitementUuid));
     return query
         .map((row) => row.readTable(_db.traitementTags))
         .get();
   }
 
-  Stream<List<TraitementTag>> watchTagsForTraitement(int traitementId) {
+  Stream<List<TraitementTag>> watchTagsForTraitement(String traitementUuid) {
     final query = _db.select(_db.traitementTags).join([
       innerJoin(
         _db.traitementTagLiens,
-        _db.traitementTagLiens.tagId.equalsExp(_db.traitementTags.id),
+        _db.traitementTagLiens.tagUuid.equalsExp(_db.traitementTags.uuid),
       ),
     ])
-      ..where(_db.traitementTagLiens.traitementId.equals(traitementId));
+      ..where(_db.traitementTagLiens.traitementUuid.equals(traitementUuid));
     return query.map((row) => row.readTable(_db.traitementTags)).watch();
   }
 
   // ── Écriture ─────────────────────────────────────────────────────────────
 
   Future<int> create({
-    required int patientId,
+    required String patientUuid,
     required String titre,
-    List<int> tagIds = const [],
+    List<String> tagUuids = const [],
   }) async {
     final now = DateTime.now();
+    final uuid = _uuid.v4();
     return _db.transaction(() async {
       final id = await _db.into(_db.traitements).insert(
             TraitementsCompanion.insert(
-              uuid: _uuid.v4(),
-              patientId: patientId,
+              uuid: uuid,
+              patientUuid: patientUuid,
               titre: titre.trim(),
               dateDebut: now,
               dateCreation: now,
               dateMiseAJour: now,
             ),
           );
-      for (final tagId in tagIds) {
+      for (final tagUuid in tagUuids) {
         await _db.into(_db.traitementTagLiens).insert(
               TraitementTagLiensCompanion.insert(
-                traitementId: id,
-                tagId: tagId,
+                traitementUuid: uuid,
+                tagUuid: tagUuid,
               ),
             );
       }
@@ -95,11 +96,11 @@ class TraitementRepository {
     });
   }
 
-  Future<void> updateTraitement(Traitement t, {List<int>? tagIds}) async {
+  Future<void> updateTraitement(Traitement t, {List<String>? tagUuids}) async {
     await _db.update(_db.traitements).replace(
           t.copyWith(dateMiseAJour: DateTime.now()),
         );
-    if (tagIds != null) await _setTags(t.id, tagIds);
+    if (tagUuids != null) await _setTags(t.uuid, tagUuids);
   }
 
   /// Clôture un traitement (date de fin = maintenant).
@@ -122,16 +123,16 @@ class TraitementRepository {
       (_db.delete(_db.traitements)..where((t) => t.id.equals(id))).go();
 
   /// Remplace l'ensemble des tags d'un traitement.
-  Future<void> _setTags(int traitementId, List<int> tagIds) async {
+  Future<void> _setTags(String traitementUuid, List<String> tagUuids) async {
     await _db.transaction(() async {
       await (_db.delete(_db.traitementTagLiens)
-            ..where((l) => l.traitementId.equals(traitementId)))
+            ..where((l) => l.traitementUuid.equals(traitementUuid)))
           .go();
-      for (final tagId in tagIds) {
+      for (final tagUuid in tagUuids) {
         await _db.into(_db.traitementTagLiens).insert(
               TraitementTagLiensCompanion.insert(
-                traitementId: traitementId,
-                tagId: tagId,
+                traitementUuid: traitementUuid,
+                tagUuid: tagUuid,
               ),
             );
       }
@@ -146,8 +147,8 @@ final traitementRepositoryProvider = Provider<TraitementRepository>((ref) {
 });
 
 final traitementsByPatientProvider =
-    StreamProvider.family<List<TraitementAvecTags>, int>((ref, patientId) {
-  return ref.watch(traitementRepositoryProvider).watchByPatient(patientId);
+    StreamProvider.family<List<TraitementAvecTags>, String>((ref, patientUuid) {
+  return ref.watch(traitementRepositoryProvider).watchByPatient(patientUuid);
 });
 
 final traitementByIdProvider =
@@ -157,8 +158,8 @@ final traitementByIdProvider =
 
 /// Tags associés à un traitement donné.
 final tagsForTraitementProvider =
-    StreamProvider.family<List<TraitementTag>, int>((ref, traitementId) {
+    StreamProvider.family<List<TraitementTag>, String>((ref, traitementUuid) {
   return ref
       .watch(traitementRepositoryProvider)
-      .watchTagsForTraitement(traitementId);
+      .watchTagsForTraitement(traitementUuid);
 });

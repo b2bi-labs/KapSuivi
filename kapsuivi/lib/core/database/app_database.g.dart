@@ -1145,18 +1145,18 @@ class $TraitementsTable extends Traitements
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
-  static const VerificationMeta _patientIdMeta = const VerificationMeta(
-    'patientId',
+  static const VerificationMeta _patientUuidMeta = const VerificationMeta(
+    'patientUuid',
   );
   @override
-  late final GeneratedColumn<int> patientId = GeneratedColumn<int>(
-    'patient_id',
+  late final GeneratedColumn<String> patientUuid = GeneratedColumn<String>(
+    'patient_uuid',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES patients (id) ON DELETE CASCADE',
+      'REFERENCES patients (uuid) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _titreMeta = const VerificationMeta('titre');
@@ -1228,7 +1228,7 @@ class $TraitementsTable extends Traitements
   List<GeneratedColumn> get $columns => [
     id,
     uuid,
-    patientId,
+    patientUuid,
     titre,
     dateDebut,
     dateFin,
@@ -1259,13 +1259,16 @@ class $TraitementsTable extends Traitements
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
-    if (data.containsKey('patient_id')) {
+    if (data.containsKey('patient_uuid')) {
       context.handle(
-        _patientIdMeta,
-        patientId.isAcceptableOrUnknown(data['patient_id']!, _patientIdMeta),
+        _patientUuidMeta,
+        patientUuid.isAcceptableOrUnknown(
+          data['patient_uuid']!,
+          _patientUuidMeta,
+        ),
       );
     } else if (isInserting) {
-      context.missing(_patientIdMeta);
+      context.missing(_patientUuidMeta);
     }
     if (data.containsKey('titre')) {
       context.handle(
@@ -1337,9 +1340,9 @@ class $TraitementsTable extends Traitements
         DriftSqlType.string,
         data['${effectivePrefix}uuid'],
       )!,
-      patientId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}patient_id'],
+      patientUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}patient_uuid'],
       )!,
       titre: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1378,8 +1381,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   final int id;
   final String uuid;
 
-  /// Patient auquel ce traitement est rattaché.
-  final int patientId;
+  /// Patient auquel ce traitement est rattaché (FK par uuid → `patients.uuid`,
+  /// règle sync-ready : le lien converge entre appareils).
+  final String patientUuid;
   final String titre;
   final DateTime dateDebut;
 
@@ -1391,7 +1395,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   const Traitement({
     required this.id,
     required this.uuid,
-    required this.patientId,
+    required this.patientUuid,
     required this.titre,
     required this.dateDebut,
     this.dateFin,
@@ -1404,7 +1408,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['uuid'] = Variable<String>(uuid);
-    map['patient_id'] = Variable<int>(patientId);
+    map['patient_uuid'] = Variable<String>(patientUuid);
     map['titre'] = Variable<String>(titre);
     map['date_debut'] = Variable<DateTime>(dateDebut);
     if (!nullToAbsent || dateFin != null) {
@@ -1422,7 +1426,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     return TraitementsCompanion(
       id: Value(id),
       uuid: Value(uuid),
-      patientId: Value(patientId),
+      patientUuid: Value(patientUuid),
       titre: Value(titre),
       dateDebut: Value(dateDebut),
       dateFin: dateFin == null && nullToAbsent
@@ -1444,7 +1448,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     return Traitement(
       id: serializer.fromJson<int>(json['id']),
       uuid: serializer.fromJson<String>(json['uuid']),
-      patientId: serializer.fromJson<int>(json['patientId']),
+      patientUuid: serializer.fromJson<String>(json['patientUuid']),
       titre: serializer.fromJson<String>(json['titre']),
       dateDebut: serializer.fromJson<DateTime>(json['dateDebut']),
       dateFin: serializer.fromJson<DateTime?>(json['dateFin']),
@@ -1459,7 +1463,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'uuid': serializer.toJson<String>(uuid),
-      'patientId': serializer.toJson<int>(patientId),
+      'patientUuid': serializer.toJson<String>(patientUuid),
       'titre': serializer.toJson<String>(titre),
       'dateDebut': serializer.toJson<DateTime>(dateDebut),
       'dateFin': serializer.toJson<DateTime?>(dateFin),
@@ -1472,7 +1476,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   Traitement copyWith({
     int? id,
     String? uuid,
-    int? patientId,
+    String? patientUuid,
     String? titre,
     DateTime? dateDebut,
     Value<DateTime?> dateFin = const Value.absent(),
@@ -1482,7 +1486,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   }) => Traitement(
     id: id ?? this.id,
     uuid: uuid ?? this.uuid,
-    patientId: patientId ?? this.patientId,
+    patientUuid: patientUuid ?? this.patientUuid,
     titre: titre ?? this.titre,
     dateDebut: dateDebut ?? this.dateDebut,
     dateFin: dateFin.present ? dateFin.value : this.dateFin,
@@ -1494,7 +1498,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     return Traitement(
       id: data.id.present ? data.id.value : this.id,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
-      patientId: data.patientId.present ? data.patientId.value : this.patientId,
+      patientUuid: data.patientUuid.present
+          ? data.patientUuid.value
+          : this.patientUuid,
       titre: data.titre.present ? data.titre.value : this.titre,
       dateDebut: data.dateDebut.present ? data.dateDebut.value : this.dateDebut,
       dateFin: data.dateFin.present ? data.dateFin.value : this.dateFin,
@@ -1515,7 +1521,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     return (StringBuffer('Traitement(')
           ..write('id: $id, ')
           ..write('uuid: $uuid, ')
-          ..write('patientId: $patientId, ')
+          ..write('patientUuid: $patientUuid, ')
           ..write('titre: $titre, ')
           ..write('dateDebut: $dateDebut, ')
           ..write('dateFin: $dateFin, ')
@@ -1530,7 +1536,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   int get hashCode => Object.hash(
     id,
     uuid,
-    patientId,
+    patientUuid,
     titre,
     dateDebut,
     dateFin,
@@ -1544,7 +1550,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
       (other is Traitement &&
           other.id == this.id &&
           other.uuid == this.uuid &&
-          other.patientId == this.patientId &&
+          other.patientUuid == this.patientUuid &&
           other.titre == this.titre &&
           other.dateDebut == this.dateDebut &&
           other.dateFin == this.dateFin &&
@@ -1556,7 +1562,7 @@ class Traitement extends DataClass implements Insertable<Traitement> {
 class TraitementsCompanion extends UpdateCompanion<Traitement> {
   final Value<int> id;
   final Value<String> uuid;
-  final Value<int> patientId;
+  final Value<String> patientUuid;
   final Value<String> titre;
   final Value<DateTime> dateDebut;
   final Value<DateTime?> dateFin;
@@ -1566,7 +1572,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
   const TraitementsCompanion({
     this.id = const Value.absent(),
     this.uuid = const Value.absent(),
-    this.patientId = const Value.absent(),
+    this.patientUuid = const Value.absent(),
     this.titre = const Value.absent(),
     this.dateDebut = const Value.absent(),
     this.dateFin = const Value.absent(),
@@ -1577,7 +1583,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
   TraitementsCompanion.insert({
     this.id = const Value.absent(),
     required String uuid,
-    required int patientId,
+    required String patientUuid,
     required String titre,
     required DateTime dateDebut,
     this.dateFin = const Value.absent(),
@@ -1585,7 +1591,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     required DateTime dateCreation,
     required DateTime dateMiseAJour,
   }) : uuid = Value(uuid),
-       patientId = Value(patientId),
+       patientUuid = Value(patientUuid),
        titre = Value(titre),
        dateDebut = Value(dateDebut),
        dateCreation = Value(dateCreation),
@@ -1593,7 +1599,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
   static Insertable<Traitement> custom({
     Expression<int>? id,
     Expression<String>? uuid,
-    Expression<int>? patientId,
+    Expression<String>? patientUuid,
     Expression<String>? titre,
     Expression<DateTime>? dateDebut,
     Expression<DateTime>? dateFin,
@@ -1604,7 +1610,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (uuid != null) 'uuid': uuid,
-      if (patientId != null) 'patient_id': patientId,
+      if (patientUuid != null) 'patient_uuid': patientUuid,
       if (titre != null) 'titre': titre,
       if (dateDebut != null) 'date_debut': dateDebut,
       if (dateFin != null) 'date_fin': dateFin,
@@ -1617,7 +1623,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
   TraitementsCompanion copyWith({
     Value<int>? id,
     Value<String>? uuid,
-    Value<int>? patientId,
+    Value<String>? patientUuid,
     Value<String>? titre,
     Value<DateTime>? dateDebut,
     Value<DateTime?>? dateFin,
@@ -1628,7 +1634,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     return TraitementsCompanion(
       id: id ?? this.id,
       uuid: uuid ?? this.uuid,
-      patientId: patientId ?? this.patientId,
+      patientUuid: patientUuid ?? this.patientUuid,
       titre: titre ?? this.titre,
       dateDebut: dateDebut ?? this.dateDebut,
       dateFin: dateFin ?? this.dateFin,
@@ -1647,8 +1653,8 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     if (uuid.present) {
       map['uuid'] = Variable<String>(uuid.value);
     }
-    if (patientId.present) {
-      map['patient_id'] = Variable<int>(patientId.value);
+    if (patientUuid.present) {
+      map['patient_uuid'] = Variable<String>(patientUuid.value);
     }
     if (titre.present) {
       map['titre'] = Variable<String>(titre.value);
@@ -1676,7 +1682,7 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     return (StringBuffer('TraitementsCompanion(')
           ..write('id: $id, ')
           ..write('uuid: $uuid, ')
-          ..write('patientId: $patientId, ')
+          ..write('patientUuid: $patientUuid, ')
           ..write('titre: $titre, ')
           ..write('dateDebut: $dateDebut, ')
           ..write('dateFin: $dateFin, ')
@@ -2044,34 +2050,36 @@ class $TraitementTagLiensTable extends TraitementTagLiens
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $TraitementTagLiensTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _traitementIdMeta = const VerificationMeta(
-    'traitementId',
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
   );
   @override
-  late final GeneratedColumn<int> traitementId = GeneratedColumn<int>(
-    'traitement_id',
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES traitements (id) ON DELETE CASCADE',
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  static const VerificationMeta _tagUuidMeta = const VerificationMeta(
+    'tagUuid',
+  );
   @override
-  late final GeneratedColumn<int> tagId = GeneratedColumn<int>(
-    'tag_id',
+  late final GeneratedColumn<String> tagUuid = GeneratedColumn<String>(
+    'tag_uuid',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES traitement_tags (id) ON DELETE CASCADE',
+      'REFERENCES traitement_tags (uuid) ON DELETE CASCADE',
     ),
   );
   @override
-  List<GeneratedColumn> get $columns => [traitementId, tagId];
+  List<GeneratedColumn> get $columns => [traitementUuid, tagUuid];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2084,41 +2092,41 @@ class $TraitementTagLiensTable extends TraitementTagLiens
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('traitement_id')) {
+    if (data.containsKey('traitement_uuid')) {
       context.handle(
-        _traitementIdMeta,
-        traitementId.isAcceptableOrUnknown(
-          data['traitement_id']!,
-          _traitementIdMeta,
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
         ),
       );
     } else if (isInserting) {
-      context.missing(_traitementIdMeta);
+      context.missing(_traitementUuidMeta);
     }
-    if (data.containsKey('tag_id')) {
+    if (data.containsKey('tag_uuid')) {
       context.handle(
-        _tagIdMeta,
-        tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta),
+        _tagUuidMeta,
+        tagUuid.isAcceptableOrUnknown(data['tag_uuid']!, _tagUuidMeta),
       );
     } else if (isInserting) {
-      context.missing(_tagIdMeta);
+      context.missing(_tagUuidMeta);
     }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {traitementId, tagId};
+  Set<GeneratedColumn> get $primaryKey => {traitementUuid, tagUuid};
   @override
   TraitementTagLien map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TraitementTagLien(
-      traitementId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}traitement_id'],
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
       )!,
-      tagId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}tag_id'],
+      tagUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_uuid'],
       )!,
     );
   }
@@ -2131,21 +2139,24 @@ class $TraitementTagLiensTable extends TraitementTagLiens
 
 class TraitementTagLien extends DataClass
     implements Insertable<TraitementTagLien> {
-  final int traitementId;
-  final int tagId;
-  const TraitementTagLien({required this.traitementId, required this.tagId});
+  final String traitementUuid;
+  final String tagUuid;
+  const TraitementTagLien({
+    required this.traitementUuid,
+    required this.tagUuid,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['traitement_id'] = Variable<int>(traitementId);
-    map['tag_id'] = Variable<int>(tagId);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    map['tag_uuid'] = Variable<String>(tagUuid);
     return map;
   }
 
   TraitementTagLiensCompanion toCompanion(bool nullToAbsent) {
     return TraitementTagLiensCompanion(
-      traitementId: Value(traitementId),
-      tagId: Value(tagId),
+      traitementUuid: Value(traitementUuid),
+      tagUuid: Value(tagUuid),
     );
   }
 
@@ -2155,87 +2166,87 @@ class TraitementTagLien extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TraitementTagLien(
-      traitementId: serializer.fromJson<int>(json['traitementId']),
-      tagId: serializer.fromJson<int>(json['tagId']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      tagUuid: serializer.fromJson<String>(json['tagUuid']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'traitementId': serializer.toJson<int>(traitementId),
-      'tagId': serializer.toJson<int>(tagId),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'tagUuid': serializer.toJson<String>(tagUuid),
     };
   }
 
-  TraitementTagLien copyWith({int? traitementId, int? tagId}) =>
+  TraitementTagLien copyWith({String? traitementUuid, String? tagUuid}) =>
       TraitementTagLien(
-        traitementId: traitementId ?? this.traitementId,
-        tagId: tagId ?? this.tagId,
+        traitementUuid: traitementUuid ?? this.traitementUuid,
+        tagUuid: tagUuid ?? this.tagUuid,
       );
   TraitementTagLien copyWithCompanion(TraitementTagLiensCompanion data) {
     return TraitementTagLien(
-      traitementId: data.traitementId.present
-          ? data.traitementId.value
-          : this.traitementId,
-      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      tagUuid: data.tagUuid.present ? data.tagUuid.value : this.tagUuid,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('TraitementTagLien(')
-          ..write('traitementId: $traitementId, ')
-          ..write('tagId: $tagId')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('tagUuid: $tagUuid')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(traitementId, tagId);
+  int get hashCode => Object.hash(traitementUuid, tagUuid);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is TraitementTagLien &&
-          other.traitementId == this.traitementId &&
-          other.tagId == this.tagId);
+          other.traitementUuid == this.traitementUuid &&
+          other.tagUuid == this.tagUuid);
 }
 
 class TraitementTagLiensCompanion extends UpdateCompanion<TraitementTagLien> {
-  final Value<int> traitementId;
-  final Value<int> tagId;
+  final Value<String> traitementUuid;
+  final Value<String> tagUuid;
   final Value<int> rowid;
   const TraitementTagLiensCompanion({
-    this.traitementId = const Value.absent(),
-    this.tagId = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.tagUuid = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TraitementTagLiensCompanion.insert({
-    required int traitementId,
-    required int tagId,
+    required String traitementUuid,
+    required String tagUuid,
     this.rowid = const Value.absent(),
-  }) : traitementId = Value(traitementId),
-       tagId = Value(tagId);
+  }) : traitementUuid = Value(traitementUuid),
+       tagUuid = Value(tagUuid);
   static Insertable<TraitementTagLien> custom({
-    Expression<int>? traitementId,
-    Expression<int>? tagId,
+    Expression<String>? traitementUuid,
+    Expression<String>? tagUuid,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (traitementId != null) 'traitement_id': traitementId,
-      if (tagId != null) 'tag_id': tagId,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (tagUuid != null) 'tag_uuid': tagUuid,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   TraitementTagLiensCompanion copyWith({
-    Value<int>? traitementId,
-    Value<int>? tagId,
+    Value<String>? traitementUuid,
+    Value<String>? tagUuid,
     Value<int>? rowid,
   }) {
     return TraitementTagLiensCompanion(
-      traitementId: traitementId ?? this.traitementId,
-      tagId: tagId ?? this.tagId,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      tagUuid: tagUuid ?? this.tagUuid,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2243,11 +2254,11 @@ class TraitementTagLiensCompanion extends UpdateCompanion<TraitementTagLien> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (traitementId.present) {
-      map['traitement_id'] = Variable<int>(traitementId.value);
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
     }
-    if (tagId.present) {
-      map['tag_id'] = Variable<int>(tagId.value);
+    if (tagUuid.present) {
+      map['tag_uuid'] = Variable<String>(tagUuid.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2258,8 +2269,8 @@ class TraitementTagLiensCompanion extends UpdateCompanion<TraitementTagLien> {
   @override
   String toString() {
     return (StringBuffer('TraitementTagLiensCompanion(')
-          ..write('traitementId: $traitementId, ')
-          ..write('tagId: $tagId, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('tagUuid: $tagUuid, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2281,6 +2292,16 @@ class $PraticiensTable extends Praticiens
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _nomPrenomMeta = const VerificationMeta(
     'nomPrenom',
@@ -2381,6 +2402,17 @@ class $PraticiensTable extends Praticiens
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
     'dateMiseAJour',
   );
@@ -2396,6 +2428,7 @@ class $PraticiensTable extends Praticiens
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    uuid,
     nomPrenom,
     profession,
     adresse,
@@ -2405,6 +2438,7 @@ class $PraticiensTable extends Praticiens
     numeroAdeli,
     numeroRpps,
     signaturePath,
+    dateCreation,
     dateMiseAJour,
   ];
   @override
@@ -2421,6 +2455,14 @@ class $PraticiensTable extends Praticiens
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
     }
     if (data.containsKey('nom_prenom')) {
       context.handle(
@@ -2489,6 +2531,17 @@ class $PraticiensTable extends Praticiens
         ),
       );
     }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
     if (data.containsKey('date_mise_a_jour')) {
       context.handle(
         _dateMiseAJourMeta,
@@ -2512,6 +2565,10 @@ class $PraticiensTable extends Praticiens
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
       )!,
       nomPrenom: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2549,6 +2606,10 @@ class $PraticiensTable extends Praticiens
         DriftSqlType.string,
         data['${effectivePrefix}signature_path'],
       ),
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
       dateMiseAJour: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date_mise_a_jour'],
@@ -2565,6 +2626,10 @@ class $PraticiensTable extends Praticiens
 class Praticien extends DataClass implements Insertable<Praticien> {
   /// Toujours 1 : garantit une ligne unique (singleton).
   final int id;
+
+  /// Identité stable (UUID v4, sync-ready) : la ligne unique converge entre
+  /// appareils malgré le singleton `id = 1`.
+  final String uuid;
 
   /// NOM Prénom du praticien (obligatoire).
   final String nomPrenom;
@@ -2586,9 +2651,11 @@ class Praticien extends DataClass implements Insertable<Praticien> {
 
   /// Chemin relatif vers l'image de signature chiffrée (ex: `signatures/praticien.enc`).
   final String? signaturePath;
+  final DateTime dateCreation;
   final DateTime dateMiseAJour;
   const Praticien({
     required this.id,
+    required this.uuid,
     required this.nomPrenom,
     required this.profession,
     this.adresse,
@@ -2598,12 +2665,14 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     this.numeroAdeli,
     this.numeroRpps,
     this.signaturePath,
+    required this.dateCreation,
     required this.dateMiseAJour,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
     map['nom_prenom'] = Variable<String>(nomPrenom);
     map['profession'] = Variable<String>(profession);
     if (!nullToAbsent || adresse != null) {
@@ -2627,6 +2696,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     if (!nullToAbsent || signaturePath != null) {
       map['signature_path'] = Variable<String>(signaturePath);
     }
+    map['date_creation'] = Variable<DateTime>(dateCreation);
     map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
     return map;
   }
@@ -2634,6 +2704,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
   PraticiensCompanion toCompanion(bool nullToAbsent) {
     return PraticiensCompanion(
       id: Value(id),
+      uuid: Value(uuid),
       nomPrenom: Value(nomPrenom),
       profession: Value(profession),
       adresse: adresse == null && nullToAbsent
@@ -2657,6 +2728,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
       signaturePath: signaturePath == null && nullToAbsent
           ? const Value.absent()
           : Value(signaturePath),
+      dateCreation: Value(dateCreation),
       dateMiseAJour: Value(dateMiseAJour),
     );
   }
@@ -2668,6 +2740,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Praticien(
       id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
       nomPrenom: serializer.fromJson<String>(json['nomPrenom']),
       profession: serializer.fromJson<String>(json['profession']),
       adresse: serializer.fromJson<String?>(json['adresse']),
@@ -2679,6 +2752,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
       numeroAdeli: serializer.fromJson<String?>(json['numeroAdeli']),
       numeroRpps: serializer.fromJson<String?>(json['numeroRpps']),
       signaturePath: serializer.fromJson<String?>(json['signaturePath']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
       dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
     );
   }
@@ -2687,6 +2761,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
       'nomPrenom': serializer.toJson<String>(nomPrenom),
       'profession': serializer.toJson<String>(profession),
       'adresse': serializer.toJson<String?>(adresse),
@@ -2696,12 +2771,14 @@ class Praticien extends DataClass implements Insertable<Praticien> {
       'numeroAdeli': serializer.toJson<String?>(numeroAdeli),
       'numeroRpps': serializer.toJson<String?>(numeroRpps),
       'signaturePath': serializer.toJson<String?>(signaturePath),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
       'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
     };
   }
 
   Praticien copyWith({
     int? id,
+    String? uuid,
     String? nomPrenom,
     String? profession,
     Value<String?> adresse = const Value.absent(),
@@ -2711,9 +2788,11 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     Value<String?> numeroAdeli = const Value.absent(),
     Value<String?> numeroRpps = const Value.absent(),
     Value<String?> signaturePath = const Value.absent(),
+    DateTime? dateCreation,
     DateTime? dateMiseAJour,
   }) => Praticien(
     id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
     nomPrenom: nomPrenom ?? this.nomPrenom,
     profession: profession ?? this.profession,
     adresse: adresse.present ? adresse.value : this.adresse,
@@ -2727,11 +2806,13 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     signaturePath: signaturePath.present
         ? signaturePath.value
         : this.signaturePath,
+    dateCreation: dateCreation ?? this.dateCreation,
     dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
   );
   Praticien copyWithCompanion(PraticiensCompanion data) {
     return Praticien(
       id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
       nomPrenom: data.nomPrenom.present ? data.nomPrenom.value : this.nomPrenom,
       profession: data.profession.present
           ? data.profession.value
@@ -2751,6 +2832,9 @@ class Praticien extends DataClass implements Insertable<Praticien> {
       signaturePath: data.signaturePath.present
           ? data.signaturePath.value
           : this.signaturePath,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
       dateMiseAJour: data.dateMiseAJour.present
           ? data.dateMiseAJour.value
           : this.dateMiseAJour,
@@ -2761,6 +2845,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
   String toString() {
     return (StringBuffer('Praticien(')
           ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
           ..write('nomPrenom: $nomPrenom, ')
           ..write('profession: $profession, ')
           ..write('adresse: $adresse, ')
@@ -2770,6 +2855,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
           ..write('numeroAdeli: $numeroAdeli, ')
           ..write('numeroRpps: $numeroRpps, ')
           ..write('signaturePath: $signaturePath, ')
+          ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
           ..write(')'))
         .toString();
@@ -2778,6 +2864,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
   @override
   int get hashCode => Object.hash(
     id,
+    uuid,
     nomPrenom,
     profession,
     adresse,
@@ -2787,6 +2874,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
     numeroAdeli,
     numeroRpps,
     signaturePath,
+    dateCreation,
     dateMiseAJour,
   );
   @override
@@ -2794,6 +2882,7 @@ class Praticien extends DataClass implements Insertable<Praticien> {
       identical(this, other) ||
       (other is Praticien &&
           other.id == this.id &&
+          other.uuid == this.uuid &&
           other.nomPrenom == this.nomPrenom &&
           other.profession == this.profession &&
           other.adresse == this.adresse &&
@@ -2803,11 +2892,13 @@ class Praticien extends DataClass implements Insertable<Praticien> {
           other.numeroAdeli == this.numeroAdeli &&
           other.numeroRpps == this.numeroRpps &&
           other.signaturePath == this.signaturePath &&
+          other.dateCreation == this.dateCreation &&
           other.dateMiseAJour == this.dateMiseAJour);
 }
 
 class PraticiensCompanion extends UpdateCompanion<Praticien> {
   final Value<int> id;
+  final Value<String> uuid;
   final Value<String> nomPrenom;
   final Value<String> profession;
   final Value<String?> adresse;
@@ -2817,9 +2908,11 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
   final Value<String?> numeroAdeli;
   final Value<String?> numeroRpps;
   final Value<String?> signaturePath;
+  final Value<DateTime> dateCreation;
   final Value<DateTime> dateMiseAJour;
   const PraticiensCompanion({
     this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
     this.nomPrenom = const Value.absent(),
     this.profession = const Value.absent(),
     this.adresse = const Value.absent(),
@@ -2829,10 +2922,12 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     this.numeroAdeli = const Value.absent(),
     this.numeroRpps = const Value.absent(),
     this.signaturePath = const Value.absent(),
+    this.dateCreation = const Value.absent(),
     this.dateMiseAJour = const Value.absent(),
   });
   PraticiensCompanion.insert({
     this.id = const Value.absent(),
+    required String uuid,
     required String nomPrenom,
     required String profession,
     this.adresse = const Value.absent(),
@@ -2842,12 +2937,16 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     this.numeroAdeli = const Value.absent(),
     this.numeroRpps = const Value.absent(),
     this.signaturePath = const Value.absent(),
+    required DateTime dateCreation,
     required DateTime dateMiseAJour,
-  }) : nomPrenom = Value(nomPrenom),
+  }) : uuid = Value(uuid),
+       nomPrenom = Value(nomPrenom),
        profession = Value(profession),
+       dateCreation = Value(dateCreation),
        dateMiseAJour = Value(dateMiseAJour);
   static Insertable<Praticien> custom({
     Expression<int>? id,
+    Expression<String>? uuid,
     Expression<String>? nomPrenom,
     Expression<String>? profession,
     Expression<String>? adresse,
@@ -2857,10 +2956,12 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     Expression<String>? numeroAdeli,
     Expression<String>? numeroRpps,
     Expression<String>? signaturePath,
+    Expression<DateTime>? dateCreation,
     Expression<DateTime>? dateMiseAJour,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
       if (nomPrenom != null) 'nom_prenom': nomPrenom,
       if (profession != null) 'profession': profession,
       if (adresse != null) 'adresse': adresse,
@@ -2871,12 +2972,14 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
       if (numeroAdeli != null) 'numero_adeli': numeroAdeli,
       if (numeroRpps != null) 'numero_rpps': numeroRpps,
       if (signaturePath != null) 'signature_path': signaturePath,
+      if (dateCreation != null) 'date_creation': dateCreation,
       if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
     });
   }
 
   PraticiensCompanion copyWith({
     Value<int>? id,
+    Value<String>? uuid,
     Value<String>? nomPrenom,
     Value<String>? profession,
     Value<String?>? adresse,
@@ -2886,10 +2989,12 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     Value<String?>? numeroAdeli,
     Value<String?>? numeroRpps,
     Value<String?>? signaturePath,
+    Value<DateTime>? dateCreation,
     Value<DateTime>? dateMiseAJour,
   }) {
     return PraticiensCompanion(
       id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
       nomPrenom: nomPrenom ?? this.nomPrenom,
       profession: profession ?? this.profession,
       adresse: adresse ?? this.adresse,
@@ -2899,6 +3004,7 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
       numeroAdeli: numeroAdeli ?? this.numeroAdeli,
       numeroRpps: numeroRpps ?? this.numeroRpps,
       signaturePath: signaturePath ?? this.signaturePath,
+      dateCreation: dateCreation ?? this.dateCreation,
       dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
     );
   }
@@ -2908,6 +3014,9 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
     }
     if (nomPrenom.present) {
       map['nom_prenom'] = Variable<String>(nomPrenom.value);
@@ -2936,6 +3045,9 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
     if (signaturePath.present) {
       map['signature_path'] = Variable<String>(signaturePath.value);
     }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
     if (dateMiseAJour.present) {
       map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
     }
@@ -2946,6 +3058,7 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
   String toString() {
     return (StringBuffer('PraticiensCompanion(')
           ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
           ..write('nomPrenom: $nomPrenom, ')
           ..write('profession: $profession, ')
           ..write('adresse: $adresse, ')
@@ -2955,6 +3068,7 @@ class PraticiensCompanion extends UpdateCompanion<Praticien> {
           ..write('numeroAdeli: $numeroAdeli, ')
           ..write('numeroRpps: $numeroRpps, ')
           ..write('signaturePath: $signaturePath, ')
+          ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
           ..write(')'))
         .toString();
@@ -7971,6 +8085,16 @@ class $BilanTagLiensTable extends BilanTagLiens
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $BilanTagLiensTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   static const VerificationMeta _bilanUuidMeta = const VerificationMeta(
     'bilanUuid',
   );
@@ -7999,8 +8123,37 @@ class $BilanTagLiensTable extends BilanTagLiens
       'REFERENCES bilan_tags (uuid) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
   @override
-  List<GeneratedColumn> get $columns => [bilanUuid, tagUuid];
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    bilanUuid,
+    tagUuid,
+    dateCreation,
+    dateMiseAJour,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8013,6 +8166,14 @@ class $BilanTagLiensTable extends BilanTagLiens
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
     if (data.containsKey('bilan_uuid')) {
       context.handle(
         _bilanUuidMeta,
@@ -8029,6 +8190,28 @@ class $BilanTagLiensTable extends BilanTagLiens
     } else if (isInserting) {
       context.missing(_tagUuidMeta);
     }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
     return context;
   }
 
@@ -8038,6 +8221,10 @@ class $BilanTagLiensTable extends BilanTagLiens
   BilanTagLien map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return BilanTagLien(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
       bilanUuid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}bilan_uuid'],
@@ -8045,6 +8232,14 @@ class $BilanTagLiensTable extends BilanTagLiens
       tagUuid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tag_uuid'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
       )!,
     );
   }
@@ -8056,21 +8251,36 @@ class $BilanTagLiensTable extends BilanTagLiens
 }
 
 class BilanTagLien extends DataClass implements Insertable<BilanTagLien> {
+  final String uuid;
   final String bilanUuid;
   final String tagUuid;
-  const BilanTagLien({required this.bilanUuid, required this.tagUuid});
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const BilanTagLien({
+    required this.uuid,
+    required this.bilanUuid,
+    required this.tagUuid,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
     map['bilan_uuid'] = Variable<String>(bilanUuid);
     map['tag_uuid'] = Variable<String>(tagUuid);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
     return map;
   }
 
   BilanTagLiensCompanion toCompanion(bool nullToAbsent) {
     return BilanTagLiensCompanion(
+      uuid: Value(uuid),
       bilanUuid: Value(bilanUuid),
       tagUuid: Value(tagUuid),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
     );
   }
 
@@ -8080,84 +8290,137 @@ class BilanTagLien extends DataClass implements Insertable<BilanTagLien> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BilanTagLien(
+      uuid: serializer.fromJson<String>(json['uuid']),
       bilanUuid: serializer.fromJson<String>(json['bilanUuid']),
       tagUuid: serializer.fromJson<String>(json['tagUuid']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
       'bilanUuid': serializer.toJson<String>(bilanUuid),
       'tagUuid': serializer.toJson<String>(tagUuid),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
     };
   }
 
-  BilanTagLien copyWith({String? bilanUuid, String? tagUuid}) => BilanTagLien(
+  BilanTagLien copyWith({
+    String? uuid,
+    String? bilanUuid,
+    String? tagUuid,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => BilanTagLien(
+    uuid: uuid ?? this.uuid,
     bilanUuid: bilanUuid ?? this.bilanUuid,
     tagUuid: tagUuid ?? this.tagUuid,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
   );
   BilanTagLien copyWithCompanion(BilanTagLiensCompanion data) {
     return BilanTagLien(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
       bilanUuid: data.bilanUuid.present ? data.bilanUuid.value : this.bilanUuid,
       tagUuid: data.tagUuid.present ? data.tagUuid.value : this.tagUuid,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('BilanTagLien(')
+          ..write('uuid: $uuid, ')
           ..write('bilanUuid: $bilanUuid, ')
-          ..write('tagUuid: $tagUuid')
+          ..write('tagUuid: $tagUuid, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(bilanUuid, tagUuid);
+  int get hashCode =>
+      Object.hash(uuid, bilanUuid, tagUuid, dateCreation, dateMiseAJour);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BilanTagLien &&
+          other.uuid == this.uuid &&
           other.bilanUuid == this.bilanUuid &&
-          other.tagUuid == this.tagUuid);
+          other.tagUuid == this.tagUuid &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
 }
 
 class BilanTagLiensCompanion extends UpdateCompanion<BilanTagLien> {
+  final Value<String> uuid;
   final Value<String> bilanUuid;
   final Value<String> tagUuid;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
   final Value<int> rowid;
   const BilanTagLiensCompanion({
+    this.uuid = const Value.absent(),
     this.bilanUuid = const Value.absent(),
     this.tagUuid = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BilanTagLiensCompanion.insert({
+    required String uuid,
     required String bilanUuid,
     required String tagUuid,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
     this.rowid = const Value.absent(),
-  }) : bilanUuid = Value(bilanUuid),
-       tagUuid = Value(tagUuid);
+  }) : uuid = Value(uuid),
+       bilanUuid = Value(bilanUuid),
+       tagUuid = Value(tagUuid),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
   static Insertable<BilanTagLien> custom({
+    Expression<String>? uuid,
     Expression<String>? bilanUuid,
     Expression<String>? tagUuid,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
       if (bilanUuid != null) 'bilan_uuid': bilanUuid,
       if (tagUuid != null) 'tag_uuid': tagUuid,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   BilanTagLiensCompanion copyWith({
+    Value<String>? uuid,
     Value<String>? bilanUuid,
     Value<String>? tagUuid,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
     Value<int>? rowid,
   }) {
     return BilanTagLiensCompanion(
+      uuid: uuid ?? this.uuid,
       bilanUuid: bilanUuid ?? this.bilanUuid,
       tagUuid: tagUuid ?? this.tagUuid,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8165,11 +8428,20 @@ class BilanTagLiensCompanion extends UpdateCompanion<BilanTagLien> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
     if (bilanUuid.present) {
       map['bilan_uuid'] = Variable<String>(bilanUuid.value);
     }
     if (tagUuid.present) {
       map['tag_uuid'] = Variable<String>(tagUuid.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -8180,8 +8452,11 @@ class BilanTagLiensCompanion extends UpdateCompanion<BilanTagLien> {
   @override
   String toString() {
     return (StringBuffer('BilanTagLiensCompanion(')
+          ..write('uuid: $uuid, ')
           ..write('bilanUuid: $bilanUuid, ')
           ..write('tagUuid: $tagUuid, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8354,14 +8629,14 @@ final class $$PatientsTableReferences
   static MultiTypedResultKey<$TraitementsTable, List<Traitement>>
   _traitementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.traitements,
-    aliasName: 'patients__id__traitements__patient_id',
+    aliasName: 'patients__uuid__traitements__patient_uuid',
   );
 
   $$TraitementsTableProcessedTableManager get traitementsRefs {
-    final manager = $$TraitementsTableTableManager(
-      $_db,
-      $_db.traitements,
-    ).filter((f) => f.patientId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$TraitementsTableTableManager($_db, $_db.traitements)
+        .filter(
+          (f) => f.patientUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
 
     final cache = $_typedResult.readTableOrNull(_traitementsRefsTable($_db));
     return ProcessedTableManager(
@@ -8479,9 +8754,9 @@ class $$PatientsTableFilterComposer
   ) {
     final $$TraitementsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.uuid,
       referencedTable: $db.traitements,
-      getReferencedColumn: (t) => t.patientId,
+      getReferencedColumn: (t) => t.patientUuid,
       builder:
           (
             joinBuilder, {
@@ -8698,9 +8973,9 @@ class $$PatientsTableAnnotationComposer
   ) {
     final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.uuid,
       referencedTable: $db.traitements,
-      getReferencedColumn: (t) => t.patientId,
+      getReferencedColumn: (t) => t.patientUuid,
       builder:
           (
             joinBuilder, {
@@ -8859,7 +9134,9 @@ class $$PatientsTableTableManager
                         p0,
                       ).traitementsRefs,
                       referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.patientId == item.id),
+                          referencedItems.where(
+                            (e) => e.patientUuid == item.uuid,
+                          ),
                       typedResults: items,
                     ),
                 ];
@@ -8888,7 +9165,7 @@ typedef $$TraitementsTableCreateCompanionBuilder =
     TraitementsCompanion Function({
       Value<int> id,
       required String uuid,
-      required int patientId,
+      required String patientUuid,
       required String titre,
       required DateTime dateDebut,
       Value<DateTime?> dateFin,
@@ -8900,7 +9177,7 @@ typedef $$TraitementsTableUpdateCompanionBuilder =
     TraitementsCompanion Function({
       Value<int> id,
       Value<String> uuid,
-      Value<int> patientId,
+      Value<String> patientUuid,
       Value<String> titre,
       Value<DateTime> dateDebut,
       Value<DateTime?> dateFin,
@@ -8913,17 +9190,17 @@ final class $$TraitementsTableReferences
     extends BaseReferences<_$AppDatabase, $TraitementsTable, Traitement> {
   $$TraitementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $PatientsTable _patientIdTable(_$AppDatabase db) =>
-      db.patients.createAlias('traitements__patient_id__patients__id');
+  static $PatientsTable _patientUuidTable(_$AppDatabase db) =>
+      db.patients.createAlias('traitements__patient_uuid__patients__uuid');
 
-  $$PatientsTableProcessedTableManager get patientId {
-    final $_column = $_itemColumn<int>('patient_id')!;
+  $$PatientsTableProcessedTableManager get patientUuid {
+    final $_column = $_itemColumn<String>('patient_uuid')!;
 
     final manager = $$PatientsTableTableManager(
       $_db,
       $_db.patients,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_patientIdTable($_db));
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_patientUuidTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -8934,14 +9211,17 @@ final class $$TraitementsTableReferences
   _traitementTagLiensRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.traitementTagLiens,
-        aliasName: 'traitements__id__traitement_tag_liens__traitement_id',
+        aliasName: 'traitements__uuid__traitement_tag_liens__traitement_uuid',
       );
 
   $$TraitementTagLiensTableProcessedTableManager get traitementTagLiensRefs {
-    final manager = $$TraitementTagLiensTableTableManager(
-      $_db,
-      $_db.traitementTagLiens,
-    ).filter((f) => f.traitementId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager =
+        $$TraitementTagLiensTableTableManager(
+          $_db,
+          $_db.traitementTagLiens,
+        ).filter(
+          (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
 
     final cache = $_typedResult.readTableOrNull(
       _traitementTagLiensRefsTable($_db),
@@ -9066,12 +9346,12 @@ class $$TraitementsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$PatientsTableFilterComposer get patientId {
+  $$PatientsTableFilterComposer get patientUuid {
     final $$PatientsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.patientId,
+      getCurrentColumn: (t) => t.patientUuid,
       referencedTable: $db.patients,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -9094,9 +9374,9 @@ class $$TraitementsTableFilterComposer
   ) {
     final $$TraitementTagLiensTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.uuid,
       referencedTable: $db.traitementTagLiens,
-      getReferencedColumn: (t) => t.traitementId,
+      getReferencedColumn: (t) => t.traitementUuid,
       builder:
           (
             joinBuilder, {
@@ -9240,12 +9520,12 @@ class $$TraitementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$PatientsTableOrderingComposer get patientId {
+  $$PatientsTableOrderingComposer get patientUuid {
     final $$PatientsTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.patientId,
+      getCurrentColumn: (t) => t.patientUuid,
       referencedTable: $db.patients,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -9303,12 +9583,12 @@ class $$TraitementsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  $$PatientsTableAnnotationComposer get patientId {
+  $$PatientsTableAnnotationComposer get patientUuid {
     final $$PatientsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.patientId,
+      getCurrentColumn: (t) => t.patientUuid,
       referencedTable: $db.patients,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -9332,9 +9612,9 @@ class $$TraitementsTableAnnotationComposer
     final $$TraitementTagLiensTableAnnotationComposer composer =
         $composerBuilder(
           composer: this,
-          getCurrentColumn: (t) => t.id,
+          getCurrentColumn: (t) => t.uuid,
           referencedTable: $db.traitementTagLiens,
-          getReferencedColumn: (t) => t.traitementId,
+          getReferencedColumn: (t) => t.traitementUuid,
           builder:
               (
                 joinBuilder, {
@@ -9443,7 +9723,7 @@ class $$TraitementsTableTableManager
           (Traitement, $$TraitementsTableReferences),
           Traitement,
           PrefetchHooks Function({
-            bool patientId,
+            bool patientUuid,
             bool traitementTagLiensRefs,
             bool traitementChampsBilanRefs,
             bool bilansRefs,
@@ -9465,7 +9745,7 @@ class $$TraitementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> uuid = const Value.absent(),
-                Value<int> patientId = const Value.absent(),
+                Value<String> patientUuid = const Value.absent(),
                 Value<String> titre = const Value.absent(),
                 Value<DateTime> dateDebut = const Value.absent(),
                 Value<DateTime?> dateFin = const Value.absent(),
@@ -9475,7 +9755,7 @@ class $$TraitementsTableTableManager
               }) => TraitementsCompanion(
                 id: id,
                 uuid: uuid,
-                patientId: patientId,
+                patientUuid: patientUuid,
                 titre: titre,
                 dateDebut: dateDebut,
                 dateFin: dateFin,
@@ -9487,7 +9767,7 @@ class $$TraitementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String uuid,
-                required int patientId,
+                required String patientUuid,
                 required String titre,
                 required DateTime dateDebut,
                 Value<DateTime?> dateFin = const Value.absent(),
@@ -9497,7 +9777,7 @@ class $$TraitementsTableTableManager
               }) => TraitementsCompanion.insert(
                 id: id,
                 uuid: uuid,
-                patientId: patientId,
+                patientUuid: patientUuid,
                 titre: titre,
                 dateDebut: dateDebut,
                 dateFin: dateFin,
@@ -9515,7 +9795,7 @@ class $$TraitementsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                patientId = false,
+                patientUuid = false,
                 traitementTagLiensRefs = false,
                 traitementChampsBilanRefs = false,
                 bilansRefs = false,
@@ -9545,15 +9825,15 @@ class $$TraitementsTableTableManager
                           dynamic
                         >
                       >(state) {
-                        if (patientId) {
+                        if (patientUuid) {
                           state = state.withJoin(
                             currentTable: table,
-                            currentColumn: table.patientId,
+                            currentColumn: table.patientUuid,
                             referencedTable: $$TraitementsTableReferences
-                                ._patientIdTable(db),
+                                ._patientUuidTable(db),
                             referencedColumn: $$TraitementsTableReferences
-                                ._patientIdTable(db)
-                                .id,
+                                ._patientUuidTable(db)
+                                .uuid,
                           ) as T;
                         }
 
@@ -9578,7 +9858,7 @@ class $$TraitementsTableTableManager
                               ).traitementTagLiensRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
-                                (e) => e.traitementId == item.id,
+                                (e) => e.traitementUuid == item.uuid,
                               ),
                           typedResults: items,
                         ),
@@ -9666,7 +9946,7 @@ typedef $$TraitementsTableProcessedTableManager =
       (Traitement, $$TraitementsTableReferences),
       Traitement,
       PrefetchHooks Function({
-        bool patientId,
+        bool patientUuid,
         bool traitementTagLiensRefs,
         bool traitementChampsBilanRefs,
         bool bilansRefs,
@@ -9702,14 +9982,14 @@ final class $$TraitementTagsTableReferences
   _traitementTagLiensRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.traitementTagLiens,
-        aliasName: 'traitement_tags__id__traitement_tag_liens__tag_id',
+        aliasName: 'traitement_tags__uuid__traitement_tag_liens__tag_uuid',
       );
 
   $$TraitementTagLiensTableProcessedTableManager get traitementTagLiensRefs {
     final manager = $$TraitementTagLiensTableTableManager(
       $_db,
       $_db.traitementTagLiens,
-    ).filter((f) => f.tagId.id.sqlEquals($_itemColumn<int>('id')!));
+    ).filter((f) => f.tagUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
 
     final cache = $_typedResult.readTableOrNull(
       _traitementTagLiensRefsTable($_db),
@@ -9759,9 +10039,9 @@ class $$TraitementTagsTableFilterComposer
   ) {
     final $$TraitementTagLiensTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.uuid,
       referencedTable: $db.traitementTagLiens,
-      getReferencedColumn: (t) => t.tagId,
+      getReferencedColumn: (t) => t.tagUuid,
       builder:
           (
             joinBuilder, {
@@ -9847,9 +10127,9 @@ class $$TraitementTagsTableAnnotationComposer
     final $$TraitementTagLiensTableAnnotationComposer composer =
         $composerBuilder(
           composer: this,
-          getCurrentColumn: (t) => t.id,
+          getCurrentColumn: (t) => t.uuid,
           referencedTable: $db.traitementTagLiens,
-          getReferencedColumn: (t) => t.tagId,
+          getReferencedColumn: (t) => t.tagUuid,
           builder:
               (
                 joinBuilder, {
@@ -9957,7 +10237,7 @@ class $$TraitementTagsTableTableManager
                             p0,
                           ).traitementTagLiensRefs,
                       referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.tagId == item.id),
+                          referencedItems.where((e) => e.tagUuid == item.uuid),
                       typedResults: items,
                     ),
                 ];
@@ -9984,14 +10264,14 @@ typedef $$TraitementTagsTableProcessedTableManager =
     >;
 typedef $$TraitementTagLiensTableCreateCompanionBuilder =
     TraitementTagLiensCompanion Function({
-      required int traitementId,
-      required int tagId,
+      required String traitementUuid,
+      required String tagUuid,
       Value<int> rowid,
     });
 typedef $$TraitementTagLiensTableUpdateCompanionBuilder =
     TraitementTagLiensCompanion Function({
-      Value<int> traitementId,
-      Value<int> tagId,
+      Value<String> traitementUuid,
+      Value<String> tagUuid,
       Value<int> rowid,
     });
 
@@ -10008,35 +10288,36 @@ final class $$TraitementTagLiensTableReferences
     super.$_typedResult,
   );
 
-  static $TraitementsTable _traitementIdTable(_$AppDatabase db) => db
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) => db
       .traitements
-      .createAlias('traitement_tag_liens__traitement_id__traitements__id');
+      .createAlias('traitement_tag_liens__traitement_uuid__traitements__uuid');
 
-  $$TraitementsTableProcessedTableManager get traitementId {
-    final $_column = $_itemColumn<int>('traitement_id')!;
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
 
     final manager = $$TraitementsTableTableManager(
       $_db,
       $_db.traitements,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_traitementIdTable($_db));
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
 
-  static $TraitementTagsTable _tagIdTable(_$AppDatabase db) => db.traitementTags
-      .createAlias('traitement_tag_liens__tag_id__traitement_tags__id');
+  static $TraitementTagsTable _tagUuidTable(_$AppDatabase db) => db
+      .traitementTags
+      .createAlias('traitement_tag_liens__tag_uuid__traitement_tags__uuid');
 
-  $$TraitementTagsTableProcessedTableManager get tagId {
-    final $_column = $_itemColumn<int>('tag_id')!;
+  $$TraitementTagsTableProcessedTableManager get tagUuid {
+    final $_column = $_itemColumn<String>('tag_uuid')!;
 
     final manager = $$TraitementTagsTableTableManager(
       $_db,
       $_db.traitementTags,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_tagIdTable($_db));
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tagUuidTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -10053,12 +10334,12 @@ class $$TraitementTagLiensTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  $$TraitementsTableFilterComposer get traitementId {
+  $$TraitementsTableFilterComposer get traitementUuid {
     final $$TraitementsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.traitementId,
+      getCurrentColumn: (t) => t.traitementUuid,
       referencedTable: $db.traitements,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10076,12 +10357,12 @@ class $$TraitementTagLiensTableFilterComposer
     return composer;
   }
 
-  $$TraitementTagsTableFilterComposer get tagId {
+  $$TraitementTagsTableFilterComposer get tagUuid {
     final $$TraitementTagsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.tagId,
+      getCurrentColumn: (t) => t.tagUuid,
       referencedTable: $db.traitementTags,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10109,12 +10390,12 @@ class $$TraitementTagLiensTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  $$TraitementsTableOrderingComposer get traitementId {
+  $$TraitementsTableOrderingComposer get traitementUuid {
     final $$TraitementsTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.traitementId,
+      getCurrentColumn: (t) => t.traitementUuid,
       referencedTable: $db.traitements,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10132,12 +10413,12 @@ class $$TraitementTagLiensTableOrderingComposer
     return composer;
   }
 
-  $$TraitementTagsTableOrderingComposer get tagId {
+  $$TraitementTagsTableOrderingComposer get tagUuid {
     final $$TraitementTagsTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.tagId,
+      getCurrentColumn: (t) => t.tagUuid,
       referencedTable: $db.traitementTags,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10165,12 +10446,12 @@ class $$TraitementTagLiensTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  $$TraitementsTableAnnotationComposer get traitementId {
+  $$TraitementsTableAnnotationComposer get traitementUuid {
     final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.traitementId,
+      getCurrentColumn: (t) => t.traitementUuid,
       referencedTable: $db.traitements,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10188,12 +10469,12 @@ class $$TraitementTagLiensTableAnnotationComposer
     return composer;
   }
 
-  $$TraitementTagsTableAnnotationComposer get tagId {
+  $$TraitementTagsTableAnnotationComposer get tagUuid {
     final $$TraitementTagsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.tagId,
+      getCurrentColumn: (t) => t.tagUuid,
       referencedTable: $db.traitementTags,
-      getReferencedColumn: (t) => t.id,
+      getReferencedColumn: (t) => t.uuid,
       builder:
           (
             joinBuilder, {
@@ -10225,7 +10506,7 @@ class $$TraitementTagLiensTableTableManager
           $$TraitementTagLiensTableUpdateCompanionBuilder,
           (TraitementTagLien, $$TraitementTagLiensTableReferences),
           TraitementTagLien,
-          PrefetchHooks Function({bool traitementId, bool tagId})
+          PrefetchHooks Function({bool traitementUuid, bool tagUuid})
         > {
   $$TraitementTagLiensTableTableManager(
     _$AppDatabase db,
@@ -10245,22 +10526,22 @@ class $$TraitementTagLiensTableTableManager
               ),
           updateCompanionCallback:
               ({
-                Value<int> traitementId = const Value.absent(),
-                Value<int> tagId = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<String> tagUuid = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TraitementTagLiensCompanion(
-                traitementId: traitementId,
-                tagId: tagId,
+                traitementUuid: traitementUuid,
+                tagUuid: tagUuid,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required int traitementId,
-                required int tagId,
+                required String traitementUuid,
+                required String tagUuid,
                 Value<int> rowid = const Value.absent(),
               }) => TraitementTagLiensCompanion.insert(
-                traitementId: traitementId,
-                tagId: tagId,
+                traitementUuid: traitementUuid,
+                tagUuid: tagUuid,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10273,7 +10554,7 @@ class $$TraitementTagLiensTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({traitementId = false, tagId = false}) {
+          prefetchHooksCallback: ({traitementUuid = false, tagUuid = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -10293,26 +10574,26 @@ class $$TraitementTagLiensTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (traitementId) {
+                    if (traitementUuid) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.traitementId,
+                        currentColumn: table.traitementUuid,
                         referencedTable: $$TraitementTagLiensTableReferences
-                            ._traitementIdTable(db),
+                            ._traitementUuidTable(db),
                         referencedColumn: $$TraitementTagLiensTableReferences
-                            ._traitementIdTable(db)
-                            .id,
+                            ._traitementUuidTable(db)
+                            .uuid,
                       ) as T;
                     }
-                    if (tagId) {
+                    if (tagUuid) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.tagId,
+                        currentColumn: table.tagUuid,
                         referencedTable: $$TraitementTagLiensTableReferences
-                            ._tagIdTable(db),
+                            ._tagUuidTable(db),
                         referencedColumn: $$TraitementTagLiensTableReferences
-                            ._tagIdTable(db)
-                            .id,
+                            ._tagUuidTable(db)
+                            .uuid,
                       ) as T;
                     }
 
@@ -10339,10 +10620,11 @@ typedef $$TraitementTagLiensTableProcessedTableManager =
       $$TraitementTagLiensTableUpdateCompanionBuilder,
       (TraitementTagLien, $$TraitementTagLiensTableReferences),
       TraitementTagLien,
-      PrefetchHooks Function({bool traitementId, bool tagId})
+      PrefetchHooks Function({bool traitementUuid, bool tagUuid})
     >;
 typedef $$PraticiensTableCreateCompanionBuilder = PraticiensCompanion Function({
   Value<int> id,
+  required String uuid,
   required String nomPrenom,
   required String profession,
   Value<String?> adresse,
@@ -10352,10 +10634,12 @@ typedef $$PraticiensTableCreateCompanionBuilder = PraticiensCompanion Function({
   Value<String?> numeroAdeli,
   Value<String?> numeroRpps,
   Value<String?> signaturePath,
+  required DateTime dateCreation,
   required DateTime dateMiseAJour,
 });
 typedef $$PraticiensTableUpdateCompanionBuilder = PraticiensCompanion Function({
   Value<int> id,
+  Value<String> uuid,
   Value<String> nomPrenom,
   Value<String> profession,
   Value<String?> adresse,
@@ -10365,6 +10649,7 @@ typedef $$PraticiensTableUpdateCompanionBuilder = PraticiensCompanion Function({
   Value<String?> numeroAdeli,
   Value<String?> numeroRpps,
   Value<String?> signaturePath,
+  Value<DateTime> dateCreation,
   Value<DateTime> dateMiseAJour,
 });
 
@@ -10379,6 +10664,11 @@ class $$PraticiensTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10427,6 +10717,11 @@ class $$PraticiensTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
     column: $table.dateMiseAJour,
     builder: (column) => ColumnFilters(column),
@@ -10444,6 +10739,11 @@ class $$PraticiensTableOrderingComposer
   });
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10492,6 +10792,11 @@ class $$PraticiensTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
     column: $table.dateMiseAJour,
     builder: (column) => ColumnOrderings(column),
@@ -10509,6 +10814,9 @@ class $$PraticiensTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 
   GeneratedColumn<String> get nomPrenom =>
       $composableBuilder(column: $table.nomPrenom, builder: (column) => column);
@@ -10544,6 +10852,11 @@ class $$PraticiensTableAnnotationComposer
 
   GeneratedColumn<String> get signaturePath => $composableBuilder(
     column: $table.signaturePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
     builder: (column) => column,
   );
 
@@ -10585,6 +10898,7 @@ class $$PraticiensTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
                 Value<String> nomPrenom = const Value.absent(),
                 Value<String> profession = const Value.absent(),
                 Value<String?> adresse = const Value.absent(),
@@ -10594,9 +10908,11 @@ class $$PraticiensTableTableManager
                 Value<String?> numeroAdeli = const Value.absent(),
                 Value<String?> numeroRpps = const Value.absent(),
                 Value<String?> signaturePath = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
                 Value<DateTime> dateMiseAJour = const Value.absent(),
               }) => PraticiensCompanion(
                 id: id,
+                uuid: uuid,
                 nomPrenom: nomPrenom,
                 profession: profession,
                 adresse: adresse,
@@ -10606,11 +10922,13 @@ class $$PraticiensTableTableManager
                 numeroAdeli: numeroAdeli,
                 numeroRpps: numeroRpps,
                 signaturePath: signaturePath,
+                dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required String uuid,
                 required String nomPrenom,
                 required String profession,
                 Value<String?> adresse = const Value.absent(),
@@ -10620,9 +10938,11 @@ class $$PraticiensTableTableManager
                 Value<String?> numeroAdeli = const Value.absent(),
                 Value<String?> numeroRpps = const Value.absent(),
                 Value<String?> signaturePath = const Value.absent(),
+                required DateTime dateCreation,
                 required DateTime dateMiseAJour,
               }) => PraticiensCompanion.insert(
                 id: id,
+                uuid: uuid,
                 nomPrenom: nomPrenom,
                 profession: profession,
                 adresse: adresse,
@@ -10632,6 +10952,7 @@ class $$PraticiensTableTableManager
                 numeroAdeli: numeroAdeli,
                 numeroRpps: numeroRpps,
                 signaturePath: signaturePath,
+                dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,
               ),
           withReferenceMapper: (p0) => p0
@@ -14089,14 +14410,20 @@ typedef $$BilanTagsTableProcessedTableManager =
     >;
 typedef $$BilanTagLiensTableCreateCompanionBuilder =
     BilanTagLiensCompanion Function({
+      required String uuid,
       required String bilanUuid,
       required String tagUuid,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
       Value<int> rowid,
     });
 typedef $$BilanTagLiensTableUpdateCompanionBuilder =
     BilanTagLiensCompanion Function({
+      Value<String> uuid,
       Value<String> bilanUuid,
       Value<String> tagUuid,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
       Value<int> rowid,
     });
 
@@ -14152,6 +14479,21 @@ class $$BilanTagLiensTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$BilansTableFilterComposer get bilanUuid {
     final $$BilansTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -14208,6 +14550,21 @@ class $$BilanTagLiensTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BilansTableOrderingComposer get bilanUuid {
     final $$BilansTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14264,6 +14621,19 @@ class $$BilanTagLiensTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
   $$BilansTableAnnotationComposer get bilanUuid {
     final $$BilansTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14339,22 +14709,34 @@ class $$BilanTagLiensTableTableManager
               $$BilanTagLiensTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> uuid = const Value.absent(),
                 Value<String> bilanUuid = const Value.absent(),
                 Value<String> tagUuid = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BilanTagLiensCompanion(
+                uuid: uuid,
                 bilanUuid: bilanUuid,
                 tagUuid: tagUuid,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
+                required String uuid,
                 required String bilanUuid,
                 required String tagUuid,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
                 Value<int> rowid = const Value.absent(),
               }) => BilanTagLiensCompanion.insert(
+                uuid: uuid,
                 bilanUuid: bilanUuid,
                 tagUuid: tagUuid,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

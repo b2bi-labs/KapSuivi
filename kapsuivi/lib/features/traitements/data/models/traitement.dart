@@ -6,9 +6,10 @@ class Traitements extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get uuid => text().unique()();
 
-  /// Patient auquel ce traitement est rattaché.
-  IntColumn get patientId =>
-      integer().references(Patients, #id, onDelete: KeyAction.cascade)();
+  /// Patient auquel ce traitement est rattaché (FK par uuid → `patients.uuid`,
+  /// règle sync-ready : le lien converge entre appareils).
+  TextColumn get patientUuid =>
+      text().references(Patients, #uuid, onDelete: KeyAction.cascade)();
 
   TextColumn get titre => text()();
   DateTimeColumn get dateDebut => dateTime()();
@@ -33,12 +34,14 @@ class TraitementTags extends Table {
 }
 
 /// Table de liaison N-N entre traitements et tags.
+///
+/// FK par **`uuid`** (règle sync-ready). PK composite (traitementUuid, tagUuid).
 class TraitementTagLiens extends Table {
-  IntColumn get traitementId =>
-      integer().references(Traitements, #id, onDelete: KeyAction.cascade)();
-  IntColumn get tagId =>
-      integer().references(TraitementTags, #id, onDelete: KeyAction.cascade)();
+  TextColumn get traitementUuid =>
+      text().references(Traitements, #uuid, onDelete: KeyAction.cascade)();
+  TextColumn get tagUuid =>
+      text().references(TraitementTags, #uuid, onDelete: KeyAction.cascade)();
 
   @override
-  Set<Column> get primaryKey => {traitementId, tagId};
+  Set<Column> get primaryKey => {traitementUuid, tagUuid};
 }

@@ -1348,10 +1348,11 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 - Sélection dans le bilan : modal à `FilterChip` (patron `_EditTraitementSheet`),
   **écriture immédiate** à chaque bascule, lien « Gérer » vers les réglages.
 - Supprimer un tag supprime ses liens (cascade).
-- **Recommandé, à valider** : donner à `bilan_tag_liens` un `uuid`, une
-  `dateCreation` et une `dateMiseAJour` **maintenant** (`schemaVersion` 4, table
-  vide, donc aucun backfill), conformément à la convention sync-ready. Sinon la clé
-  naturelle `(bilanUuid, tagUuid)` sert d'identité.
+- **Fait (`schemaVersion` 4, point 8 tranché)** : `bilan_tag_liens` porte un
+  `uuid` UNIQUE, une `dateCreation` et une `dateMiseAJour`, ajoutés par la
+  migration v4 avec remplissage (uuid v4 généré en SQL). La PK composite
+  `(bilanUuid, tagUuid)` reste l'unicité métier du lien. Le repository doit
+  renseigner ces trois colonnes à l'insertion.
 
 ### 10.14 Intégrité, suppression et nettoyage
 
@@ -1416,7 +1417,7 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 | 5 | Mémo d'un tableau | propagé aux lignées de ses cases | mémo non proposé sur un tableau |
 | 6 | Suppression d'un bilan | prévue (§10.14), **absente de la spec** | — |
 | 7 | Tags de bilan | écran dédié + factorisation de la vue de gestion | duplication de l'écran |
-| 8 | `bilan_tag_liens` | ajouter `uuid` + dates (`schemaVersion` 4) | clé naturelle seule |
+| 8 | `bilan_tag_liens` | **tranché et fait** : `uuid` + dates ajoutés (`schemaVersion` 4) | clé naturelle seule |
 | 9 | Date du bilan | plafonnée au jour courant | libre |
 | 10 | Gestes d'annotation | `InteractiveViewer` hybride (`Listener` + `panEnabled` selon le nombre de doigts), prototype d'abord | `Listener` + matrice maison (repli si le passage 1 → 2 doigts est peu fiable) |
 | 11 | Chemins média | relatifs pour les nouveaux médias | absolus comme les avatars |

@@ -42,6 +42,16 @@ CREATE VIEW IF NOT EXISTS v_valeurs_indicateur AS
     JOIN sessions_suivi s ON s.uuid = v.session_suivi_uuid;
 ''';
 
+/// Expression SQL produisant un UUID v4 (pour remplir une colonne `uuid` lors
+/// d'une migration, SQLite n'ayant pas de fonction native).
+const String _sqlUuidV4 = "lower(hex(randomblob(4)) || '-' || "
+    "hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || "
+    "substr('89ab', abs(random()) % 4 + 1, 1) || "
+    "substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))";
+
+/// Horodatage courant en secondes Unix (stockage Drift des `DateTime`).
+const String _sqlMaintenant = "CAST(strftime('%s', 'now') AS INTEGER)";
+
 @DriftDatabase(
   tables: [
     Patients,
@@ -66,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -94,6 +104,70 @@ class AppDatabase extends _$AppDatabase {
             // Uniquement depuis la v2 : en partant de la v1, `createTable`
             // ci-dessus crée déjà `templates` avec la colonne `favori`.
             await m.addColumn(templates, templates.favori);
+          }
+          if (from < 4) {
+            // Dette sync-ready : liens par `uuid` (traitements, liens de tags)
+            // et identité stable du praticien. Reconstruction des tables avec
+            // remplissage des nouvelles colonnes (Drift désactive les FK
+            // pendant la migration et contrôle leur intégrité à la fin).
+            await m.alterTable(TableMigration(
+              praticiens,
+              newColumns: [praticiens.uuid, praticiens.dateCreation],
+              columnTransformer: {
+                praticiens.uuid: const CustomExpression<String>(_sqlUuidV4),
+                praticiens.dateCreation:
+                    const CustomExpression<int>('praticiens.date_mise_a_jour'),
+              },
+            ));
+            await m.alterTable(TableMigration(
+              traitements,
+              newColumns: [traitements.patientUuid],
+              columnTransformer: {
+                traitements.patientUuid: const CustomExpression<String>(
+                  '(SELECT p.uuid FROM patients p '
+                  'WHERE p.id = traitements.patient_id)',
+                ),
+              },
+            ));
+            await m.alterTable(TableMigration(
+              traitementTagLiens,
+              newColumns: [
+                traitementTagLiens.traitementUuid,
+                traitementTagLiens.tagUuid,
+              ],
+              columnTransformer: {
+                traitementTagLiens.traitementUuid:
+                    const CustomExpression<String>(
+                  '(SELECT t.uuid FROM traitements t '
+                  'WHERE t.id = traitement_tag_liens.traitement_id)',
+                ),
+                traitementTagLiens.tagUuid: const CustomExpression<String>(
+                  '(SELECT g.uuid FROM traitement_tags g '
+                  'WHERE g.id = traitement_tag_liens.tag_id)',
+                ),
+              },
+            ));
+            if (from >= 2) {
+              // Liens de tags de bilan : identité stable + dates (design
+              // §10.13, point 8). Depuis la v1, la table vient d'être créée
+              // avec ce schéma par l'étape `from < 2` ci-dessus.
+              await m.alterTable(TableMigration(
+                bilanTagLiens,
+                newColumns: [
+                  bilanTagLiens.uuid,
+                  bilanTagLiens.dateCreation,
+                  bilanTagLiens.dateMiseAJour,
+                ],
+                columnTransformer: {
+                  bilanTagLiens.uuid:
+                      const CustomExpression<String>(_sqlUuidV4),
+                  bilanTagLiens.dateCreation:
+                      const CustomExpression<int>(_sqlMaintenant),
+                  bilanTagLiens.dateMiseAJour:
+                      const CustomExpression<int>(_sqlMaintenant),
+                },
+              ));
+            }
           }
         },
         beforeOpen: (details) async {

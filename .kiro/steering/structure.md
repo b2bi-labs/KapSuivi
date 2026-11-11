@@ -126,12 +126,10 @@ Détail complet, justification et checklist : **`.kiro/steering/sync-ready.md`**
 `patients`, `traitements` et `traitement_tags` ci-dessous portent déjà `uuid` +
 `dateCreation`/`dateMiseAJour`.
 
-⚠️ **Dette technique à reprendre avant la Phase 3** : les liens existants sont
-encore exprimés par `id` et devront passer en `uuid` (`traitements.patientId` →
-`patientUuid` ; `traitement_tag_liens` `traitementId`/`tagId` → `traitementUuid`/
-`tagUuid`). Hors scope tant que la synchro n'est pas lancée, mais obligatoire
-avant toute sync réelle. Les **nouvelles** tables (Bilan et au-delà) appliquent
-la règle « FK par `uuid` » dès leur création.
+Les liens entre tables sont tous exprimés par `uuid` depuis `schemaVersion` 4
+(`traitements.patientUuid`, `traitement_tag_liens.traitementUuid`/`tagUuid`,
+identité stable `uuid` du praticien). Reste : `traitement_tags` sans
+`dateMiseAJour` (cf. sync-ready).
 
 ## Modèle — Patient (table `patients`)
 
@@ -168,7 +166,7 @@ Champs organisés en 3 blocs métier (Administratif / Données de santé / Mode 
 | Champ | Type | Notes |
 |---|---|---|
 | id, uuid | int / String | — |
-| patientId | int | FK → patients, ON DELETE CASCADE — ⚠️ à migrer en `patientUuid` (FK par `uuid`) avant Phase 3 |
+| patientUuid | String | FK → `patients.uuid` (par `uuid`, sync-ready), ON DELETE CASCADE |
 | titre | String | obligatoire |
 | dateDebut | DateTime | auto à la création |
 | dateFin | DateTime? | null = actif ; renseignée = clôturé |
@@ -183,17 +181,17 @@ Champs organisés en 3 blocs métier (Administratif / Données de santé / Mode 
 | nom | String | — |
 | couleur | int | ARGB (ex. 0xFF005F73) |
 
-Liaison N-N via `traitement_tag_liens` (traitementId + tagId, ON DELETE CASCADE).
-⚠️ Liens encore exprimés par `id` : à migrer en `traitementUuid` + `tagUuid` (FK
-par `uuid`) avant la Phase 3 (cf. sync-ready).
+Liaison N-N via `traitement_tag_liens` (`traitementUuid` + `tagUuid`, FK par
+`uuid`, ON DELETE CASCADE). Le tag n'a pas encore de `dateMiseAJour`.
 
 ## Modèle — Praticien (table `praticiens`, singleton)
 
-Table **singleton** : une seule ligne (id fixé à 1, `insertOnConflictUpdate`). Usage solo. Données destinées à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
+Table **singleton** : une seule ligne (id fixé à 1). Usage solo. Données destinées à l'en-tête des PDF (Phases 2a bilan + 4 prescription).
 
 | Champ | Type | Obligatoire | Notes |
 |---|---|---|---|
 | id | int | — | Toujours 1 (ligne unique) |
+| uuid | String | oui | UUID v4 stable (UNIQUE), conservé aux mises à jour |
 | nomPrenom | String | oui | « NOM Prénom » (un seul champ) |
 | profession | String | oui | — |
 | adresse | String? | non | Multiligne |
@@ -203,12 +201,13 @@ Table **singleton** : une seule ligne (id fixé à 1, `insertOnConflictUpdate`).
 | numeroAdeli | String? | non | — |
 | numeroRpps | String? | non | — |
 | signaturePath | String? | non | Chemin média chiffré (`signatures/praticien.enc`) |
+| dateCreation | DateTime | oui | Posée à la première saisie, conservée ensuite |
 | dateMiseAJour | DateTime | oui | — |
 
 Accès via `PraticienRepository` (`watch()` stream, `save()` upsert) et `praticienProvider`.
 
-⚠️ **Non sync-ready** (ni `uuid` ni `dateCreation`) alors que les paramètres
-sont synchronisés (spec sync R10) : à compléter avant la Phase 3 (cf. sync-ready).
+Sync-ready depuis `schemaVersion` 4 : `save()` insère la ligne (uuid généré) à la
+première saisie, puis met à jour sans toucher `uuid` ni `dateCreation`.
 
 ## Modèle — Bilan (Phase 2a)
 
@@ -229,12 +228,12 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 | `bilan_valeurs` (`BilanValeurs`) | Valeur saisie dans un bilan ; stockage hybride `typeValeur`/`valeurNum`/`valeurData` | §5, §8.1 |
 | `sessions_suivi` (`SessionsSuivi`) | Prise de valeurs hors bilan (traitementUuid + dateSuivi) ; **créée, usage branché en 2c** | §5 |
 | `suivi_valeurs` (`SuiviValeurs`) | Valeur hors bilan ; même stockage hybride | §5, §8.1 |
-| `bilan_tags` + `bilan_tag_liens` (`BilanTags`, `BilanTagLiens`) | Librairie de tags de bilan **distincte** + liaison N-N (FK par `uuid`) | R7.8 |
+| `bilan_tags` + `bilan_tag_liens` (`BilanTags`, `BilanTagLiens`) | Librairie de tags de bilan **distincte** + liaison N-N (FK par `uuid`, lien avec `uuid` propre + dates depuis la v4) | R7.8 |
 
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **3** (v3 : `templates.favori`) ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **4** (v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens`) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »

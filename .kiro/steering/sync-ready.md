@@ -81,36 +81,31 @@ qui l'empêche.
 - [ ] `dateCreation` + `dateMiseAJour` (cette dernière mise à jour à chaque save)
 - [ ] Aucune contrainte de schéma n'empêche l'ajout futur de métadonnées CRDT / tombstones
 
-## Tables de référence (points 1-2) et dette technique sur les FK
+## Tables de référence et état de la dette sur les FK
 
-Les tables existantes respectent déjà les points 1 et 2 (`uuid` UNIQUE +
-`dateCreation`/`dateMiseAJour`) : `patients`, `traitements`, `traitement_tags`.
+Les tables existantes respectent les points 1 et 2 (`uuid` UNIQUE +
+`dateCreation`/`dateMiseAJour`) : `patients`, `traitements`,
+`traitement_tags` (sans `dateMiseAJour`, voir plus bas) et `praticiens`.
 
-⚠️ **Mais elles ne respectent pas encore la règle « FK par `uuid` »** : leurs
-liens sont encore exprimés par `id` auto-incrémenté et devront être repris avant
-la synchronisation (Phase 3). À retravailler :
+**Dette soldée (`schemaVersion` 4)** — migration avec backfill, testée dans
+`test/sync_ready_migration_test.dart` :
 
-- `traitements.patientId` (`int` → `patients.id`) → doit devenir `patientUuid`
-  (`text` → `patients.uuid`).
-- `traitement_tag_liens` (`traitementId` + `tagId` par `id`) → doit devenir
-  `traitementUuid` + `tagUuid` par `uuid` (R5.8 cite explicitement « tags et
-  leurs liaisons »).
+- `traitements.patientUuid` (`text` → `patients.uuid`) remplace `patientId`.
+- `traitement_tag_liens` : `traitementUuid` + `tagUuid` (par `uuid`)
+  remplacent `traitementId` + `tagId`.
+- `praticiens` : `uuid` stable + `dateCreation` ajoutés. Le singleton
+  reste une ligne unique (`id = 1`) ; `PraticienRepository.save` conserve
+  `uuid` et `dateCreation` aux mises à jour.
 
-⚠️ **La table `praticiens` ne respecte pas non plus les points 1-2** : singleton
-à `id = 1`, sans `uuid` ni `dateCreation`. Or la synchronisation couvre **toutes
-les données, librairie Base Bilan et paramètres compris** (spec sync R5.8 et
-R10) : le praticien sera synchronisé. À ajouter avant la Phase 3 : `uuid` stable
-+ `dateCreation` (le singleton reste une ligne unique par instance).
+- `bilan_tag_liens` : `uuid` + `dateCreation` + `dateMiseAJour` ajoutés
+  (table vide en pratique). `traitement_tag_liens` reste à clé composite seule.
+
+**Reste à faire avant la Phase 3** : `traitement_tags` n'a pas de
+`dateMiseAJour` (point 2) ; la colonne est à ajouter.
 
 > **Périmètre de synchronisation = toute table de la base.** Il n'existe aucune
 > table « purement locale » à ce jour. Les réglages propres à l'appareil (PIN,
 > biométrie, clé DB, identités d'appairage, rôle hub/spoke, thème) vivent hors
 > base (secure storage / mémoire) et ne sont jamais synchronisés (spec sync R10.3).
-
-Cette reprise implique une migration de schéma + backfill des colonnes `uuid`
-dans les liens existants. Elle est **hors scope tant que la Phase 3 n'est pas
-lancée**, mais doit être faite avant toute synchronisation réelle, sinon les
-liens pointeront vers de mauvaises lignes entre appareils.
-
 > Les **nouvelles** tables (Bilan et au-delà) appliquent la règle « FK par
 > `uuid` » dès leur création — pas de dette créée à partir de maintenant.
