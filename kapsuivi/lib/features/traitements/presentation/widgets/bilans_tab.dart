@@ -131,9 +131,30 @@ class _EtatVide extends StatelessWidget {
 
 // ── Création ────────────────────────────────────────────────────────────────
 
-/// Parcours « Nouveau bilan » (R7.1, design §10.12) : choix d'un modèle, avertissement
-/// éventuel, puis création **immédiate** (titre par défaut, date du jour, « À
-/// compléter ») et ouverture du bilan.
+/// Choix fait dans le formulaire « Nouveau bilan ».
+sealed class ChoixNouveauBilan {
+  const ChoixNouveauBilan();
+}
+
+/// Bilan initial créé depuis un modèle de la librairie.
+class DepuisModele extends ChoixNouveauBilan {
+  const DepuisModele(this.template);
+  final Template template;
+}
+
+/// Bilan de suivi dérivé d'un bilan précédent du traitement (R8.4).
+class DepuisBilan extends ChoixNouveauBilan {
+  const DepuisBilan(this.bilan);
+  final Bilan bilan;
+}
+
+/// Parcours « Nouveau bilan » (R7.1, R8.4, design §10.12) : choix d'un bilan
+/// existant à dériver ou d'un modèle, avertissement éventuel (modèle seulement),
+/// puis création **immédiate** et ouverture du bilan.
+///
+///  - depuis un **modèle** : « [MODÈLE] - Initial », date du jour, « À compléter » ;
+///  - depuis un **bilan existant** : même structure et mêmes valeurs,
+///    « [MODÈLE] - Suivi », date du jour, « À compléter ».
 Future<void> ouvrirNouveauBilan(
   BuildContext context,
   WidgetRef ref, {
@@ -143,8 +164,10 @@ Future<void> ouvrirNouveauBilan(
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final templates = await ref.read(templatesProvider.future);
+  final bilans =
+      await ref.read(bilansParTraitementProvider(traitementUuid).future);
   if (!context.mounted) return;
-  if (templates.isEmpty) {
+  if (templates.isEmpty && bilans.isEmpty) {
     showAppSnackBar(
         messenger,
         'Aucun modèle de bilan. Créez-en un dans la Base Bilan pour '
@@ -152,43 +175,53 @@ Future<void> ouvrirNouveauBilan(
     return;
   }
 
-  final template = await showAppFormModal<Template>(
+  final choix = await showAppFormModal<ChoixNouveauBilan>(
     context: context,
     title: 'Nouveau bilan',
     scrollable: false,
-    body: (_) => SelecteurModeleBilan(templates: templates),
+    maxWidth: 560,
+    body: (_) => NouveauBilanForm(templates: templates, bilans: bilans),
   );
-  if (template == null || !context.mounted) return;
+  if (choix == null || !context.mounted) return;
 
   final repo = ref.read(bilanRepositoryProvider);
-  final problemes = await repo.problemesAvantCreation(template.uuid);
-  if (!context.mounted) return;
-  if (problemes.isNotEmpty) {
-    final continuer = await showAdaptiveDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog.adaptive(
-        title: const Text('Modèle incomplet'),
-        content: SingleChildScrollView(
-          child: Text('Le bilan pourra être créé, mais :\n\n'
-              '${problemes.map((p) => '• $p').join('\n')}'),
+
+  // Seul un bilan créé depuis un modèle peut être incomplet : une copie
+  // reprend une structure déjà instanciée.
+  if (choix is DepuisModele) {
+    final problemes = await repo.problemesAvantCreation(choix.template.uuid);
+    if (!context.mounted) return;
+    if (problemes.isNotEmpty) {
+      final continuer = await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog.adaptive(
+          title: const Text('Modèle incomplet'),
+          content: SingleChildScrollView(
+            child: Text('Le bilan pourra être créé, mais :\n\n'
+                '${problemes.map((p) => '• $p').join('\n')}'),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Annuler')),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Créer quand même')),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler')),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Créer quand même')),
-        ],
-      ),
-    );
-    if (continuer != true || !context.mounted) return;
+      );
+      if (continuer != true || !context.mounted) return;
+    }
   }
 
   final String bilanUuid;
   try {
-    bilanUuid = await repo.creerDepuisModele(
-        traitementUuid: traitementUuid, templateUuid: template.uuid);
+    bilanUuid = switch (choix) {
+      DepuisModele(:final template) => await repo.creerDepuisModele(
+          traitementUuid: traitementUuid, templateUuid: template.uuid),
+      DepuisBilan(:final bilan) =>
+        await repo.copierBilan(sourceBilanUuid: bilan.uuid),
+    };
   } catch (_) {
     showAppSnackBar(messenger, 'Impossible de créer le bilan.',
         type: TypeMessage.erreur);
@@ -199,25 +232,169 @@ Future<void> ouvrirNouveauBilan(
   }
 }
 
-/// Liste des modèles avec recherche par titre (favoris en tête, ordre de la
-/// librairie conservé). Ferme le modal avec le [Template] choisi.
-class SelecteurModeleBilan extends StatefulWidget {
-  const SelecteurModeleBilan({super.key, required this.templates});
+/// Formulaire « Nouveau bilan » à deux onglets : **Depuis un bilan existant**
+/// (suivi) et **Depuis un nouveau modèle** (bilan initial). Chaque liste a sa
+/// recherche par titre. Ferme le modal avec un [ChoixNouveauBilan].
+class NouveauBilanForm extends StatefulWidget {
+  const NouveauBilanForm({
+    super.key,
+    required this.templates,
+    required this.bilans,
+  });
 
   final List<Template> templates;
 
+  /// Bilans du traitement, le plus récent d'abord.
+  final List<Bilan> bilans;
+
   @override
-  State<SelecteurModeleBilan> createState() => _SelecteurModeleBilanState();
+  State<NouveauBilanForm> createState() => _NouveauBilanFormState();
 }
 
-class _SelecteurModeleBilanState extends State<SelecteurModeleBilan> {
+class _NouveauBilanFormState extends State<NouveauBilanForm> {
+  /// 0 = depuis un bilan existant, 1 = depuis un nouveau modèle. Premier
+  /// onglet par défaut dès qu'il existe un bilan à dériver.
+  late int _onglet = widget.bilans.isNotEmpty || widget.templates.isEmpty ? 0 : 1;
   String _requete = '';
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+          // Une icône par segment : largeur stable à la sélection.
+          child: SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(
+                  value: 0,
+                  icon: Icon(Icons.copy_all_outlined),
+                  label: Text('Depuis un bilan existant')),
+              ButtonSegment(
+                  value: 1,
+                  icon: Icon(Icons.note_add_outlined),
+                  label: Text('Depuis un nouveau modèle')),
+            ],
+            selected: {_onglet},
+            onSelectionChanged: (s) => setState(() {
+              _onglet = s.first;
+              _requete = '';
+            }),
+          ),
+        ),
+        Flexible(
+          // Clé par onglet : la recherche repart vide d'un onglet à l'autre.
+          child: _onglet == 0
+              ? _ListeBilans(
+                  key: const ValueKey('bilans'),
+                  bilans: widget.bilans,
+                  requete: _requete,
+                  onRequete: (v) => setState(() => _requete = v),
+                )
+              : _ListeModeles(
+                  key: const ValueKey('modeles'),
+                  templates: widget.templates,
+                  requete: _requete,
+                  onRequete: (v) => setState(() => _requete = v),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ListeBilans extends StatelessWidget {
+  const _ListeBilans({
+    super.key,
+    required this.bilans,
+    required this.requete,
+    required this.onRequete,
+  });
+
+  final List<Bilan> bilans;
+  final String requete;
+  final ValueChanged<String> onRequete;
+
+  @override
+  Widget build(BuildContext context) {
+    if (bilans.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Text(
+          'Aucun bilan à dériver dans ce traitement. Choisissez « Depuis un '
+          'nouveau modèle ».',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
     final filtres = [
-      for (final t in widget.templates)
-        if (TextUtils.correspond(t.nom, _requete)) t,
+      for (final b in bilans)
+        if (TextUtils.correspond(b.titre, requete)) b,
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSearchField(
+          hint: 'Rechercher un bilan...',
+          initialValue: requete,
+          onChanged: onRequete,
+        ),
+        Flexible(
+          child: filtres.isEmpty
+              ? SizedBox(height: 120, child: AucunResultat(requete: requete))
+              : ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                  itemCount: filtres.length,
+                  itemBuilder: (context, i) {
+                    final b = filtres[i];
+                    final statut = StatutBilan.fromCode(b.statut);
+                    return ListTile(
+                      leading: const Icon(Icons.assignment_outlined),
+                      title: Text(b.titre),
+                      subtitle: Text('${DateFormat('dd/MM/yyyy').format(b.date)}'
+                          ' · ${statut.libelle}'),
+                      onTap: () => Navigator.pop(context, DepuisBilan(b)),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ListeModeles extends StatelessWidget {
+  const _ListeModeles({
+    super.key,
+    required this.templates,
+    required this.requete,
+    required this.onRequete,
+  });
+
+  final List<Template> templates;
+  final String requete;
+  final ValueChanged<String> onRequete;
+
+  @override
+  Widget build(BuildContext context) {
+    if (templates.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Text(
+          'Aucun modèle de bilan. Créez-en un dans la Base Bilan.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+    final filtres = [
+      for (final t in templates)
+        if (TextUtils.correspond(t.nom, requete)) t,
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -225,11 +402,12 @@ class _SelecteurModeleBilanState extends State<SelecteurModeleBilan> {
       children: [
         AppSearchField(
           hint: 'Rechercher un modèle...',
-          onChanged: (v) => setState(() => _requete = v),
+          initialValue: requete,
+          onChanged: onRequete,
         ),
         Flexible(
           child: filtres.isEmpty
-              ? SizedBox(height: 120, child: AucunResultat(requete: _requete))
+              ? SizedBox(height: 120, child: AucunResultat(requete: requete))
               : ListView.builder(
                   shrinkWrap: true,
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
@@ -242,7 +420,7 @@ class _SelecteurModeleBilanState extends State<SelecteurModeleBilan> {
                         color: t.favori ? AppColors.accent : null,
                       ),
                       title: Text(t.nom),
-                      onTap: () => Navigator.pop(context, t),
+                      onTap: () => Navigator.pop(context, DepuisModele(t)),
                     );
                   },
                 ),

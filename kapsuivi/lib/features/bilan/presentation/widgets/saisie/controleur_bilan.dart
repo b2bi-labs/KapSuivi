@@ -235,6 +235,21 @@ class ControleurBilan extends ChangeNotifier {
     _statutEnAttente ??= lot.statut;
   }
 
+  /// Abandonne ce qui attend d'être écrit (le bilan va être supprimé) et
+  /// attend la fin d'une écriture éventuellement déjà partie.
+  Future<void> abandonnerEcritures() async {
+    _minuteur?.cancel();
+    _minuteur = null;
+    _valeursEnAttente.clear();
+    _memoEnAttente.clear();
+    _suiviEnAttente.clear();
+    _agencementEnAttente = null;
+    _titreEnAttente = null;
+    _dateEnAttente = null;
+    _statutEnAttente = null;
+    await _chaine;
+  }
+
   /// Nouvelle tentative après un échec (bouton « Réessayer »).
   Future<void> reessayer() => flush();
 

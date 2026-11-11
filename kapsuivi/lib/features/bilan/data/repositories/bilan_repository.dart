@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../models/agencement_bilan.dart';
@@ -89,9 +88,19 @@ class BilanRepository {
   final ValeurBilanRepository _valeurs;
   static const _uuid = Uuid();
 
-  /// Titre par défaut « Bilan [NOM MODÈLE] du [JJ/MM/AAAA] » (R7.2).
-  static String titreParDefaut(String nomModele, DateTime date) =>
-      'Bilan $nomModele du ${DateFormat('dd/MM/yyyy').format(date)}';
+  /// Titre par défaut « [NOM DU MODÈLE] - Initial » pour un bilan créé depuis un
+  /// modèle, « [NOM DU MODÈLE] - Suivi » pour un bilan dérivé d'un précédent
+  /// (R7.2, R8.4). Le nom du modèle contient déjà le mot « bilan » et la date
+  /// est affichée à part : ni l'un ni l'autre n'entrent dans le titre.
+  static String titreParDefaut(String nomModele, {bool suivi = false}) =>
+      '$nomModele - ${suivi ? 'Suivi' : 'Initial'}';
+
+  static final _suffixeTitre = RegExp(r'^(.*) - (?:Initial|Suivi)$');
+
+  /// Nom de base d'un titre par défaut : le titre sans son suffixe
+  /// « - Initial » / « - Suivi » (repli quand le modèle d'origine n'existe plus).
+  static String nomDeBase(String titre) =>
+      _suffixeTitre.firstMatch(titre.trim())?.group(1) ?? titre.trim();
 
   /// Bilans d'un traitement : date décroissante, puis création décroissante
   /// (R7.9).
@@ -147,8 +156,8 @@ class BilanRepository {
   ///
   /// **Une seule transaction** (invariant 1, design §3.1) : les lignées et le
   /// bilan naissent ensemble, donc aucun agencement ne cite de lignée absente.
-  /// Titre par défaut, date = jour courant à 00:00 (locale), statut « À
-  /// compléter ».
+  /// Titre par défaut « [MODÈLE] - Initial », date = jour courant à 00:00
+  /// (locale), statut « À compléter ».
   Future<String> creerDepuisModele({
     required String traitementUuid,
     required String templateUuid,
@@ -214,7 +223,7 @@ class BilanRepository {
               uuid: bilanUuid,
               traitementUuid: traitementUuid,
               templateSourceUuid: Value(templateUuid),
-              titre: titreParDefaut(template.nom, jour),
+              titre: titreParDefaut(template.nom),
               date: jour,
               statut: Value(StatutBilan.initial.code),
               agencementSnapshot:
@@ -225,6 +234,174 @@ class BilanRepository {
           );
     });
     return bilanUuid;
+  }
+
+  /// Crée un bilan de **suivi** en copiant un bilan précédent du traitement
+  /// (« Copier le bilan », R8.4–R8.6, design §10.15) et retourne son `uuid`.
+  ///
+  /// - **structure** : agencement identique, `uuid` d'élément régénérés ;
+  /// - **mêmes lignées** : aucune nouvelle ligne `traitement_champs_bilan`, la
+  ///   continuité du suivi est portée par la lignée (R9.3) ; l'historique
+  ///   lui-même n'est pas copié ;
+  /// - **valeurs** : lignes recopiées telles quelles. Les **médias** sont à
+  ///   copier vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id` (étape
+  ///   7.4) ;
+  /// - statut « À compléter », date du jour, titre « [MODÈLE] - Suivi ». Les
+  ///   tags de bilan ne sont pas repris.
+  ///
+  /// Une seule transaction.
+  Future<String> copierBilan({
+    required String sourceBilanUuid,
+    DateTime? maintenant,
+    GenerateurId genererId = uuidV4,
+  }) async {
+    final source = await (_db.select(_db.bilans)
+          ..where((b) => b.uuid.equals(sourceBilanUuid)))
+        .getSingleOrNull();
+    if (source == null) throw StateError('Bilan à copier introuvable.');
+
+    final AgencementBilan agencement;
+    try {
+      agencement = AgencementBilan.decode(source.agencementSnapshot);
+    } on AgencementIllisibleException catch (e) {
+      throw BilanIllisibleException(e.message);
+    }
+
+    // Nom de base : le modèle d'origine s'il existe encore, sinon le titre de
+    // la source sans son suffixe.
+    String? nomModele;
+    if (source.templateSourceUuid != null) {
+      nomModele = (await (_db.select(_db.templates)
+                ..where((t) => t.uuid.equals(source.templateSourceUuid!)))
+              .getSingleOrNull())
+          ?.nom;
+    }
+    final titre = titreParDefaut(nomModele ?? nomDeBase(source.titre),
+        suivi: true);
+
+    final now = maintenant ?? DateTime.now();
+    final jour = DateTime(now.year, now.month, now.day);
+    final bilanUuid = _uuid.v4();
+
+    await _db.transaction(() async {
+      await _db.into(_db.bilans).insert(
+            BilansCompanion.insert(
+              uuid: bilanUuid,
+              traitementUuid: source.traitementUuid,
+              templateSourceUuid: Value(source.templateSourceUuid),
+              titre: titre,
+              date: jour,
+              statut: Value(StatutBilan.initial.code),
+              agencementSnapshot:
+                  agencement.copierAvecNouveauxIds(genererId).encode(),
+              dateCreation: now,
+              dateMiseAJour: now,
+            ),
+          );
+      final valeurs = await (_db.select(_db.bilanValeurs)
+            ..where((v) => v.bilanUuid.equals(sourceBilanUuid)))
+          .get();
+      for (final v in valeurs) {
+        await _db.into(_db.bilanValeurs).insert(
+              BilanValeursCompanion.insert(
+                uuid: _uuid.v4(),
+                bilanUuid: bilanUuid,
+                ligneeUuid: v.ligneeUuid,
+                typeValeur: v.typeValeur,
+                valeurNum: Value(v.valeurNum),
+                valeurData: Value(v.valeurData),
+                dateCreation: now,
+                dateMiseAJour: now,
+              ),
+            );
+      }
+    });
+    return bilanUuid;
+  }
+
+  /// Vrai si le bilan porte des **valeurs chiffrées de champs suivis** : sa
+  /// suppression ferait perdre des points aux courbes de suivi (confirmation
+  /// de suppression, design §10.14).
+  Future<bool> aDesValeursSuivies(String bilanUuid) async {
+    final lignes = await _db.customSelect(
+      'SELECT 1 FROM bilan_valeurs v '
+      'JOIN bilans b ON b.uuid = v.bilan_uuid '
+      'JOIN traitement_champs_bilan c '
+      '  ON c.traitement_uuid = b.traitement_uuid '
+      ' AND c.lignee_uuid = v.lignee_uuid '
+      'WHERE v.bilan_uuid = ? AND c.suivi = 1 '
+      '  AND (v.valeur_num IS NOT NULL OR v.type_valeur = \'score\') '
+      'LIMIT 1',
+      variables: [Variable<String>(bilanUuid)],
+    ).get();
+    return lignes.isNotEmpty;
+  }
+
+  /// Supprime un bilan (R7.19, design §10.14), par exemple pour corriger un
+  /// mauvais choix de modèle. **Irréversible.**
+  ///
+  /// Une transaction supprime le bilan (la cascade retire valeurs et liens de
+  /// tags), puis les **lignées orphelines** du traitement : celles de ce bilan
+  /// qu'aucun autre agencement du traitement ne cite et qui n'ont aucune
+  /// valeur de suivi hors bilan. Les autres agencements sont décodés en Dart
+  /// (exact) ; si l'un d'eux est illisible, aucune lignée n'est supprimée
+  /// (prudence : on ne sait pas ce qu'il cite).
+  ///
+  /// Le dossier média `bilans/<bilanUuid>/` est à supprimer après cet appel
+  /// (étape 7.4). Retourne `false` si le bilan n'existait pas.
+  Future<bool> supprimer(String bilanUuid) async {
+    return _db.transaction(() async {
+      final bilan = await (_db.select(_db.bilans)
+            ..where((b) => b.uuid.equals(bilanUuid)))
+          .getSingleOrNull();
+      if (bilan == null) return false;
+
+      Set<String>? citees;
+      try {
+        citees = AgencementBilan.decode(bilan.agencementSnapshot).lignees;
+      } on AgencementIllisibleException {
+        citees = null; // rien à retirer de façon sûre
+      }
+
+      await (_db.delete(_db.bilans)..where((b) => b.uuid.equals(bilanUuid)))
+          .go();
+      if (citees == null || citees.isEmpty) return true;
+
+      // Lignées encore citées par un autre bilan du traitement.
+      final autres = await (_db.select(_db.bilans)
+            ..where((b) => b.traitementUuid.equals(bilan.traitementUuid)))
+          .get();
+      final encoreCitees = <String>{};
+      for (final b in autres) {
+        try {
+          encoreCitees
+              .addAll(AgencementBilan.decode(b.agencementSnapshot).lignees);
+        } on AgencementIllisibleException {
+          return true; // agencement illisible : on ne supprime aucune lignée
+        }
+      }
+
+      // Lignées portant des valeurs de suivi hors bilan (Phase 2c).
+      final suivies = {
+        for (final r in await _db.customSelect(
+          'SELECT DISTINCT v.lignee_uuid AS l FROM suivi_valeurs v '
+          'JOIN sessions_suivi s ON s.uuid = v.session_suivi_uuid '
+          'WHERE s.traitement_uuid = ?',
+          variables: [Variable<String>(bilan.traitementUuid)],
+        ).get())
+          r.read<String>('l'),
+      };
+
+      final orphelines = citees.difference(encoreCitees).difference(suivies);
+      if (orphelines.isNotEmpty) {
+        await (_db.delete(_db.traitementChampsBilan)
+              ..where((c) =>
+                  c.traitementUuid.equals(bilan.traitementUuid) &
+                  c.ligneeUuid.isIn(orphelines)))
+            .go();
+      }
+      return true;
+    });
   }
 
   /// Charge un bilan complet. Retourne null si le bilan n'existe pas ; lève

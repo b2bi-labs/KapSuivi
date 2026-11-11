@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kapsuivi/core/database/app_database.dart';
 import 'package:kapsuivi/features/bilan/data/models/statut_bilan.dart';
 import 'package:kapsuivi/features/bilan/data/models/template_definition.dart';
+import 'package:kapsuivi/features/bilan/data/models/valeur_champ.dart';
 import 'package:kapsuivi/features/bilan/data/repositories/bilan_repository.dart';
 import 'package:kapsuivi/features/bilan/data/repositories/score_repository.dart';
 import 'package:kapsuivi/features/bilan/data/repositories/template_repository.dart';
@@ -120,10 +121,13 @@ void main() {
 
     expect(find.text('Aucun bilan'), findsNothing);
     final titres = tester
-        .widgetList<Text>(find.textContaining('Bilan Épaule du '))
+        .widgetList<Text>(find.text('Épaule - Initial'))
         .map((t) => t.data)
         .toList();
-    expect(titres, ['Bilan Épaule du 02/05/2026', 'Bilan Épaule du 01/03/2026']);
+    expect(titres, ['Épaule - Initial', 'Épaule - Initial']);
+    // Le plus récent d'abord.
+    expect(tester.getTopLeft(find.text('02/05/2026')).dy,
+        lessThan(tester.getTopLeft(find.text('01/03/2026')).dy));
     expect(find.text('02/05/2026'), findsOneWidget);
     expect(find.text('À compléter'), findsOneWidget);
     expect(find.text('À jour'), findsOneWidget);
@@ -176,8 +180,71 @@ void main() {
 
     final bilans = (await tester.runAsync(() => db.select(db.bilans).get()))!;
     expect(bilans, hasLength(1));
-    expect(bilans.single.titre, startsWith('Bilan Épaule du '));
+    expect(bilans.single.titre, 'Épaule - Initial');
     expect(find.text('OUVERT ${bilans.single.uuid}'), findsOneWidget);
+    await demonter(tester);
+  });
+
+  testWidgets('nouveau bilan depuis un bilan existant : suivi, mêmes valeurs',
+      (tester) async {
+    final m = await creerModele('Épaule', const [
+      ChampModele(uuid: 'c', type: TypeChamp.mesure, libelle: 'EVA'),
+    ]);
+    final initial =
+        await repo.creerDepuisModele(traitementUuid: 't1', templateUuid: m);
+    final eva = (await repo.charger(initial))!.definitions.keys.single;
+    await repo.appliquer(
+        initial,
+        LotBilan(
+            valeurs: {eva: const ValeurNombre(7)}, statut: StatutBilan.aJour));
+    await monter(tester);
+
+    await tester.tap(find.text('Nouveau bilan'));
+    await tester.pump();
+    await attendre(tester);
+    await tester.pumpAndSettle();
+    // Premier onglet par défaut quand un bilan peut être dérivé.
+    expect(find.text('Depuis un bilan existant'), findsOneWidget);
+    expect(find.text('Depuis un nouveau modèle'), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(NouveauBilanForm),
+        matching: find.text('Épaule - Initial')));
+    await tester.pump();
+    await attendre(tester);
+    await tester.pumpAndSettle();
+
+    final bilans = (await tester.runAsync(() => db.select(db.bilans).get()))!;
+    expect(bilans, hasLength(2));
+    final suivi = bilans.firstWhere((b) => b.uuid != initial);
+    expect(suivi.titre, 'Épaule - Suivi');
+    expect(StatutBilan.fromCode(suivi.statut), StatutBilan.aCompleter);
+    final c = (await tester.runAsync(() => repo.charger(suivi.uuid)))!;
+    expect(c.valeurs[eva], const ValeurNombre(7));
+    expect(find.text('OUVERT ${suivi.uuid}'), findsOneWidget);
+    await demonter(tester);
+  });
+
+  testWidgets('formulaire : onglets, message sans bilan à dériver',
+      (tester) async {
+    await creerModele('Genou', const [
+      ChampModele(uuid: 'c', type: TypeChamp.mesure, libelle: 'EVA'),
+    ]);
+    await monter(tester);
+    await tester.tap(find.text('Nouveau bilan'));
+    await tester.pump();
+    await attendre(tester);
+    await tester.pumpAndSettle();
+    // Aucun bilan : l'onglet des modèles est ouvert d'emblée.
+    expect(find.text('Genou'), findsOneWidget);
+    await tester.tap(find.text('Depuis un bilan existant'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Aucun bilan à dériver'), findsOneWidget);
+    await tester.tap(find.text('Depuis un nouveau modèle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Genou'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(() => db.select(db.bilans).get()), isEmpty);
     await demonter(tester);
   });
 

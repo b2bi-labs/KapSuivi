@@ -77,7 +77,7 @@ void main() {
         () async {
       final uuid = await creer();
       final b = (await repo.charger(uuid))!.bilan;
-      expect(b.titre, 'Bilan Lombalgie initiale du 05/11/2026');
+      expect(b.titre, 'Lombalgie initiale - Initial');
       expect(b.date, DateTime(2026, 11, 5));
       expect(StatutBilan.fromCode(b.statut), StatutBilan.aCompleter);
       expect(b.templateSourceUuid, templateUuid);
@@ -155,6 +155,154 @@ void main() {
       expect(await db.select(db.bilans).get(), isEmpty);
       expect(await db.select(db.traitementChampsBilan).get(), isEmpty,
           reason: 'transaction atomique : aucune lignée orpheline');
+    });
+  });
+
+  group('copierBilan', () {
+    test('suivi : mêmes lignées et valeurs, nouveaux éléments, À compléter',
+        () async {
+      final source = await creer();
+      final c = (await repo.charger(source))!;
+      final eva = c.definitions.values
+          .firstWhere((d) => d.type == TypeChamp.mesure)
+          .ligneeUuid;
+      await repo.appliquer(
+        source,
+        LotBilan(
+          valeurs: {eva: const ValeurNombre(6)},
+          statut: StatutBilan.aJour,
+          titre: 'Renommé par le kiné',
+          date: DateTime(2026, 9, 1),
+        ),
+      );
+
+      final copie = await repo.copierBilan(
+          sourceBilanUuid: source, maintenant: DateTime(2026, 11, 11, 9));
+      final r = (await repo.charger(copie))!;
+      expect(r.bilan.titre, 'Lombalgie initiale - Suivi',
+          reason: 'nom du modèle, pas le titre renommé');
+      expect(r.bilan.date, DateTime(2026, 11, 11));
+      expect(StatutBilan.fromCode(r.bilan.statut), StatutBilan.aCompleter);
+      expect(r.bilan.templateSourceUuid, templateUuid);
+      expect(r.agencement.lignees, c.agencement.lignees);
+      expect(r.valeurs[eva], const ValeurNombre(6));
+      // Aucune nouvelle lignée ; éléments d'agencement régénérés.
+      expect(await db.select(db.traitementChampsBilan).get(), hasLength(2));
+      final avant = {for (final n in c.agencement.parcourir()) n.element.uuid};
+      final apres = {for (final n in r.agencement.parcourir()) n.element.uuid};
+      expect(avant.intersection(apres), isEmpty);
+      // La source est intacte.
+      expect((await repo.charger(source))!.valeurs[eva], const ValeurNombre(6));
+    });
+
+    test('copie d\'une copie : toujours « - Suivi », sans cumul', () async {
+      final a = await creer();
+      final b = await repo.copierBilan(sourceBilanUuid: a);
+      final c = await repo.copierBilan(sourceBilanUuid: b);
+      expect(
+          (await repo.charger(c))!.bilan.titre, 'Lombalgie initiale - Suivi');
+    });
+
+    test('modèle supprimé : nom déduit du titre de la source', () async {
+      final source = await creer();
+      await repo.appliquer(source, const LotBilan(titre: 'Genou - Initial'));
+      await TemplateRepository(db).supprimer(templateUuid);
+      final copie = await repo.copierBilan(sourceBilanUuid: source);
+      expect((await repo.charger(copie))!.bilan.titre, 'Genou - Suivi');
+    });
+
+    test('source introuvable : erreur, rien créé', () async {
+      await expectLater(
+          repo.copierBilan(sourceBilanUuid: 'inconnu'), throwsStateError);
+      expect(await db.select(db.bilans).get(), isEmpty);
+    });
+
+    test('nomDeBase retire le suffixe par défaut', () {
+      expect(BilanRepository.nomDeBase('Genou - Initial'), 'Genou');
+      expect(BilanRepository.nomDeBase('Genou - Suivi'), 'Genou');
+      expect(BilanRepository.nomDeBase('A - B - Suivi'), 'A - B');
+      expect(BilanRepository.nomDeBase('Titre libre'), 'Titre libre');
+    });
+  });
+
+  group('supprimer', () {
+    test('retire le bilan, ses valeurs et ses lignées orphelines', () async {
+      final uuid = await creer();
+      final c = (await repo.charger(uuid))!;
+      final eva = c.definitions.values
+          .firstWhere((d) => d.type == TypeChamp.mesure)
+          .ligneeUuid;
+      await repo.appliquer(
+          uuid, LotBilan(valeurs: {eva: const ValeurNombre(3)}));
+
+      expect(await repo.supprimer(uuid), isTrue);
+      expect(await db.select(db.bilans).get(), isEmpty);
+      expect(await db.select(db.bilanValeurs).get(), isEmpty);
+      expect(await db.select(db.traitementChampsBilan).get(), isEmpty);
+      expect(await repo.supprimer(uuid), isFalse, reason: 'déjà supprimé');
+    });
+
+    test('les lignées partagées avec un autre bilan sont conservées',
+        () async {
+      final a = await creer();
+      final b = await repo.copierBilan(sourceBilanUuid: a);
+      await repo.supprimer(a);
+      final r = (await repo.charger(b))!;
+      expect(r.definitions.keys.toSet(), r.agencement.lignees);
+      expect(r.definitions, hasLength(2));
+      // Supprimer le dernier bilan retire enfin les lignées.
+      await repo.supprimer(b);
+      expect(await db.select(db.traitementChampsBilan).get(), isEmpty);
+    });
+
+    test('les autres bilans du traitement ne sont pas touchés', () async {
+      final a = await creer();
+      final b = await creer();
+      await repo.supprimer(a);
+      expect(await db.select(db.bilans).get(), hasLength(1));
+      expect((await repo.charger(b))!.definitions, hasLength(2));
+    });
+
+    test('lignée portant du suivi hors bilan : conservée', () async {
+      final uuid = await creer();
+      final eva = (await repo.charger(uuid))!
+          .definitions
+          .values
+          .firstWhere((d) => d.type == TypeChamp.mesure)
+          .ligneeUuid;
+      await db.customStatement(
+          "INSERT INTO sessions_suivi (uuid, traitement_uuid, date_suivi, date_creation, date_mise_a_jour) "
+          "VALUES ('s1', 't1', 0, 0, 0)");
+      await db.customStatement(
+          "INSERT INTO suivi_valeurs (uuid, session_suivi_uuid, lignee_uuid, type_valeur, valeur_num, date, date_creation, date_mise_a_jour) "
+          "VALUES ('v1', 's1', '$eva', 'num', 5, 0, 0, 0)");
+      await repo.supprimer(uuid);
+      final restantes = await db.select(db.traitementChampsBilan).get();
+      expect(restantes.map((r) => r.ligneeUuid), [eva]);
+    });
+
+    test('agencement d\'un autre bilan illisible : aucune lignée supprimée',
+        () async {
+      final a = await creer();
+      final b = await creer();
+      await (db.update(db.bilans)..where((x) => x.uuid.equals(b)))
+          .write(const BilansCompanion(agencementSnapshot: Value('{pas json')));
+      await repo.supprimer(a);
+      expect(await db.select(db.traitementChampsBilan).get(), hasLength(4));
+    });
+
+    test('aDesValeursSuivies : valeur chiffrée d\'un champ suivi seulement',
+        () async {
+      final uuid = await creer();
+      final defs = (await repo.charger(uuid))!.definitions.values;
+      final eva = defs.firstWhere((d) => d.type == TypeChamp.mesure).ligneeUuid;
+      expect(await repo.aDesValeursSuivies(uuid), isFalse);
+      await repo.appliquer(
+          uuid, LotBilan(valeurs: {eva: const ValeurNombre(4)}));
+      // EVA est « suivi » dans le modèle : valeur chiffrée suivie.
+      expect(await repo.aDesValeursSuivies(uuid), isTrue);
+      await repo.appliquer(uuid, LotBilan(suivi: {eva: false}));
+      expect(await repo.aDesValeursSuivies(uuid), isFalse);
     });
   });
 

@@ -355,7 +355,7 @@ Template / Bilan
 #### Acceptance Criteria
 
 1. WHEN le kiné crée un bilan dans un traitement THEN le système SHALL exiger le choix d'un **template** de départ ET créer un **snapshot** de sa structure.
-2. WHEN un bilan est créé THEN le système SHALL lui attribuer un **titre par défaut** « Bilan [NOM TEMPLATE] du [JJ/MM/AAAA] », **éditable** par le kiné.
+2. WHEN un bilan est créé THEN le système SHALL lui attribuer un **titre par défaut**, **éditable** par le kiné : « **[NOM DU MODÈLE] - Initial** » pour un bilan créé depuis un modèle, « **[NOM DU MODÈLE] - Suivi** » pour un bilan dérivé d'un bilan précédent (R8.4). Le titre ne reprend ni le mot « Bilan » (déjà dans le nom du modèle) ni la date (affichée à part).
 3. WHEN un bilan est créé THEN le système SHALL fixer sa **date** automatiquement à la date du jour, **modifiable** par le kiné (antidatage possible).
 4. WHEN un bilan est créé THEN son **statut** initial SHALL être **« À compléter »**.
 5. The statut d'un bilan SHALL être l'une des valeurs : **À compléter**, **À finaliser**, **À envoyer**, **À jour**, ET SHALL être modifiable **manuellement** par le kiné (aucune transition automatique en v1).
@@ -391,7 +391,7 @@ Template / Bilan
 1. WHEN le kiné réalise un bilan THEN le système SHALL permettre de **charger une section issue d'un autre template** et de l'ajouter au bilan en cours.
 2. WHEN une section est chargée en direct THEN elle SHALL être intégrée au **snapshot figé** du bilan (indépendante du template source).
 3. WHEN plusieurs sections sont chargées THEN le système SHALL permettre de les **réordonner**.
-4. WHEN le kiné crée un bilan **suivant** dans un traitement THEN le système SHALL le proposer via « **Copier le bilan** » à partir d'un bilan précédemment réalisé dans ce traitement.
+4. WHEN le kiné crée un bilan **suivant** dans un traitement THEN le système SHALL le proposer, dans le formulaire « Nouveau bilan », via l'onglet « **Depuis un bilan existant** » (copie d'un bilan précédemment réalisé dans ce traitement), l'onglet « **Depuis un nouveau modèle** » créant un bilan initial (R7.1). Le formulaire s'ouvre sur « Depuis un bilan existant » dès qu'un bilan peut être dérivé. Le bilan copié est titré « [NOM DU MODÈLE] - Suivi » (R7.2).
 5. WHEN un bilan est copié THEN le système SHALL reprendre la **structure ET les valeurs** du bilan source, ET SHALL réinitialiser le **statut à « À compléter »**.
 6. WHEN un bilan est copié THEN les champs marqués **suivi** SHALL reprendre l'**historique des valeurs** de l'indicateur (Requirement 9).
 

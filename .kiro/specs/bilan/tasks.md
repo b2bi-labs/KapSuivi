@@ -85,8 +85,14 @@ réalisation ; l'export rend ce qui existe.
     partagés, titre / date (plafonnée au jour) / statut. *Fait ; 305 tests au
     vert. Le contenu d'une section est un aperçu sommaire provisoire
     (`_ContenuProvisoire`) en attendant 7.3 ; les **tags** de la liste et du
-    bandeau arrivent en 7.7 ; l'action Supprimer le bilan aussi. Tests :
+    bandeau arrivent en 7.7. Tests :
     `controleur_bilan_test`, `bilan_detail_screen_test`, `bilans_tab_test`.*
+    *Ajustements après essai : titres « {modèle} - Initial » / « - Suivi »
+    (sans « Bilan » ni date) ; formulaire « Nouveau bilan » à deux onglets
+    (**Depuis un bilan existant** = copie `copierBilan`, première partie de #8 ;
+    **Depuis un nouveau modèle**) ; statut et date dans l'AppBar, sans
+    préfixe ; renommage par un bouton dédié ; **suppression d'un bilan** dans le
+    menu « ⋮ » (`BilanRepository.supprimer`, lignées orphelines retirées).*
   - [ ] **7.3 Saisie des champs simples** (§10.8, §10.9) : arbre
     `ElementSaisie` / `ChampSaisie`, `EnteteElement` (rappel des attributs au
     repos, boutons au survol ou au focus, désactivé prioritaire), texte court /
@@ -98,7 +104,11 @@ réalisation ; l'export rend ce qui existe.
     chemins relatifs `bilans/<bilanUuid>/<id>`, chiffrement `.enc`, suppression
     des temporaires dans un `finally` ; vidéo Android / iOS seulement
     (`video_player` ajouté, `video_compress` conditionné par plateforme),
-    champ vidéo non renseignable sous Windows avec message.
+    champ vidéo non renseignable sous Windows avec message. **À brancher ici
+    (dette laissée par 7.2)** : `BilanRepository.copierBilan` doit aussi copier
+    les fichiers médias vers `bilans/<nouveauBilanUuid>/` avec les mêmes `id`,
+    et la suppression d'un bilan (`BilanRepository.supprimer`) doit supprimer
+    son dossier `bilans/<bilanUuid>/` après la transaction.
   - [ ] **7.5 Score** (§10.10, R3.31, R3.54) : dialogue **Réaliser** via
     `showAppFormModal` (écriture au fil de l'eau, définition figée par
     lignée), résultats dans la page, interprétation modifiable avec

@@ -990,8 +990,8 @@ d'agencement et les `DefinitionChamp` à créer.
 **`BilanRepository.creerDepuisModele(traitementUuid, templateUuid)`** : lit et
 décode le modèle, précharge les scores, appelle `instancier`, puis, dans **une
 seule transaction** (invariant 1, §3.1), insère les lignes
-`traitement_champs_bilan` et la ligne `bilans`. Titre par défaut « Bilan
-{nom du modèle} du {JJ/MM/AAAA} » (R7.2), `date` = jour courant à 00:00 locale
+`traitement_champs_bilan` et la ligne `bilans`. Titre par défaut
+« {nom du modèle} - Initial » (R7.2), `date` = jour courant à 00:00 locale
 (R7.3), `statut = a_completer` (R7.4), `templateSourceUuid` = modèle.
 
 ### 10.4 Valeurs : `ValeurChamp` et formats de `valeurData`
@@ -1308,26 +1308,38 @@ Le bouton « Ajouter » de la fiche, aujourd'hui sans action sur tous les onglet
 devient **« Nouveau bilan »** sur l'onglet Bilans ; les autres onglets sont
 inchangés.
 
-**Création** : `showAppFormModal` « Nouveau bilan » liste les modèles
-(`templatesProvider`, favoris en tête) avec recherche. Au choix :
-- si `TemplateDefinition.problemes()` n'est pas vide, une confirmation liste les
-  problèmes (« Créer quand même ») ;
-- sinon le bilan est **créé tout de suite** (titre par défaut, date du jour,
-  « À compléter ») et ouvert ; titre et date s'y modifient.
-Sans modèle, un message oriente vers la Base Bilan. #8 ajoutera ici « Copier un
-bilan existant » (R8.4).
+**Création** : `showAppFormModal` « Nouveau bilan » à **deux onglets**
+(`SegmentedButton`, une icône par segment), chacun avec sa recherche par titre :
+- **Depuis un bilan existant** (ouvert d'emblée dès qu'un bilan peut être
+  dérivé) : bilans du traitement, le plus récent d'abord. Le choix appelle
+  `BilanRepository.copierBilan` : même structure et mêmes valeurs, mêmes
+  lignées, titre « {modèle} - Suivi », date du jour, « À compléter » (R8.4–R8.6,
+  §10.15). Aucun avertissement : la structure est déjà instanciée.
+- **Depuis un nouveau modèle** : modèles (`templatesProvider`, favoris en
+  tête). Si `TemplateDefinition.problemes()` n'est pas vide ou si un score est
+  introuvable, une confirmation liste les problèmes (« Créer quand même »).
+  Sinon le bilan est **créé tout de suite** (« {modèle} - Initial », date du
+  jour, « À compléter »).
+Dans les deux cas le bilan est ouvert ; titre et date s'y modifient. Sans modèle
+ni bilan, un message oriente vers la Base Bilan. Nom de base d'une copie : nom du
+modèle d'origine s'il existe encore, sinon titre de la source sans son suffixe
+« - Initial » / « - Suivi » (`BilanRepository.nomDeBase`).
 
 **Route** : `/patients/:id/traitements/:traitementId/bilans/:bilanUuid`, hors
 shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 (rappel du nom du patient) ; le bilan est chargé par `uuid`.
 
 **`BilanDetailScreen`** :
-- AppBar `primary` : retour (avec flush), titre (tap : renommer via `NomForm`),
-  sous-titre « Patient · Traitement » + `IndicateurEnregistrement`, menu « ⋮ »
-  (Supprimer le bilan ; Copier et Exporter PDF viendront avec #8 et #9).
-- **Bandeau fixe** sous l'AppBar : puces **Statut** (menu à 4 valeurs, R7.5),
-  **Date** (sélecteur de date, plafonnée au jour courant) et **Tags** (modal),
-  défilement horizontal si étroit.
+- AppBar `primary` : retour (avec flush), titre, sous-titre « Patient ·
+  Traitement » + `IndicateurEnregistrement`. À droite, un **bouton dédié
+  Renommer** (crayon, `NomForm`) puis le menu « ⋮ » : bascule onglets / rail
+  (temporaire) et **Supprimer le bilan** (confirmation ; corrige par exemple une
+  erreur de choix de modèle, §10.14). Copier et Exporter PDF viendront avec #8
+  et #9.
+- **Statut et date dans l'AppBar** (`AppBar.bottom`) : puces **Statut** (menu à
+  4 valeurs, R7.5, texte seul sans préfixe « Statut : ») et **Date** (sélecteur,
+  plafonnée au jour courant) ; les **tags** (modal) s'y ajoutent en 7.7.
+  Défilement horizontal si étroit.
 - Puis `SectionNavigator` (même préférence onglets / rail que l'éditeur),
   `CustomScrollView` limité à 860 px, `SectionPager` en haut et en bas (R7.10).
 - Navigateur : `onAdd`, `onImport` (#8), `onRename`, `onDelete` valent `null`

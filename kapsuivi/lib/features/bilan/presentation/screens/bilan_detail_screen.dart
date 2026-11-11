@@ -180,13 +180,7 @@ class _BilanVueState extends ConsumerState<_BilanVue>
         listenable: _c,
         builder: (context, _) => Scaffold(
           appBar: _appBar(),
-          body: Column(
-            children: [
-              _Bandeau(controleur: _c),
-              const Divider(height: 1),
-              Expanded(child: _navigateur()),
-            ],
-          ),
+          body: _navigateur(),
         ),
       ),
     );
@@ -231,7 +225,7 @@ class _BilanVueState extends ConsumerState<_BilanVue>
     return AppBar(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
-      toolbarHeight: 72,
+      toolbarHeight: 64,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -253,34 +247,21 @@ class _BilanVueState extends ConsumerState<_BilanVue>
               IndicateurEnregistrement(controleur: _c),
             ],
           ),
-          // Toucher le titre permet de le renommer (R7.2).
-          InkWell(
-            onTap: _renommer,
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(_c.titre,
-                      style: const TextStyle(fontSize: 18),
-                      overflow: TextOverflow.ellipsis),
-                ),
-                const SizedBox(width: 6),
-                const Icon(Icons.edit_outlined, size: 14, color: Colors.white70),
-              ],
-            ),
-          ),
+          Text(_c.titre,
+              style: const TextStyle(fontSize: 18),
+              overflow: TextOverflow.ellipsis),
         ],
       ),
       actions: [
+        // Renommer : bouton dédié (R7.2).
+        IconButton(
+          tooltip: 'Renommer le bilan',
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: _renommer,
+        ),
         PopupMenuButton<String>(
           onSelected: _onMenuAction,
           itemBuilder: (_) => [
-            const PopupMenuItem(
-                value: 'renommer',
-                child: ListTile(
-                  leading: Icon(Icons.edit_outlined),
-                  title: Text('Renommer le bilan'),
-                )),
-            const PopupMenuDivider(),
             // Bascule temporaire (design §9.6.1), partagée avec l'éditeur de
             // modèle : à retirer une fois le choix onglets / rail tranché.
             CheckedPopupMenuItem(
@@ -293,16 +274,28 @@ class _BilanVueState extends ConsumerState<_BilanVue>
               checked: presentation == PresentationSections.rail,
               child: const Text('Sections en rail latéral'),
             ),
+            const PopupMenuDivider(),
+            const PopupMenuItem(
+                value: 'supprimer',
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline, color: Colors.red),
+                  title: Text('Supprimer le bilan',
+                      style: TextStyle(color: Colors.red)),
+                )),
           ],
         ),
       ],
+      // Statut et date dans l'AppBar (R7.5, R7.3).
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(48),
+        child: _BarreEtat(controleur: _c),
+      ),
     );
   }
-
   Future<void> _onMenuAction(String action) async {
     switch (action) {
-      case 'renommer':
-        await _renommer();
+      case 'supprimer':
+        await _supprimer();
       case 'onglets':
         ref.read(presentationSectionsProvider.notifier).state =
             PresentationSections.onglets;
@@ -317,6 +310,50 @@ class _BilanVueState extends ConsumerState<_BilanVue>
               'onglets.');
         }
     }
+  }
+
+  /// Supprime le bilan (R7.19), après confirmation : utile pour corriger une
+  /// erreur de choix de modèle. Irréversible.
+  Future<void> _supprimer() async {
+    final repo = ref.read(bilanRepositoryProvider);
+    final suivies = await repo.aDesValeursSuivies(_c.bilanUuid);
+    if (!mounted) return;
+    final confirme = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog.adaptive(
+        title: const Text('Supprimer ce bilan ?'),
+        content: Text(
+          'Le bilan « ${_c.titre} » sera supprimé définitivement, avec ses '
+          'valeurs, photos, vidéos et annotations.'
+          '${suivies ? '\n\nLes courbes de suivi perdront les valeurs de ce '
+              'bilan.' : ''}',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      // Rien ne doit être écrit dans un bilan qui n'existe plus.
+      await _c.abandonnerEcritures();
+      await repo.supprimer(_c.bilanUuid);
+    } catch (_) {
+      showAppSnackBar(messenger, 'Impossible de supprimer le bilan.',
+          type: TypeMessage.erreur);
+      return;
+    }
+    showAppSnackBar(messenger, 'Bilan supprimé', type: TypeMessage.succes);
+    navigator.pop();
   }
 
   Future<void> _renommer() async {
@@ -434,13 +471,13 @@ class _BilanVueState extends ConsumerState<_BilanVue>
       );
 }
 
-// ── Bandeau : statut et date ────────────────────────────────────────────────
+// ── Barre d'état : statut et date ───────────────────────────────────────────
 
-/// Bandeau fixe sous l'AppBar : puces **Statut** (menu à 4 valeurs, R7.5) et
-/// **Date** (sélecteur plafonné au jour courant, R7.21). Défilement horizontal
+/// Ligne sous le titre, dans l'AppBar : **statut** (menu à 4 valeurs, R7.5) et
+/// **date** (sélecteur plafonné au jour courant, R7.21). Défilement horizontal
 /// si l'écran est étroit. Les tags de bilan s'y ajoutent à l'étape 7.7.
-class _Bandeau extends StatelessWidget {
-  const _Bandeau({required this.controleur});
+class _BarreEtat extends StatelessWidget {
+  const _BarreEtat({required this.controleur});
 
   final ControleurBilan controleur;
 
@@ -448,11 +485,11 @@ class _Bandeau extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controleur;
     final statut = c.statut;
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
+    return Align(
+      alignment: Alignment.centerLeft,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Row(
           children: [
             PopupMenuButton<StatutBilan>(
@@ -471,23 +508,22 @@ class _Bandeau extends StatelessWidget {
                     ]),
                   ),
               ],
-              child: Chip(
-                avatar: CircleAvatar(
+              child: _Puce(
+                leading: CircleAvatar(
                     backgroundColor: Color(statut.couleur), radius: 6),
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Statut : ${statut.libelle}'),
-                    const Icon(Icons.arrow_drop_down, size: 20),
-                  ],
-                ),
+                label: statut.libelle,
+                menu: true,
               ),
             ),
             const SizedBox(width: 8),
-            ActionChip(
-              avatar: const Icon(Icons.event_outlined, size: 18),
-              label: Text('Date : ${DateFormat('dd/MM/yyyy').format(c.date)}'),
-              onPressed: () => _choisirDate(context),
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _choisirDate(context),
+              child: _Puce(
+                leading: const Icon(Icons.event_outlined,
+                    size: 16, color: Colors.white),
+                label: DateFormat('dd/MM/yyyy').format(c.date),
+              ),
             ),
           ],
         ),
@@ -510,6 +546,41 @@ class _Bandeau extends StatelessWidget {
   }
 }
 
+/// Puce de l'AppBar (même style que les tags de la fiche traitement).
+class _Puce extends StatelessWidget {
+  const _Puce({required this.leading, required this.label, this.menu = false});
+
+  final Widget leading;
+  final String label;
+
+  /// Affiche une flèche : la puce ouvre un menu.
+  final bool menu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 6),
+          Text(label,
+              style: const TextStyle(color: Colors.white, fontSize: 13)),
+          if (menu) ...[
+            const SizedBox(width: 2),
+            const Icon(Icons.arrow_drop_down, size: 18, color: Colors.white),
+          ],
+        ],
+      ),
+    );
+  }
+}
 // ── Contenu provisoire ──────────────────────────────────────────────────────
 
 /// Liste sommaire des éléments d'une section (libellés et types), en attendant

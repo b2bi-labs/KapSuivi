@@ -116,10 +116,10 @@ void main() {
     await monter(tester);
     final aujourdhui = DateFormat('dd/MM/yyyy')
         .format(DateTime.now());
-    expect(find.textContaining('Bilan Épaule du '), findsOneWidget);
+    expect(find.text('Épaule - Initial'), findsOneWidget);
     expect(find.text('Jean DUPONT · Lombalgie'), findsOneWidget);
-    expect(find.text('Statut : À compléter'), findsOneWidget);
-    expect(find.text('Date : $aujourdhui'), findsOneWidget);
+    expect(find.text('À compléter'), findsOneWidget);
+    expect(find.text(aujourdhui), findsOneWidget);
     expect(find.text('Enregistré'), findsOneWidget);
     // Première section : contenu sommaire (la saisie arrive en 7.3).
     expect(find.text('EVA'), findsOneWidget);
@@ -158,13 +158,16 @@ void main() {
   testWidgets('changer le statut s\'enregistre automatiquement',
       (tester) async {
     await monter(tester);
-    await tester.tap(find.text('Statut : À compléter'));
+    await tester.tap(find.text('À compléter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('À envoyer'));
     // L'indicateur anime un spinner pendant l'écriture : pas de
     // pumpAndSettle tant qu'elle est en cours.
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Statut : À envoyer'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('À envoyer')),
+        findsOneWidget);
 
     // Après le délai « discret », l'écriture part ; on attend sa fin.
     await tester.pump(const Duration(seconds: 1));
@@ -176,9 +179,10 @@ void main() {
     await demonter(tester);
   });
 
-  testWidgets('renommer le bilan par le titre', (tester) async {
+  testWidgets('renommer le bilan par le bouton dédié de l\'AppBar',
+      (tester) async {
     await monter(tester);
-    await tester.tap(find.textContaining('Bilan Épaule du '));
+    await tester.tap(find.byTooltip('Renommer le bilan'));
     await tester.pumpAndSettle();
     expect(find.text('Renommer le bilan'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'Bilan initial');
@@ -197,7 +201,7 @@ void main() {
 
   testWidgets('le retour écrit d\'abord ce qui attend (flush)', (tester) async {
     await monter(tester);
-    await tester.tap(find.text('Statut : À compléter'));
+    await tester.tap(find.text('À compléter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('À jour'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -217,13 +221,64 @@ void main() {
   testWidgets('la date s\'ouvre dans un sélecteur et annuler ne change rien',
       (tester) async {
     await monter(tester);
-    final avant = 'Date : ${DateFormat('dd/MM/yyyy').format(DateTime.now())}';
+    final avant = DateFormat('dd/MM/yyyy').format(DateTime.now());
     await tester.tap(find.text(avant));
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text(avant), findsOneWidget);
+    await demonter(tester);
+  });
+
+  testWidgets('statut et date sont dans l\'AppBar, sans préfixe',
+      (tester) async {
+    await monter(tester);
+    final barre = find.byType(AppBar);
+    final date = DateFormat('dd/MM/yyyy').format(DateTime.now());
+    expect(find.descendant(of: barre, matching: find.text('À compléter')),
+        findsOneWidget);
+    expect(find.descendant(of: barre, matching: find.text(date)),
+        findsOneWidget);
+    expect(find.textContaining('Statut :'), findsNothing);
+    expect(find.textContaining('Date :'), findsNothing);
+    await demonter(tester);
+  });
+
+  testWidgets('supprimer le bilan : confirmation puis suppression',
+      (tester) async {
+    await monter(tester);
+    Future<void> ouvrirConfirmation() async {
+      await tester.tap(find.descendant(
+          of: find.byType(AppBar), matching: find.byType(PopupMenuButton<String>)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer le bilan'));
+      await tester.pump();
+      await attendre(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Supprimer ce bilan ?'), findsOneWidget);
+    }
+
+    // Annuler : le bilan reste.
+    await ouvrirConfirmation();
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(() => db.select(db.bilans).get()),
+        hasLength(1));
+
+    await ouvrirConfirmation();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pump();
+    await attendre(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    expect(await tester.runAsync(() => db.select(db.bilans).get()), isEmpty);
+    expect(
+        await tester.runAsync(() => db.select(db.traitementChampsBilan).get()),
+        isEmpty,
+        reason: 'les lignées devenues orphelines sont retirées');
+    expect(find.text('Ouvrir'), findsOneWidget, reason: 'retour à l\'accueil');
     await demonter(tester);
   });
 
