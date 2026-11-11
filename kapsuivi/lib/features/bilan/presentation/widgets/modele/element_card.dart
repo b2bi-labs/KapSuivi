@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../data/models/repartition_colonnes.dart';
 import '../../../data/models/template_definition.dart';
+import '../disposition/disposition_bloc.dart';
+import '../disposition/disposition_colonnes.dart';
+import '../disposition/disposition_tableau.dart';
 import 'champ_apercu.dart';
 import 'element_form_commun.dart';
 import 'glisser_deposer.dart';
-import 'mesure_colonnes_tableau.dart';
 
 /// Actions et état de l'éditeur partagés par les éléments (portés par
 /// l'écran, qui tient le brouillon et la sélection).
@@ -671,8 +672,9 @@ IconData iconeChamp(TypeChamp t) => switch (t) {
       TypeChamp.score => Icons.calculate_outlined,
     };
 
-/// Bloc titré : titre (toujours visible, avec chevron de repli) puis enfants
-/// indentés derrière un filet `secondary` (lisibilité des niveaux).
+/// Bloc titré : enveloppe mince de l'éditeur autour de [DispositionBloc]
+/// (mise en page partagée avec la réalisation, design §10.7). Fournit les
+/// enfants (cartes d'éléments) et la zone de dépôt du bloc vide.
 class _ContenuBloc extends StatelessWidget {
   const _ContenuBloc({required this.bloc, required this.actions});
 
@@ -681,109 +683,36 @@ class _ContenuBloc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final replie = actions.estReplie(bloc.uuid);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 8, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: replie ? 'Déplier' : 'Replier',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(replie ? Icons.chevron_right : Icons.expand_more,
-                    color: AppColors.primary),
-                onPressed: () => actions.onBasculerRepli(bloc.uuid),
-              ),
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        bloc.titre.isEmpty ? 'Sans titre' : bloc.titre,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    if (IndicateursAttributs.de(bloc) case final ind?) ...[
-                      const SizedBox(width: 8),
-                      ind,
-                    ],
-                  ],
-                ),
-              ),
-              if (replie)
-                Text(
-                  '${bloc.elements.length} élément'
-                  '${bloc.elements.length > 1 ? 's' : ''}',
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                ),
-            ],
-          ),
-          if (!replie)
-            // Le fond (quasi) blanc du bloc est porté par un **Material**
-            // (et non un DecoratedBox) : les ListTile / Radio / Checkbox des
-            // aperçus peignent alors leur fond et leur ink sur ce Material,
-            // sans l'avertissement « ListTile background may be invisible »
-            // (qui survient si un conteneur opaque s'intercale entre le
-            // ListTile et le Material le plus proche).
-            // Le fond (quasi) blanc du bloc est porté par un **Material**
-            // (et non un DecoratedBox) : les ListTile / Radio / Checkbox des
-            // aperçus peignent alors leur fond et leur ink sur ce Material,
-            // sans l'avertissement « ListTile background may be invisible »
-            // (qui survient si un conteneur opaque s'intercale entre le
-            // ListTile et le Material le plus proche).
-            Padding(
-              padding: const EdgeInsets.only(left: 18, top: 2),
-              child: Material(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.cardDark
-                    : AppColors.cardLight,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: Colors.grey.shade200),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: bloc.elements.isEmpty
-                  // Bloc vide : zone de dépôt (R2.17).
-                  ? ZoneDepot(
-                      destination: DansConteneur(bloc.uuid, index: 0),
-                      controleur: actions.glisser,
-                      builder: (context, survol) => _ZoneVide(
-                        texte: 'Bloc vide. Glissez-y des éléments.',
-                        survol: survol,
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < bloc.elements.length; i++)
-                          ElementCard(
-                              key: ValueKey(bloc.elements[i].uuid),
-                              element: bloc.elements[i],
-                              conteneurUuid: bloc.uuid,
-                              index: i,
-                              actions: actions),
-                      ],
-                    ),
-                ),
-              ),
-            ),
-        ],
+    return DispositionBloc(
+      titre: bloc.titre,
+      suffixe: IndicateursAttributs.de(bloc),
+      replie: actions.estReplie(bloc.uuid),
+      onBasculerRepli: () => actions.onBasculerRepli(bloc.uuid),
+      nbElements: bloc.elements.length,
+      enfants: [
+        for (var i = 0; i < bloc.elements.length; i++)
+          ElementCard(
+              key: ValueKey(bloc.elements[i].uuid),
+              element: bloc.elements[i],
+              conteneurUuid: bloc.uuid,
+              index: i,
+              actions: actions),
+      ],
+      // Bloc vide : zone de dépôt (R2.17).
+      vide: ZoneDepot(
+        destination: DansConteneur(bloc.uuid, index: 0),
+        controleur: actions.glisser,
+        builder: (context, survol) => _ZoneVide(
+          texte: 'Bloc vide. Glissez-y des éléments.',
+          survol: survol,
+        ),
       ),
     );
   }
 }
-
-/// Bloc colonnes : 2 à 4 colonnes de largeurs égales séparées par des filets,
-/// empilées sous 600 px (R2.50). Chaque colonne est une liste d'éléments +
-/// une zone de dépôt / sélection en fin.
+/// Bloc colonnes : enveloppe mince de l'éditeur autour de
+/// [DispositionColonnes] (mise en page partagée, design §10.7). Chaque colonne
+/// est une liste d'éléments + une zone de dépôt / sélection en fin.
 class _ContenuColonnes extends StatelessWidget {
   const _ContenuColonnes({required this.colonnes, required this.actions});
 
@@ -792,19 +721,11 @@ class _ContenuColonnes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Filet gauche sur chaque colonne sauf la première (remplace un
-    // VerticalDivider sous IntrinsicHeight, incompatible avec le LayoutBuilder
-    // de l'échelle).
-    Widget colonne(int i, {bool filet = false}) {
-      final elements = colonnes.colonnes[i];
-      return Container(
-        padding: EdgeInsets.only(left: filet ? 8 : 0),
-        decoration: filet
-            ? const BoxDecoration(
-                border: Border(
-                    left: BorderSide(color: Color(0x22000000), width: 1)))
-            : null,
-        child: Column(
+    return DispositionColonnes(
+      colonnes: colonnes,
+      colonne: (context, i) {
+        final elements = colonnes.colonnes[i];
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var j = 0; j < elements.length; j++)
@@ -818,44 +739,11 @@ class _ContenuColonnes extends StatelessWidget {
               ),
             _ZoneColonne(colonnes: colonnes, colonne: i, actions: actions),
           ],
-        ),
-      );
-    }
-
-    final disposition = LayoutBuilder(builder: (context, constraints) {
-      final empile = constraints.maxWidth < 600;
-      if (empile) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (var i = 0; i < colonnes.nbColonnes; i++) colonne(i)],
         );
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < colonnes.nbColonnes; i++)
-            Expanded(child: colonne(i, filet: i > 0)),
-        ],
-      );
-    });
-
-    // Titre facultatif, même présentation que celui d'un tableau.
-    if (colonnes.titre.isEmpty) return disposition;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(colonnes.titre,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.primary, fontWeight: FontWeight.w600)),
-        ),
-        disposition,
-      ],
+      },
     );
   }
 }
-
 /// Zone de fin de colonne : sélection (clic → insertion palette) + dépôt.
 class _ZoneColonne extends StatelessWidget {
   const _ZoneColonne({
@@ -936,125 +824,22 @@ class _ZoneVide extends StatelessWidget {
   }
 }
 
-/// Aperçu d'un tableau : titre puis grille sans en-têtes (R2.34), chaque case
-/// montrant le rendu réel compact de son contenu (R2.40) ou une zone de dépôt /
-/// sélection si elle est vide.
-///
-/// **Largeur des colonnes dynamique** (R2.42–R2.42f, design §9.6.2) : la
-/// mesure `(min, pref)` de chaque colonne vient de la **définition** du tableau
-/// ([MesureColonnes], mise en cache par définition et échelle de texte), puis
-/// [repartirColonnes] répartit la largeur offerte en continu. Trop étroit
-/// (Σmin > largeur) : le tableau mesure Σmin et défile horizontalement, de
-/// façon locale ; il ne s'empile jamais.
-class _ApercuTableau extends StatefulWidget {
+/// Aperçu d'un tableau : enveloppe mince de l'éditeur autour de
+/// [DispositionTableau] (mise en page et largeurs partagées avec la
+/// réalisation, design §10.7). Chaque case montre le rendu réel compact de son
+/// contenu (R2.40) ou une zone de dépôt / sélection si elle est vide.
+class _ApercuTableau extends StatelessWidget {
   const _ApercuTableau({required this.tableau, required this.actions});
 
   final TableauModele tableau;
   final ActionsElement actions;
 
   @override
-  State<_ApercuTableau> createState() => _ApercuTableauState();
-}
-
-class _ApercuTableauState extends State<_ApercuTableau> {
-  /// Défilement horizontal local au tableau. `keepScrollOffset: false` : la
-  /// position revient à zéro quand le tableau quitte le régime de défilement
-  /// (R2.42f), au lieu d'être restaurée par le `PageStorage`.
-  final _defilement = ScrollController(keepScrollOffset: false);
-
-  // Cache de la mesure : ne dépend que de la définition, du thème de texte et
-  // de l'échelle de texte (R2.42d) — jamais du focus ni des valeurs.
-  TableauModele? _mesureTableau;
-  TextScaler? _mesureEchelle;
-  TextTheme? _mesureTheme;
-  List<LargeurColonne> _mesures = const [];
-
-  TableauModele get tableau => widget.tableau;
-  ActionsElement get actions => widget.actions;
-
-  @override
-  void dispose() {
-    _defilement.dispose();
-    super.dispose();
-  }
-
-  List<LargeurColonne> _mesurer(BuildContext context) {
-    final echelle = MediaQuery.textScalerOf(context);
-    final theme = Theme.of(context).textTheme;
-    if (!identical(_mesureTableau, tableau) ||
-        _mesureEchelle != echelle ||
-        !identical(_mesureTheme, theme)) {
-      _mesures = MesureColonnes.mesurer(tableau,
-          textTheme: theme, textScaler: echelle);
-      _mesureTableau = tableau;
-      _mesureEchelle = echelle;
-      _mesureTheme = theme;
-    }
-    return _mesures;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final t = tableau;
-    final mesures = _mesurer(context);
-    final titre = Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          if (t.titre.isNotEmpty)
-            Flexible(
-              child: Text(t.titre,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600)),
-            ),
-          if (IndicateursAttributs.de(t) case final ind?) ...[
-            if (t.titre.isNotEmpty) const SizedBox(width: 8),
-            ind,
-          ],
-        ],
-      ),
-    );
-
-    // Seule la répartition est recalculée quand la largeur change (rotation,
-    // redimensionnement, bascule de la palette — R2.42f) : coût négligeable.
-    final grille = LayoutBuilder(builder: (context, constraints) {
-      final r = repartirColonnes(mesures, constraints.maxWidth);
-      final table = Table(
-        border: TableBorder.all(color: Colors.grey.shade300),
-        columnWidths: {
-          for (var c = 0; c < r.largeurs.length; c++)
-            c: FixedColumnWidth(r.largeurs[c]),
-        },
-        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        children: [
-          for (var l = 0; l < t.nbLignes; l++)
-            TableRow(children: [
-              for (var c = 0; c < t.nbColonnes; c++) _cellule(context, l, c),
-            ]),
-        ],
-      );
-      if (!r.defilement) return table;
-      // Σmin > largeur : le tableau garde sa largeur Σmin et défile
-      // horizontalement, sans que la page ni les autres éléments ne bougent.
-      return Scrollbar(
-        controller: _defilement,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          controller: _defilement,
-          scrollDirection: Axis.horizontal,
-          // Marge basse : la barre ne masque pas la dernière ligne.
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: table,
-          ),
-        ),
-      );
-    });
-
-    final afficherTitre = t.titre.isNotEmpty || IndicateursAttributs.de(t) != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [if (afficherTitre) titre, grille],
+    return DispositionTableau(
+      tableau: tableau,
+      suffixe: IndicateursAttributs.de(tableau),
+      cellule: _cellule,
     );
   }
 
@@ -1081,7 +866,6 @@ class _ApercuTableauState extends State<_ApercuTableau> {
     );
   }
 }
-
 /// Case vide d'un tableau : sélectionnable (clic → insertion palette, R2.39)
 /// et cible de dépôt (champ admis / texte fixe).
 class _CaseVide extends StatelessWidget {
