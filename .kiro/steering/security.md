@@ -17,7 +17,7 @@ Principe directeur : **aucune donnée persistante en clair sur le disque**, pas 
 
 Certains exports produisent volontairement des fichiers **non chiffrés** — à traiter avec discernement :
 
-- **PDF de bilan** (Phase 2a) : contient des **données patient**. Généré à la demande, **enregistré/ouvert localement** (pas de `share_plus` : l'envoi passe par l'outil MSSanté du praticien). L'emplacement d'écriture et le nettoyage des temporaires doivent minimiser la persistance en clair. Le partage sécurisé relève du praticien.
+- **PDF de bilan** (Phase 2a) : contient des **données patient**. Généré à la demande, **généré en mémoire puis enregistré à l'emplacement choisi par le praticien** via le sélecteur de fichier (aucun fichier temporaire ; pas de `share_plus` : l'envoi passe par l'outil MSSanté du praticien). Le praticien reste responsable de l'emplacement et de la suppression du fichier après envoi ; le formulaire le lui rappelle. Le partage sécurisé relève du praticien.
 - **Fichier d'échange de template de bilan** (Phase 2a) : **non chiffré**, pour le **partage communautaire**. Justifié car un template est une **trame vierge sans aucune donnée patient** (inclut uniquement structure + scores + fonds). À ne pas confondre avec `.ksdata` (données patient, chiffré).
 
 ## Authentification

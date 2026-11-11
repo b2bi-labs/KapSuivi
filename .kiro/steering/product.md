@@ -88,7 +88,7 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 - Éditeur de template WYSIWYG : sections réordonnables (onglets ou rail latéral, à trancher à l'usage ; boutons section précédente/suivante) → blocs titrés (imbricables) / tableaux → champs typés, insérés depuis une palette latérale escamotable (clic ou glisser-déposer) (texte court/long, mesure, photo, vidéo, cases à cocher, radio, liste déroulante, échelle, body chart, score).
 - 4 attributs par champ/bloc (désactivé, invisible PDF, mémo, suivi), défaut au template, modifiables à la réalisation.
 - Réalisation dans un traitement : snapshot figé (structure + valeurs), titre éditable, date modifiable, statut manuel (À compléter / À finaliser / À envoyer / À jour), tags de bilan (librairie distincte), enrichissement live par import de sections, « Copier le bilan ».
-- Export PDF local (en-tête praticien + texte libre + patient + bilan, rendu par type), ouverture via `open_filex`, **sans** `share_plus`.
+- Export PDF local (en-tête praticien + texte libre + patient + bilan, rendu par type), enregistré à l'emplacement choisi via le sélecteur de fichier, **sans** `share_plus`.
 - ~~Export/import par fichier `.ksmodele`~~ **fait (#6b, voir « Implémenté »)**.
 
 **Phase 2b — Suivi & indicateurs (dans le bilan)**

@@ -14,9 +14,9 @@
 | Auth | PIN 6 chiffres + biométrie | local_auth |
 | State management | Riverpod | Providers + StreamProviders réactifs |
 | Navigation | go_router | ShellRoute + guards auth |
-| PDF | pdf + printing | ouverture locale via `open_filex` |
-| Fichiers | file_picker + open_filex | import (fonds, modèles) / ouverture des PDF générés |
-| Partage | share_plus | **jamais** pour des données patient (PDF de bilan : `open_filex`, envoi via MSSanté) |
+| PDF | pdf + printing | généré en mémoire, enregistré via `file_picker` (`saveFile`) |
+| Fichiers | file_picker | import (fonds, modèles) / enregistrement des PDF générés et des exports |
+| Partage | share_plus | **jamais** pour des données patient (PDF de bilan : enregistrement par sélecteur de fichier, envoi via MSSanté) |
 | Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
 | Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
 | i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
@@ -76,3 +76,4 @@
 | compileSdk 36 sur tous les sous-projets | flutter_plugin_android_lifecycle requiert API 36 |
 | SQLCipher via hooks (sqlite3 3.x) | Chiffrement DB sans libs dédiées (devenues inutiles/EOL) |
 | NDK 28.2.13676358 | Code natif SQLite/SQLCipher |
+| Touches mortes du clavier physique Android composées côté natif | Le moteur Flutter insère `(char) getUnicodeChar()` pour une touche physique : le drapeau « accent combinant » est perdu et ^ / ¨ s'insèrent seuls avant la lettre. `MainActivity.dispatchKeyEvent` + `ComposeurTouchesMortes.kt` mémorisent l'accent, le combinent (`KeyCharacterMap.getDeadChar`) puis l'envoient par le canal `fr.kapsuivi/clavier` ; `core/utils/touches_mortes_android.dart` l'écrit dans le champ actif (`userUpdateTextEditingValue`). À retirer si le moteur corrige le défaut. Clavier physique uniquement (clavier à l'écran inchangé) |

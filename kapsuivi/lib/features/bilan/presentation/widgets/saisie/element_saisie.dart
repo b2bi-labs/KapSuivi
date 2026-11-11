@@ -88,9 +88,6 @@ class ElementSaisie extends StatefulWidget {
 class _ElementSaisieState extends State<ElementSaisie> {
   final ValueNotifier<bool> _survol = ValueNotifier(false);
 
-  /// Repli d'un bloc : local, non enregistré.
-  bool _replie = false;
-
   // Modèle de tableau mémorisé : il est mesuré par `DispositionTableau`, qui
   // se fie à son identité pour ne pas re-mesurer à chaque reconstruction.
   TableauBilan? _tableauSource;
@@ -194,23 +191,29 @@ class _ElementSaisieState extends State<ElementSaisie> {
   Widget _bloc(BlocBilan b) {
     return Opacity(
       opacity: b.desactive ? 0.45 : 1,
-      child: DispositionBloc(
-        titre: b.titre,
-        suffixe: _barre(b),
-        // Un bloc désactivé reste replié : son contenu n'est pas construit.
-        replie: b.desactive || _replie,
-        onBasculerRepli: () {
-          if (!b.desactive) setState(() => _replie = !_replie);
-        },
-        nbElements: b.elements.length,
-        enfants: [
-          for (final el in b.elements)
-            ElementSaisie(
-                key: ValueKey(el.uuid), controleur: _c, element: el),
-        ],
-        vide: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text('Bloc vide', style: TextStyle(color: Colors.grey.shade500)),
+      // Le repli est porté par le contrôleur (état partagé) : le bouton « Tout
+      // replier » de la section agit sur tous les blocs.
+      child: ValueListenableBuilder<Set<String>>(
+        valueListenable: _c.repliees,
+        builder: (context, repliees, _) => DispositionBloc(
+          titre: b.titre,
+          suffixe: _barre(b),
+          // Un bloc désactivé reste replié : son contenu n'est pas construit.
+          replie: b.desactive || repliees.contains(b.uuid),
+          onBasculerRepli: () {
+            if (!b.desactive) _c.basculerRepli(b.uuid);
+          },
+          nbElements: b.elements.length,
+          enfants: [
+            for (final el in b.elements)
+              ElementSaisie(
+                  key: ValueKey(el.uuid), controleur: _c, element: el),
+          ],
+          vide: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text('Bloc vide',
+                style: TextStyle(color: Colors.grey.shade500)),
+          ),
         ),
       ),
     );

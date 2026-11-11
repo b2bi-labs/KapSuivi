@@ -1,7 +1,5 @@
-// Service d'export PDF (tâche #9, R10.6, R11.3) : fichier local temporaire,
-// nom, polices Roboto et purge des anciens exports.
-import 'dart:io';
-
+﻿// Service d'export PDF (tâche #9, R10.6, R11.3) : génération en mémoire, nom
+// de fichier sûr et polices Roboto. Aucun fichier n'est écrit par le service.
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,21 +23,12 @@ class _MediaFaux extends Fake implements MediaService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory temp;
   late AppDatabase db;
   late BilanRepository repo;
   late String bilan;
   late BilanPdfService service;
 
   setUp(() async {
-    temp = Directory.systemTemp.createTempSync('kapsuivi_pdf_');
-    // Le plugin path_provider n'existe pas en test : on répond à sa place.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => call.method == 'getTemporaryDirectory' ? temp.path : null,
-    );
-
     db = AppDatabase(NativeDatabase.memory());
     repo = BilanRepository(db);
     await db.customStatement(
@@ -80,46 +69,29 @@ void main() {
     );
   });
 
-  tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'), null);
-    await db.close();
-    temp.deleteSync(recursive: true);
-  });
+  tearDown(() => db.close());
 
-  testWidgets('écrit un PDF dans le dossier temporaire, avec un nom sûr',
+  testWidgets('génère un PDF en mémoire, avec un nom de fichier sûr',
       (tester) async {
-    final fichier = await tester.runAsync(
-        () => service.exporter(bilan, texteLibre: 'Compte rendu')) as File;
+    final pdf = (await tester.runAsync(
+        () => service.generer(bilan, texteLibre: 'Compte rendu')))!;
 
-    expect(fichier.existsSync(), isTrue);
-    expect(fichier.path, startsWith(temp.path)); // jamais dans Documents
-    final nom = fichier.uri.pathSegments.last;
-    expect(nom, matches(RegExp(r'^Bilan_DUPONT_H_l_ne_\d{4}-\d{2}-\d{2}\.pdf$')));
-    final octets = fichier.readAsBytesSync();
-    expect(String.fromCharCodes(octets.take(5)), '%PDF-');
-    expect(String.fromCharCodes(octets), contains('/FontFile2')); // Roboto
-  });
-
-  testWidgets('purge les exports de plus de 24 h, garde les récents',
-      (tester) async {
-    final dossier = Directory('${temp.path}/kapsuivi_exports')..createSync();
-    final ancien = File('${dossier.path}/ancien.pdf')..writeAsStringSync('x');
-    ancien.setLastModifiedSync(
-        DateTime.now().subtract(const Duration(hours: 30)));
-    final recent = File('${dossier.path}/recent.pdf')..writeAsStringSync('x');
-
-    await tester.runAsync(() => service.exporter(bilan));
-
-    expect(ancien.existsSync(), isFalse);
-    expect(recent.existsSync(), isTrue);
+    // NOM_Prénom_TitreDuBilan_date.pdf : accents conservés, espaces en « _ ».
+    final titre = (await tester.runAsync(() => repo.charger(bilan)))!.bilan.titre;
+    final attendu = titre.replaceAll(RegExp(r'\s+'), '_');
+    expect(titre, isNotEmpty);
+    expect(pdf.nomFichier,
+        matches(RegExp('^DUPONT_Hélène_${RegExp.escape(attendu)}'
+            r'_\d{4}-\d{2}-\d{2}\.pdf$')));
+    expect(pdf.nomFichier, isNot(contains(' ')));
+    expect(String.fromCharCodes(pdf.octets.take(5)), '%PDF-');
+    expect(String.fromCharCodes(pdf.octets), contains('/FontFile2')); // Roboto
   });
 
   testWidgets('bilan introuvable : erreur explicite', (tester) async {
     final erreur = await tester.runAsync(() async {
       try {
-        await service.exporter('inconnu');
+        await service.generer('inconnu');
         return null;
       } catch (e) {
         return e;

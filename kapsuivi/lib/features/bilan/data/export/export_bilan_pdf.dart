@@ -12,6 +12,7 @@ import '../models/score_definition.dart';
 import '../models/template_definition.dart';
 import '../models/valeur_champ.dart';
 import '../repositories/bilan_repository.dart';
+import 'annexe_score_pdf.dart';
 
 /// Données nécessaires à l'export d'un bilan en PDF (R10, design §11).
 ///
@@ -27,6 +28,7 @@ class ContexteExportPdf {
     this.praticien,
     this.signature,
     this.texteLibre = '',
+    this.annexesScores = false,
   });
 
   final Patient patient;
@@ -39,6 +41,11 @@ class ContexteExportPdf {
 
   /// Texte libre inséré après l'en-tête praticien (R10.2).
   final String texteLibre;
+
+  /// Détail de chaque score réalisé en **annexe** à la fin du PDF ; dans le
+  /// corps, le score garde son rendu habituel suivi de « Score complet en
+  /// annexe N ». Les annexes sont numérotées dans l'ordre du document.
+  final bool annexesScores;
 
   /// Octets déchiffrés d'une photo de bilan, par `id` ; null si introuvable.
   final Future<Uint8List?> Function(String mediaId) lireMedia;
@@ -99,6 +106,10 @@ class _RenduPdf {
   final ContexteExportPdf ctx;
   final List<pw.Widget> _sortie = [];
 
+  /// Annexes de score, ajoutées après toutes les sections.
+  final List<pw.Widget> _annexes = [];
+  int _numeroAnnexe = 0;
+
   ChargementBilan get _charge => ctx.charge;
 
   Future<List<pw.Widget>> construire() async {
@@ -123,6 +134,7 @@ class _RenduPdf {
         await _element(e, niveau: 0);
       }
     }
+    _sortie.addAll(_annexes);
     return _sortie;
   }
 
@@ -520,6 +532,20 @@ class _RenduPdf {
       lignes.add(pw.SizedBox(height: 2));
       lignes.add(pw.Text(v.commentaire.trim(),
           style: pw.TextStyle(fontSize: 9, fontStyle: pw.FontStyle.italic)));
+    }
+    if (ctx.annexesScores && v.saisie.isNotEmpty) {
+      // Rendu inchangé + renvoi ; le détail est rangé en fin de document.
+      final numero = ++_numeroAnnexe;
+      lignes.add(pw.SizedBox(height: 2));
+      lignes.add(pw.Text('Score complet en annexe $numero',
+          style: pw.TextStyle(
+              fontSize: 8, fontStyle: pw.FontStyle.italic, color: _gris)));
+      _annexes.addAll(construireAnnexeScore(
+        numero: numero,
+        titre: d.libelle,
+        score: score,
+        valeur: v,
+      ));
     }
     return pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start, children: lignes);

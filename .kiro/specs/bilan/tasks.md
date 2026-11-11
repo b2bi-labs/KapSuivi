@@ -172,7 +172,7 @@ réalisation ; l'export rend ce qui existe.
     `FondBodyChartRepository.nombreReferences` étendu à
     `traitement_champs_bilan.params_rendu`.
 
-- [x] **#9 Export PDF — MVP** *(fait ; design §11)* : `genererBilanPdf`, `aplatirBodyChart`, `BilanPdfService` (fichier temporaire, purge à 24 h, Roboto embarquée), formulaire `demanderExportPdf` (texte libre, avertissement d'en-tête incomplet), entrée « Exporter en PDF » du menu du bilan, ouverture par `open_filex`. Tests : `export_bilan_pdf_test`, `aplatisseur_polices_pdf_test`, `bilan_pdf_service_test`, `export_pdf_form_test`. **Reste (hors MVP)** : colonnes de tableau par `repartirColonnes` (R2.42g), tableaux et graphiques de suivi (2b), aperçu.
+- [x] **#9 Export PDF — MVP** *(fait ; design §11)* : `genererBilanPdf`, `aplatirBodyChart`, `BilanPdfService` (fichier temporaire, purge à 24 h, Roboto embarquée), formulaire `demanderExportPdf` (texte libre, avertissement d'en-tête incomplet), entrée « Exporter en PDF » du menu du bilan, enregistrement par le sélecteur de fichier (`EnregistreurPdf`, plus de fichier temporaire ni d'ouverture automatique). Tests : `export_bilan_pdf_test`, `aplatisseur_polices_pdf_test`, `bilan_pdf_service_test`, `export_pdf_form_test`. **Reste (hors MVP)** : colonnes de tableau par `repartirColonnes` (R2.42g), tableaux et graphiques de suivi (2b), aperçu.
 
 - [x] **#6 Librairie + éditeur de modèles de bilan** — toutes les étapes
   6.1 → 6.6 faites (`flutter analyze` propre, suite de tests au vert) :

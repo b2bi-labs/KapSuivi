@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:open_filex/open_filex.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../patients/data/repositories/patient_repository.dart';
@@ -351,22 +351,16 @@ class _BilanVueState extends ConsumerState<_BilanVue>
   }
 
   /// Exporte le bilan en PDF (R10) : écrit d'abord ce qui attend, demande le
-  /// texte libre, génère puis ouvre le fichier avec l'application système (sans
-  /// partage, R10.6).
+  /// texte libre, génère puis fait choisir l'emplacement d'enregistrement par
+  /// le sélecteur de fichier (sans partage, R10.6).
   Future<void> _exporterPdf() async {
     await _c.flush();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final fichier = await demanderExportPdf(context, _c.bilanUuid);
-    if (fichier == null) return;
-    final r = await OpenFilex.open(fichier.path);
-    if (r.type != ResultType.done) {
-      showAppSnackBar(
-        messenger,
-        'PDF enregistré, mais impossible de l\'ouvrir : ${fichier.path}',
-        type: TypeMessage.erreur,
-      );
-    }
+    final chemin = await demanderExportPdf(context, _c.bilanUuid);
+    if (chemin == null) return;
+    showAppSnackBar(messenger, 'PDF enregistré : $chemin',
+        type: TypeMessage.succes);
   }
 
   /// Supprime le bilan (R7.19), après confirmation : utile pour corriger une
@@ -554,9 +548,38 @@ class _BilanVueState extends ConsumerState<_BilanVue>
             ),
           ),
         ),
+        _boutonToutReplier(s),
       ],
     ),
   );
+
+  /// « Tout replier » / « Tout développer » sur la ligne du titre : agit sur
+  /// tous les blocs titrés de la section. Absent si la section n'en a aucun.
+  /// Libellé réduit à l'icône sur écran étroit (smartphone).
+  Widget _boutonToutReplier(SectionBilan s) {
+    final blocs = ControleurBilan.blocsRepliables(s.elements);
+    if (blocs.isEmpty) return const SizedBox.shrink();
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: _c.repliees,
+      builder: (context, repliees, _) {
+        final tousReplies = blocs.every(repliees.contains);
+        final libelle = tousReplies ? 'Tout développer' : 'Tout replier';
+        final icone = tousReplies ? Icons.unfold_more : Icons.unfold_less;
+        void action() => _c.toutReplierOuDeplier(s);
+        return estEcranLarge(context)
+            ? TextButton.icon(
+                onPressed: action,
+                icon: Icon(icone, size: 20),
+                label: Text(libelle),
+              )
+            : IconButton(
+                tooltip: libelle,
+                onPressed: action,
+                icon: Icon(icone),
+              );
+      },
+    );
+  }
 }
 
 // ── Barre d'état : statut et date ───────────────────────────────────────────

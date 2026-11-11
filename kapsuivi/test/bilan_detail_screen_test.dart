@@ -130,6 +130,50 @@ void main() {
     await demonter(tester);
   });
 
+  testWidgets('Tout replier / Tout développer sur la ligne du titre de section',
+      (tester) async {
+    await monter(tester); // écran 900 px : libellé complet
+
+    // Le bouton est sur la même ligne que le titre de la section.
+    // « Examen » apparaît aussi dans l'onglet de section : on prend le titre
+    // de la page (le plus bas).
+    final titres = tester.widgetList<Text>(find.text('Examen')).length;
+    expect(titres, 2);
+    final titre = find.text('Examen').last;
+    final bouton = find.text('Tout replier');
+    expect(bouton, findsOneWidget);
+    expect(tester.getCenter(bouton).dy, closeTo(tester.getCenter(titre).dy, 12));
+    expect(find.text('Note'), findsOneWidget); // bloc déplié
+
+    await tester.tap(bouton);
+    await tester.pumpAndSettle();
+    expect(find.text('Note'), findsNothing); // bloc replié
+    expect(find.text('Tout replier'), findsNothing);
+    expect(find.text('Tout développer'), findsOneWidget);
+
+    await tester.tap(find.text('Tout développer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Tout replier'), findsOneWidget);
+
+    // Replier un bloc à la main puis « Tout replier » : tous le sont.
+    await tester.tap(find.byTooltip('Replier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Note'), findsNothing);
+    expect(find.text('Tout développer'), findsOneWidget);
+
+    await demonter(tester);
+  });
+
+  testWidgets('section sans bloc : pas de bouton Tout replier', (tester) async {
+    await monter(tester);
+    await tester.tap(find.textContaining('Conclusion').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Tout replier'), findsNothing);
+    expect(find.text('Tout développer'), findsNothing);
+    await demonter(tester);
+  });
+
   testWidgets('navigation : suivante / précédente et ordre des sections',
       (tester) async {
     await monter(tester);

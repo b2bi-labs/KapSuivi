@@ -1,14 +1,11 @@
 // ignore_for_file: prefer_initializing_formals
 // (les paramètres nommés ne peuvent pas être des champs privés)
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/media_service.dart';
@@ -18,20 +15,27 @@ import '../repositories/bilan_repository.dart';
 import 'aplatisseur_body_chart.dart';
 import 'export_bilan_pdf.dart';
 
-/// Génère le PDF d'un bilan et l'écrit **localement** (R10.6, R11.3).
+/// PDF généré en mémoire : contenu et nom de fichier proposé.
+class PdfGenere {
+  const PdfGenere({required this.octets, required this.nomFichier});
+
+  final Uint8List octets;
+  final String nomFichier;
+}
+
+/// Génère le PDF d'un bilan **en mémoire** (R10.6, R11.3).
 ///
-/// Le fichier contient des données patient **en clair** : il sort du périmètre
-/// chiffré. Il est donc écrit dans le dossier **temporaire** de l'application
-/// (jamais dans Documents, ni partagé via `share_plus`), et les exports de plus
-/// de [dureeConservation] sont supprimés à chaque nouvelle génération. L'envoi
-/// se fait par l'outil MSSanté du praticien.
+/// Le PDF contient des données patient **en clair** : il sort du périmètre
+/// chiffré. Le service n'écrit donc **aucun fichier** (ni temporaire) ; c'est
+/// l'[EnregistreurPdf] qui l'écrit à l'emplacement choisi par le praticien
+/// (sélecteur de fichier), sans `share_plus`. L'envoi se fait par l'outil
+/// MSSanté du praticien.
 class BilanPdfService {
   BilanPdfService({
     required AppDatabase db,
     required MediaService media,
     required BilanRepository bilans,
     required PraticienRepository praticiens,
-    this.dureeConservation = const Duration(hours: 24),
   })  : _db = db,
         _media = media,
         _bilans = bilans,
@@ -41,9 +45,7 @@ class BilanPdfService {
   final MediaService _media;
   final BilanRepository _bilans;
   final PraticienRepository _praticiens;
-  final Duration dureeConservation;
 
-  static const _dossier = 'kapsuivi_exports';
   static const _polices = {
     'base': 'assets/fonts/Roboto-Regular.ttf',
     'bold': 'assets/fonts/Roboto-Bold.ttf',
@@ -51,9 +53,13 @@ class BilanPdfService {
     'boldItalic': 'assets/fonts/Roboto-BoldItalic.ttf',
   };
 
-  /// Génère le PDF du bilan [bilanUuid] et retourne le fichier écrit. Lève une
-  /// [StateError] si le bilan, son traitement ou son patient n'existent plus.
-  Future<File> exporter(String bilanUuid, {String texteLibre = ''}) async {
+  /// Génère le PDF du bilan [bilanUuid]. Lève une [StateError] si le bilan,
+  /// son traitement ou son patient n'existent plus.
+  Future<PdfGenere> generer(
+    String bilanUuid, {
+    String texteLibre = '',
+    bool annexesScores = false,
+  }) async {
     final charge = await _bilans.charger(bilanUuid);
     if (charge == null) throw StateError('Bilan introuvable.');
     final traitement = await (_db.select(_db.traitements)
@@ -76,17 +82,17 @@ class BilanPdfService {
         praticien: praticien,
         signature: signature,
         texteLibre: texteLibre,
+        annexesScores: annexesScores,
         lireMedia: (id) => _media.readRelative(BilanRepository.cheminMedia(id)),
         aplatirBodyChart: _aplatir,
       ),
       theme: await _theme(),
     );
 
-    final dossier = await _dossierExports();
-    await _purger(dossier);
-    final fichier = File(p.join(dossier.path, _nomFichier(patient, charge)));
-    await fichier.writeAsBytes(octets, flush: true);
-    return fichier;
+    return PdfGenere(
+      octets: octets,
+      nomFichier: _nomFichier(patient, charge),
+    );
   }
 
   // ── Internes ──────────────────────────────────────────────────────────────
@@ -123,32 +129,24 @@ class BilanPdfService {
     );
   }
 
-  Future<Directory> _dossierExports() async {
-    final temp = await getTemporaryDirectory();
-    final dossier = Directory(p.join(temp.path, _dossier));
-    await dossier.create(recursive: true);
-    return dossier;
-  }
-
-  /// Supprime les exports plus anciens que [dureeConservation].
-  Future<void> _purger(Directory dossier) async {
-    final limite = DateTime.now().subtract(dureeConservation);
-    try {
-      await for (final e in dossier.list()) {
-        if (e is File && (await e.lastModified()).isBefore(limite)) {
-          await e.delete();
-        }
-      }
-    } catch (_) {
-      // Nettoyage au mieux : jamais bloquant pour l'export.
-    }
-  }
-
+  /// Nom proposé : `NOM_Prénom_TitreDuBilan_date.pdf`. Les accents sont
+  /// conservés ; seuls les caractères interdits dans un nom de fichier sont
+  /// retirés et les espaces deviennent `_`.
   static String _nomFichier(Patient patient, ChargementBilan charge) {
-    String sain(String s) =>
-        s.trim().replaceAll(RegExp(r'[^A-Za-z0-9\-]+'), '_');
+    String sain(String s) => s
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_');
+    var titre = sain(charge.bilan.titre);
+    if (titre.length > 60) titre = titre.substring(0, 60);
     final date = DateFormat('yyyy-MM-dd').format(charge.bilan.date);
-    return 'Bilan_${sain(patient.nom)}_${sain(patient.prenom)}_$date.pdf';
+    final morceaux = [
+      sain(patient.nom),
+      sain(patient.prenom),
+      if (titre.isNotEmpty) titre,
+      date,
+    ];
+    return '${morceaux.join('_')}.pdf';
   }
 }
 

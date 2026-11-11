@@ -330,6 +330,42 @@ class ControleurBilan extends ChangeNotifier {
     if (_selection.value != uuid) _selection.value = uuid;
   }
 
+  // ── Repli des blocs (état d'affichage, non enregistré) ────────────────────
+
+  final ValueNotifier<Set<String>> _repliees =
+      ValueNotifier<Set<String>>(const <String>{});
+
+  /// `uuid` des blocs titrés repliés. Un nouvel ensemble à chaque changement.
+  ValueListenable<Set<String>> get repliees => _repliees;
+
+  /// Replie ou déplie le bloc [uuid].
+  void basculerRepli(String uuid) {
+    final s = {..._repliees.value};
+    if (!s.remove(uuid)) s.add(uuid);
+    _repliees.value = s;
+  }
+
+  /// Blocs titrés **actifs** de [elements], imbriqués compris. Un bloc
+  /// désactivé reste replié d'office et sa descendance n'est pas montrée.
+  static List<String> blocsRepliables(List<ElementBilan> elements) => [
+        for (final e in elements)
+          if (e is BlocBilan && !e.desactive) ...[
+            e.uuid,
+            ...blocsRepliables(e.elements),
+          ],
+      ];
+
+  /// Replie tous les blocs de [section], ou, s'ils le sont déjà tous, les
+  /// déplie tous.
+  void toutReplierOuDeplier(SectionBilan section) {
+    final blocs = blocsRepliables(section.elements);
+    if (blocs.isEmpty) return;
+    final tousReplies = blocs.every(_repliees.value.contains);
+    _repliees.value = tousReplies
+        ? ({..._repliees.value}..removeAll(blocs))
+        : {..._repliees.value, ...blocs};
+  }
+
   /// Réordonne les sections (R7.10, R8.3) ; l'ordre est écrit dans l'agencement.
   void deplacerSection(String sectionUuid, int nouvelIndex) {
     final a = _agencement.deplacerSection(sectionUuid, nouvelIndex);
@@ -426,6 +462,7 @@ class ControleurBilan extends ChangeNotifier {
       n.dispose();
     }
     _selection.dispose();
+    _repliees.dispose();
     super.dispose();
   }
 }

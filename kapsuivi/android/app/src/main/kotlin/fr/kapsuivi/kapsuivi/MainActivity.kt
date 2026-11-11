@@ -1,5 +1,75 @@
 package fr.kapsuivi.kapsuivi
+
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 // FlutterFragmentActivity est requis par local_auth (invite biométrique).
-class MainActivity : FlutterFragmentActivity()
+class MainActivity : FlutterFragmentActivity() {
+
+    private var canalClavier: MethodChannel? = null
+    private val composeur = ComposeurTouchesMortes()
+
+    /** Touches dont l'appui a été consommé : leur relâchement l'est aussi. */
+    private val touchesAbsorbees = mutableSetOf<Int>()
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        canalClavier = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "fr.kapsuivi/clavier",
+        )
+    }
+
+    /**
+     * Touches mortes (^, ¨…) du **clavier physique** : le moteur Flutter insère
+     * l'accent seul puis la lettre. On les compose ici (voir
+     * [ComposeurTouchesMortes]) et on envoie le caractère obtenu à Dart, qui
+     * l'écrit dans le champ actif (`touches_mortes_android.dart`).
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val appareil = event.device
+        val physique = appareil != null && !appareil.isVirtual &&
+            event.deviceId != KeyCharacterMap.VIRTUAL_KEYBOARD
+        if (!physique) return super.dispatchKeyEvent(event)
+
+        when (event.action) {
+            KeyEvent.ACTION_UP ->
+                if (touchesAbsorbees.remove(event.keyCode)) return true
+
+            KeyEvent.ACTION_DOWN -> {
+                if (event.repeatCount > 0) {
+                    // Répétition d'une touche consommée : ignorée.
+                    if (event.keyCode in touchesAbsorbees) return true
+                    return super.dispatchKeyEvent(event)
+                }
+                val decision = composeur.traiter(
+                    event.unicodeChar,
+                    event.keyCode,
+                    event.isCtrlPressed || event.isMetaPressed,
+                )
+                when (decision) {
+                    is ComposeurTouchesMortes.Decision.Laisser -> Unit
+                    is ComposeurTouchesMortes.Decision.Absorber -> {
+                        touchesAbsorbees.add(event.keyCode)
+                        return true
+                    }
+                    is ComposeurTouchesMortes.Decision.Inserer -> {
+                        touchesAbsorbees.add(event.keyCode)
+                        envoyer(decision.texte)
+                        return true
+                    }
+                    is ComposeurTouchesMortes.Decision.InsererPuisLaisser ->
+                        envoyer(decision.texte)
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun envoyer(texte: String) {
+        canalClavier?.invokeMethod("inserer", texte)
+    }
+}

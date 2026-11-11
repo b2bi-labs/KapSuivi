@@ -419,7 +419,7 @@ Template / Bilan
 3. The mise en page du PDF SHALL être **standard** (non personnalisable en v1), dictée par la structure sections/blocs/tableaux du bilan : sections **à la suite** (titres de section, pas d'onglets), blocs titrés imbriqués rendus par **niveaux de titre** et indentation.
 4. WHEN le PDF est généré THEN chaque type de champ SHALL avoir un **rendu défini et fidèle** (ex. échelle → valeur + repère coloré ; score → valeur + interprétation colorée + commentaire ; body chart → image de fond + calque d'annotation **aplatis** ; cases/radios → éléments cochés ; indicateur suivi → tableau et/ou graphique).
 5. WHEN le PDF est généré THEN il SHALL **exclure** les champs **désactivés**, les champs **invisibles à l'export PDF**, et les champs **vidéo**.
-6. WHEN le PDF est généré THEN le système SHALL l'**enregistrer localement** et permettre de l'**ouvrir** avec l'application système (`open_filex`), **sans** proposer de partage via `share_plus` (les canaux de partage génériques ne sont pas adaptés aux données de santé ; l'envoi se fait via l'outil MSSanté du praticien).
+6. WHEN le PDF est généré THEN le système SHALL le faire **enregistrer localement** à l'emplacement choisi par le praticien (**sélecteur de fichier**, sans fichier temporaire), **sans** proposer de partage via `share_plus` (les canaux de partage génériques ne sont pas adaptés aux données de santé ; l'envoi se fait via l'outil MSSanté du praticien).
 7. IF les informations praticien obligatoires sont absentes THEN le système SHALL le signaler avant/pendant l'export (en-tête incomplet).
 
 ### Requirement 11 — Sécurité et cohérence des données (esprit HDS)

@@ -1496,11 +1496,14 @@ ouverture.
   sortie PNG.
 - **Polices** : Roboto (Regular, Bold, Italic, BoldItalic ; Apache 2.0) embarquée
   dans `assets/fonts/` ; sans elle, les polices PDF standard perdent œ, ’, —, ≥.
-- **Fichier de sortie** (R10.6, R11.3) : `BilanPdfService.exporter` écrit
-  `Bilan_<NOM>_<Prénom>_<date>.pdf` dans `<dossier temporaire>/kapsuivi_exports/`
-  — jamais dans Documents ni dans un dossier synchronisé — et supprime à chaque
-  génération les exports de plus de **24 h**. Ouverture par `open_filex`, **sans**
-  `share_plus`. Le formulaire rappelle que le PDF contient des données en clair.
+- **Fichier de sortie** (R10.6, R11.3) : `BilanPdfService.generer` produit le PDF
+  **en mémoire** (`PdfGenere` : octets + nom `<NOM>_<Prénom>_<TitreDuBilan>_<date>.pdf`, accents conservés, espaces en `_`),
+  sans aucun fichier temporaire. `EnregistreurPdf` (`enregistreurPdfProvider`,
+  remplaçable en test) le confie au **sélecteur de fichier** (`FilePicker.saveFile`) :
+  le praticien choisit l'emplacement ; sur mobile le plugin écrit les octets, sur
+  desktop on écrit au chemin retourné (extension `.pdf` forcée). Annulation du
+  sélecteur : le formulaire reste ouvert. **Sans** `share_plus` ni ouverture
+  automatique. Le formulaire rappelle que le PDF contient des données en clair.
 - **Formulaire** (`demanderExportPdf`, `showAppFormModal`) : texte libre multiligne
   facultatif ; avertissement orange si le nom ou la profession du praticien manque
   (R10.7), l'export reste possible ; l'écran écrit d'abord ce qui attend (`flush`).

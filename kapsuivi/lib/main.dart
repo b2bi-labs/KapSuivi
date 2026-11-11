@@ -6,12 +6,16 @@ import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'core/utils/touches_mortes_android.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'core/widgets/mode_immersif_android.dart';
 import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Touches mortes (^, ¨) du clavier physique Android.
+  installerTouchesMortesAndroid();
 
   // Initialise la base de données avant de lancer l'app
   final encryption = EncryptionService();
