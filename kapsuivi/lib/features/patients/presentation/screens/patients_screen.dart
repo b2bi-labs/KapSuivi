@@ -56,10 +56,23 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 Expanded(
                   child: TextField(
                     controller: _searchController,
-                    decoration: const InputDecoration(
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
                       hintText: 'Rechercher un patient...',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search),
                       isDense: true,
+                      // Croix d'effacement à droite, visible dès qu'il y a une
+                      // recherche.
+                      suffixIcon: query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Effacer',
+                              icon: const Icon(Icons.close),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                            ),
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -405,7 +418,7 @@ class _AddPatientSheetState extends ConsumerState<_AddPatientSheet> {
         }
       }
 
-      await repo.create(
+      final id = await repo.create(
             nom: nom,
             prenom: prenom,
             dateNaissance: dateNaissance,
@@ -416,11 +429,14 @@ class _AddPatientSheetState extends ConsumerState<_AddPatientSheet> {
                 : _emailController.text.trim(),
           );
       if (mounted) {
-        // Messenger capturé avant la fermeture du modal.
+        // Messenger et routeur capturés avant la fermeture du modal.
         final messenger = ScaffoldMessenger.of(context);
+        final routeur = GoRouter.of(context);
         Navigator.pop(context);
         showAppSnackBar(messenger, '$prenom $nom ajouté',
             type: TypeMessage.succes);
+        // La fiche du patient s'ouvre (au lieu de rester sur la liste).
+        routeur.go('/patients/$id');
       }
     } catch (e) {
       setState(() => _saving = false);

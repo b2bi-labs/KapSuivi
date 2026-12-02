@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/media_service.dart';
+import '../../../../core/utils/text_utils.dart';
 import '../../../bilan/data/repositories/bilan_repository.dart';
 
 /// Repository CRUD pour les patients.
@@ -31,13 +32,14 @@ class PatientRepository {
     return query.watch();
   }
 
-  /// Stream filtré par recherche textuelle (nom/prénom).
+  /// Stream filtré par recherche textuelle (nom/prénom), insensible à la casse
+  /// et aux accents (« helene » trouve « Hélène », « DUPONT » trouve
+  /// « Dupont »).
   Stream<List<Patient>> watchSearch(String query) {
-    final q = query.toLowerCase();
     return watchAll().map((patients) => patients
         .where((p) =>
-            p.nom.toLowerCase().contains(q) ||
-            p.prenom.toLowerCase().contains(q))
+            TextUtils.correspond(p.nom, query) ||
+            TextUtils.correspond(p.prenom, query))
         .toList());
   }
 
