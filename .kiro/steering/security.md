@@ -49,3 +49,12 @@ Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 
 - Permissions iOS caméra, photothèque et Face ID déclarées dans `Info.plist`.
 - La signature **release Android** n'utilise jamais la clé debug. `android/app/build.gradle.kts` lit `android/key.properties` (ignoré par git) : `storeFile`, `storePassword`, `keyAlias` (`kapsuivi`), `keyPassword`. Sans ce fichier, la release reste **non signée**. Le keystore de distribution (`kapsuivi-release.jks`, PKCS12, RSA 2048, validité 10 000 jours) est hors dépôt, dans `%USERPROFILE%\.kapsuivi\`. **À sauvegarder hors de la machine avec ses mots de passe** : le perdre empêche toute mise à jour d'une app déjà installée. Build : `flutter build apk --release` ; vérification : `apksigner verify --print-certs -v app-release.apk` (SDK Android, build-tools).
+
+## Sauvegarde et restauration (`.ksbak`)
+
+- Fichier **chiffré** (STREAM ChaCha20-Poly1305 + HKDF-SHA256, `pointycastle`), dérivé d'un **pass** indépendant de la clé de l'appareil : une sauvegarde reste restaurable après changement de clé ou d'appareil. Fiche de pass (PDF + QR) à conserver hors de l'appareil.
+- Médias `.enc` en version 2 (ChaCha20-Poly1305) ; versions 0 et 1 (AES-GCM) toujours lisibles, migration en arrière-plan (isolate).
+- Export : relecture de contrôle (authentification de tous les messages, empreintes SHA-256) avant le renommage ; un fichier invalide n'est pas conservé.
+- Restauration : tout est préparé dans `in_*`, bascule atomique avec production conservée en `bak_*`, retour arrière automatique ; confirmation bloquante et **revalidation du PIN** (compteur de tentatives partagé avec le verrouillage).
+- Clé de base : `getOrCreateDbKey` échoue (fail-closed) si la base existe sans clé.
+- Android : `compileSdk` 37, permissions `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` et `FOREGROUND_SERVICE_DATA_SYNC`.

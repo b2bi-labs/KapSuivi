@@ -24,12 +24,12 @@ subprojects {
     }
 }
 
-// Force compileSdk 36 pour tous les sous-projets (plugins inclus)
+// Force compileSdk 37 pour tous les sous-projets (plugins inclus)
 subprojects {
     afterEvaluate {
         if (extensions.findByName("android") != null) {
             extensions.configure<com.android.build.gradle.BaseExtension> {
-                compileSdkVersion(36)
+                compileSdkVersion(37)
             }
         }
     }

@@ -18,6 +18,7 @@
 | Fichiers | file_picker | import (fonds, modèles) / enregistrement des PDF générés et des exports |
 | Partage | (aucun paquet) | `share_plus` retiré (S4). Données patient : **jamais** partagées ; PDF de bilan enregistré par sélecteur de fichier, envoi via MSSanté |
 | Médias | image_picker | Vidéos max ~15 s ; `video_compress` retiré (S4), à réintroduire avec la capture vidéo (7.4b), non supporté sous Windows |
+| Sauvegarde `.ksbak` | pointycastle (ChaCha20-Poly1305 + HKDF), barcode, mobile_scanner, flutter_local_notifications | Flux chiffré indépendant de la clé de l'appareil ; QR du pass dessiné avec `barcode` ; scan Android/iOS seulement ; notifications de progression (service `dataSync` Android, toast Windows). Spec : `.kiro/specs/sauvegarde-restauration/` |
 | Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
 | i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
 | Multi-utilisateur + sync locale | À implémenter (Phase 3) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
@@ -52,7 +53,7 @@
 - **Secondaire** : smartphone Android, iOS, Windows
 
 ### Android
-- `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26` (Android 8.0+)
+- `compileSdk = 37` (SDK Platform 37 à installer), `targetSdk = 36`, `minSdk = 26` (Android 8.0+) ; desugaring des bibliothèques Java activé (`flutter_local_notifications`)
 - NDK 28.2.13676358 (code natif SQLite/SQLCipher)
 
 ### Windows
@@ -73,7 +74,7 @@
 |---|---|
 | Drift plutôt qu'Isar | Isar 3.x incompatible avec analyzer récent (Dart 3.13+) |
 | drift 2.34 + analyzer 8.13 | Débloque build_runner (dot-shorthand) ; getters métier en extensions |
-| compileSdk 36 sur tous les sous-projets | flutter_plugin_android_lifecycle requiert API 36 |
+| compileSdk 37 sur tous les sous-projets | `flutter_local_notifications` 23 et `androidx.core` 1.19 exigent l'API 37 ; `targetSdk` reste 36 |
 | SQLCipher via hooks (sqlite3 3.x) | Chiffrement DB sans libs dédiées (devenues inutiles/EOL) |
 | NDK 28.2.13676358 | Code natif SQLite/SQLCipher |
 | Touches mortes du clavier physique Android composées côté natif | Le moteur Flutter insère `(char) getUnicodeChar()` pour une touche physique : le drapeau « accent combinant » est perdu et ^ / ¨ s'insèrent seuls avant la lettre. `MainActivity.dispatchKeyEvent` + `ComposeurTouchesMortes.kt` mémorisent l'accent, le combinent (`KeyCharacterMap.getDeadChar`) puis l'envoient par le canal `fr.kapsuivi/clavier` ; `core/utils/touches_mortes_android.dart` l'écrit dans le champ actif (`userUpdateTextEditingValue`). À retirer si le moteur corrige le défaut. Clavier physique uniquement (clavier à l'écran inchangé) |

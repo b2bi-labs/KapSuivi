@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../sauvegarde/presentation/flux_sauvegarde.dart';
+import '../../../sauvegarde/presentation/resultat_restauration_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/theme_mode_provider.dart';
@@ -76,18 +78,28 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.go('/settings/tags-bilan'),
           ),
           const Divider(),
-          const _SectionHeader('Données'),
-          const ListTile(
-            leading: Icon(Icons.import_export),
-            title: Text('Import / Export'),
-            subtitle: Text('À venir — Phase 4'),
-            enabled: false,
+          const _SectionHeader('Sauvegarde et restauration'),
+          const ResultatRestaurationTile(),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Exporter une sauvegarde'),
+            subtitle: const Text('Fichier unique chiffré avec votre pass'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => lancerExport(context, ref),
           ),
-          const ListTile(
-            leading: Icon(Icons.backup_outlined),
-            title: Text('Sauvegarde & synchronisation'),
-            subtitle: Text('À venir — Phase 5'),
-            enabled: false,
+          ListTile(
+            leading: const Icon(Icons.settings_backup_restore),
+            title: const Text('Importer une sauvegarde'),
+            subtitle: const Text('Remplace les données de cet appareil'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => lancerImport(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.key_outlined),
+            title: const Text('Clé de sauvegarde'),
+            subtitle: const Text('Pass, fiche imprimable, QR code'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => ouvrirCleSauvegarde(context, ref),
           ),
         ],
       );

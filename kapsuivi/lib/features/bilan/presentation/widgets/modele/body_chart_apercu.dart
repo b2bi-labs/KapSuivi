@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/database/app_database.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/media_service.dart';
 import '../../../../../core/utils/text_utils.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_search_field.dart';
@@ -213,9 +213,10 @@ class BodyChartApercu extends ConsumerWidget {
 final fondRatioProvider = FutureProvider.family<double?,
     ({String origine, String chemin})>((ref, fond) async {
   try {
-    final Uint8List octets = fond.origine == 'predefini'
+    final Uint8List? octets = fond.origine == 'predefini'
         ? (await rootBundle.load(fond.chemin)).buffer.asUint8List()
-        : await File(fond.chemin).readAsBytes();
+        : await ref.read(mediaServiceProvider).readUnencrypted(fond.chemin);
+    if (octets == null) return null;
     final image = await decodeImageFromList(octets);
     final ratio = image.width / image.height;
     image.dispose();
@@ -227,23 +228,30 @@ final fondRatioProvider = FutureProvider.family<double?,
 
 /// Affiche l'image du fond selon son origine (asset packagé ou fichier
 /// importé non chiffré).
-class ImageFondBodyChart extends StatelessWidget {
+class ImageFondBodyChart extends ConsumerWidget {
   const ImageFondBodyChart({super.key, required this.fond, required this.fit});
   final FondBodyChart fond;
   final BoxFit fit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final erreur = Container(
       color: Colors.grey.shade100,
       alignment: Alignment.center,
       child: Icon(Icons.broken_image_outlined, color: Colors.grey.shade400),
     );
-    return fond.origine == 'predefini'
-        ? Image.asset(fond.imagePath,
-            fit: fit, errorBuilder: (_, _, _) => erreur)
-        : Image.file(File(fond.imagePath),
-            fit: fit, errorBuilder: (_, _, _) => erreur);
+    if (fond.origine == 'predefini') {
+      return Image.asset(fond.imagePath,
+          fit: fit, errorBuilder: (_, _, _) => erreur);
+    }
+    return ref.watch(octetsFondProvider(fond.imagePath)).when(
+          data: (octets) => octets == null
+              ? erreur
+              : Image.memory(octets,
+                  fit: fit, errorBuilder: (_, _, _) => erreur),
+          loading: () => const SizedBox.shrink(),
+          error: (_, _) => erreur,
+        );
   }
 }
 

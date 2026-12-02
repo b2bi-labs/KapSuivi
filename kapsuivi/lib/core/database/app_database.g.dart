@@ -4927,8 +4927,9 @@ class TraitementChampsBilanData extends DataClass
   /// Libellé affiché du champ (hérité du template à la création, immuable).
   final String libelle;
 
-  /// Type de champ (texte_court, texte_long, mesure, photo, video, cases,
-  /// radio, liste, echelle, body_chart, score). Source de vérité du type.
+  /// Type de champ : `TypeChamp.name` (texteCourt, texteLong, mesure, echelle,
+  /// choixMultiple, choixUnique, listeDeroulante, photo, video, bodyChart,
+  /// score). Source de vérité du type.
   final String type;
 
   /// Unité fixée (pour les mesures), null sinon.
@@ -8463,6 +8464,686 @@ class BilanTagLiensCompanion extends UpdateCompanion<BilanTagLien> {
   }
 }
 
+class $PassSauvegardesTable extends PassSauvegardes
+    with TableInfo<$PassSauvegardesTable, PassSauvegardeLigne> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PassSauvegardesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _secretMeta = const VerificationMeta('secret');
+  @override
+  late final GeneratedColumn<String> secret = GeneratedColumn<String>(
+    'secret',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    secret,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pass_sauvegarde';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PassSauvegardeLigne> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('secret')) {
+      context.handle(
+        _secretMeta,
+        secret.isAcceptableOrUnknown(data['secret']!, _secretMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_secretMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PassSauvegardeLigne map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PassSauvegardeLigne(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      secret: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}secret'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $PassSauvegardesTable createAlias(String alias) {
+    return $PassSauvegardesTable(attachedDatabase, alias);
+  }
+}
+
+class PassSauvegardeLigne extends DataClass
+    implements Insertable<PassSauvegardeLigne> {
+  /// Toujours 1 : garantit une ligne unique.
+  final int id;
+
+  /// Identité du pass ; seule valeur inscrite en clair dans un `.ksbak`.
+  final String uuid;
+
+  /// Secret : 26 caractères Crockford Base32 normalisés, sans somme de contrôle.
+  final String secret;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const PassSauvegardeLigne({
+    required this.id,
+    required this.uuid,
+    required this.secret,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['secret'] = Variable<String>(secret);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  PassSauvegardesCompanion toCompanion(bool nullToAbsent) {
+    return PassSauvegardesCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      secret: Value(secret),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory PassSauvegardeLigne.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PassSauvegardeLigne(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      secret: serializer.fromJson<String>(json['secret']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'secret': serializer.toJson<String>(secret),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  PassSauvegardeLigne copyWith({
+    int? id,
+    String? uuid,
+    String? secret,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => PassSauvegardeLigne(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    secret: secret ?? this.secret,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  PassSauvegardeLigne copyWithCompanion(PassSauvegardesCompanion data) {
+    return PassSauvegardeLigne(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      secret: data.secret.present ? data.secret.value : this.secret,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PassSauvegardeLigne(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('secret: $secret, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, uuid, secret, dateCreation, dateMiseAJour);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PassSauvegardeLigne &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.secret == this.secret &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class PassSauvegardesCompanion extends UpdateCompanion<PassSauvegardeLigne> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> secret;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const PassSauvegardesCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.secret = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  PassSauvegardesCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String secret,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       secret = Value(secret),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<PassSauvegardeLigne> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? secret,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (secret != null) 'secret': secret,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  PassSauvegardesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? secret,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return PassSauvegardesCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      secret: secret ?? this.secret,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (secret.present) {
+      map['secret'] = Variable<String>(secret.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PassSauvegardesCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('secret: $secret, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InstancesTable extends Instances
+    with TableInfo<$InstancesTable, InstanceLigne> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InstancesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _instanceIdMeta = const VerificationMeta(
+    'instanceId',
+  );
+  @override
+  late final GeneratedColumn<String> instanceId = GeneratedColumn<String>(
+    'instance_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    instanceId,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'instance';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InstanceLigne> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('instance_id')) {
+      context.handle(
+        _instanceIdMeta,
+        instanceId.isAcceptableOrUnknown(data['instance_id']!, _instanceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_instanceIdMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InstanceLigne map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InstanceLigne(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      instanceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instance_id'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $InstancesTable createAlias(String alias) {
+    return $InstancesTable(attachedDatabase, alias);
+  }
+}
+
+class InstanceLigne extends DataClass implements Insertable<InstanceLigne> {
+  final int id;
+  final String instanceId;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const InstanceLigne({
+    required this.id,
+    required this.instanceId,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['instance_id'] = Variable<String>(instanceId);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  InstancesCompanion toCompanion(bool nullToAbsent) {
+    return InstancesCompanion(
+      id: Value(id),
+      instanceId: Value(instanceId),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory InstanceLigne.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InstanceLigne(
+      id: serializer.fromJson<int>(json['id']),
+      instanceId: serializer.fromJson<String>(json['instanceId']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'instanceId': serializer.toJson<String>(instanceId),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  InstanceLigne copyWith({
+    int? id,
+    String? instanceId,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => InstanceLigne(
+    id: id ?? this.id,
+    instanceId: instanceId ?? this.instanceId,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  InstanceLigne copyWithCompanion(InstancesCompanion data) {
+    return InstanceLigne(
+      id: data.id.present ? data.id.value : this.id,
+      instanceId: data.instanceId.present
+          ? data.instanceId.value
+          : this.instanceId,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstanceLigne(')
+          ..write('id: $id, ')
+          ..write('instanceId: $instanceId, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, instanceId, dateCreation, dateMiseAJour);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InstanceLigne &&
+          other.id == this.id &&
+          other.instanceId == this.instanceId &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class InstancesCompanion extends UpdateCompanion<InstanceLigne> {
+  final Value<int> id;
+  final Value<String> instanceId;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const InstancesCompanion({
+    this.id = const Value.absent(),
+    this.instanceId = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  InstancesCompanion.insert({
+    this.id = const Value.absent(),
+    required String instanceId,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : instanceId = Value(instanceId),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<InstanceLigne> custom({
+    Expression<int>? id,
+    Expression<String>? instanceId,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (instanceId != null) 'instance_id': instanceId,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  InstancesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? instanceId,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return InstancesCompanion(
+      id: id ?? this.id,
+      instanceId: instanceId ?? this.instanceId,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (instanceId.present) {
+      map['instance_id'] = Variable<String>(instanceId.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstancesCompanion(')
+          ..write('id: $id, ')
+          ..write('instanceId: $instanceId, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8483,6 +9164,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SuiviValeursTable suiviValeurs = $SuiviValeursTable(this);
   late final $BilanTagsTable bilanTags = $BilanTagsTable(this);
   late final $BilanTagLiensTable bilanTagLiens = $BilanTagLiensTable(this);
+  late final $PassSauvegardesTable passSauvegardes = $PassSauvegardesTable(
+    this,
+  );
+  late final $InstancesTable instances = $InstancesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8503,6 +9188,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     suiviValeurs,
     bilanTags,
     bilanTagLiens,
+    passSauvegardes,
+    instances,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9120,10 +9807,11 @@ class $$PatientsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (traitementsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       Patient,
                       $PatientsTable,
-                      Traitement
+                      Traitement,
+                      $TraitementsTable
                     >(
                       currentTable: table,
                       referencedTable: $$PatientsTableReferences
@@ -9133,10 +9821,8 @@ class $$PatientsTableTableManager
                         table,
                         p0,
                       ).traitementsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.patientUuid == item.uuid,
-                          ),
+                      currentColumn: 'uuid',
+                      referencedColumn: 'patient_uuid',
                       typedResults: items,
                     ),
                 ];
@@ -9842,10 +10528,11 @@ class $$TraitementsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (traitementTagLiensRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Traitement,
                           $TraitementsTable,
-                          TraitementTagLien
+                          TraitementTagLien,
+                          $TraitementTagLiensTable
                         >(
                           currentTable: table,
                           referencedTable: $$TraitementsTableReferences
@@ -9856,17 +10543,16 @@ class $$TraitementsTableTableManager
                                 table,
                                 p0,
                               ).traitementTagLiensRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.traitementUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
                           typedResults: items,
                         ),
                       if (traitementChampsBilanRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Traitement,
                           $TraitementsTable,
-                          TraitementChampsBilanData
+                          TraitementChampsBilanData,
+                          $TraitementChampsBilanTable
                         >(
                           currentTable: table,
                           referencedTable: $$TraitementsTableReferences
@@ -9877,17 +10563,16 @@ class $$TraitementsTableTableManager
                                 table,
                                 p0,
                               ).traitementChampsBilanRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.traitementUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
                           typedResults: items,
                         ),
                       if (bilansRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Traitement,
                           $TraitementsTable,
-                          Bilan
+                          Bilan,
+                          $BilansTable
                         >(
                           currentTable: table,
                           referencedTable: $$TraitementsTableReferences
@@ -9898,17 +10583,16 @@ class $$TraitementsTableTableManager
                                 table,
                                 p0,
                               ).bilansRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.traitementUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
                           typedResults: items,
                         ),
                       if (sessionsSuiviRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Traitement,
                           $TraitementsTable,
-                          SessionsSuiviData
+                          SessionsSuiviData,
+                          $SessionsSuiviTable
                         >(
                           currentTable: table,
                           referencedTable: $$TraitementsTableReferences
@@ -9919,10 +10603,8 @@ class $$TraitementsTableTableManager
                                 table,
                                 p0,
                               ).sessionsSuiviRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.traitementUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
                           typedResults: items,
                         ),
                     ];
@@ -10222,10 +10904,11 @@ class $$TraitementTagsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (traitementTagLiensRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       TraitementTag,
                       $TraitementTagsTable,
-                      TraitementTagLien
+                      TraitementTagLien,
+                      $TraitementTagLiensTable
                     >(
                       currentTable: table,
                       referencedTable: $$TraitementTagsTableReferences
@@ -10236,8 +10919,8 @@ class $$TraitementTagsTableTableManager
                             table,
                             p0,
                           ).traitementTagLiensRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.tagUuid == item.uuid),
+                      currentColumn: 'uuid',
+                      referencedColumn: 'tag_uuid',
                       typedResults: items,
                     ),
                 ];
@@ -12781,10 +13464,11 @@ class $$BilansTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (bilanValeursRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Bilan,
                           $BilansTable,
-                          BilanValeur
+                          BilanValeur,
+                          $BilanValeursTable
                         >(
                           currentTable: table,
                           referencedTable: $$BilansTableReferences
@@ -12795,17 +13479,16 @@ class $$BilansTableTableManager
                                 table,
                                 p0,
                               ).bilanValeursRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.bilanUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'bilan_uuid',
                           typedResults: items,
                         ),
                       if (bilanTagLiensRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Bilan,
                           $BilansTable,
-                          BilanTagLien
+                          BilanTagLien,
+                          $BilanTagLiensTable
                         >(
                           currentTable: table,
                           referencedTable: $$BilansTableReferences
@@ -12816,10 +13499,8 @@ class $$BilansTableTableManager
                                 table,
                                 p0,
                               ).bilanTagLiensRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.bilanUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'bilan_uuid',
                           typedResults: items,
                         ),
                     ];
@@ -13633,10 +14314,11 @@ class $$SessionsSuiviTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (suiviValeursRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SessionsSuiviData,
                           $SessionsSuiviTable,
-                          SuiviValeur
+                          SuiviValeur,
+                          $SuiviValeursTable
                         >(
                           currentTable: table,
                           referencedTable: $$SessionsSuiviTableReferences
@@ -13647,10 +14329,8 @@ class $$SessionsSuiviTableTableManager
                                 table,
                                 p0,
                               ).suiviValeursRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.sessionSuiviUuid == item.uuid,
-                              ),
+                          currentColumn: 'uuid',
+                          referencedColumn: 'session_suivi_uuid',
                           typedResults: items,
                         ),
                     ];
@@ -14368,10 +15048,11 @@ class $$BilanTagsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (bilanTagLiensRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       BilanTag,
                       $BilanTagsTable,
-                      BilanTagLien
+                      BilanTagLien,
+                      $BilanTagLiensTable
                     >(
                       currentTable: table,
                       referencedTable: $$BilanTagsTableReferences
@@ -14382,8 +15063,8 @@ class $$BilanTagsTableTableManager
                             table,
                             p0,
                           ).bilanTagLiensRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.tagUuid == item.uuid),
+                      currentColumn: 'uuid',
+                      referencedColumn: 'tag_uuid',
                       typedResults: items,
                     ),
                 ];
@@ -14815,6 +15496,413 @@ typedef $$BilanTagLiensTableProcessedTableManager =
       BilanTagLien,
       PrefetchHooks Function({bool bilanUuid, bool tagUuid})
     >;
+typedef $$PassSauvegardesTableCreateCompanionBuilder =
+    PassSauvegardesCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String secret,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$PassSauvegardesTableUpdateCompanionBuilder =
+    PassSauvegardesCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> secret,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+class $$PassSauvegardesTableFilterComposer
+    extends Composer<_$AppDatabase, $PassSauvegardesTable> {
+  $$PassSauvegardesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get secret => $composableBuilder(
+    column: $table.secret,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PassSauvegardesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PassSauvegardesTable> {
+  $$PassSauvegardesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get secret => $composableBuilder(
+    column: $table.secret,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PassSauvegardesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PassSauvegardesTable> {
+  $$PassSauvegardesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get secret =>
+      $composableBuilder(column: $table.secret, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$PassSauvegardesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PassSauvegardesTable,
+          PassSauvegardeLigne,
+          $$PassSauvegardesTableFilterComposer,
+          $$PassSauvegardesTableOrderingComposer,
+          $$PassSauvegardesTableAnnotationComposer,
+          $$PassSauvegardesTableCreateCompanionBuilder,
+          $$PassSauvegardesTableUpdateCompanionBuilder,
+          (
+            PassSauvegardeLigne,
+            BaseReferences<
+              _$AppDatabase,
+              $PassSauvegardesTable,
+              PassSauvegardeLigne
+            >,
+          ),
+          PassSauvegardeLigne,
+          PrefetchHooks Function()
+        > {
+  $$PassSauvegardesTableTableManager(
+    _$AppDatabase db,
+    $PassSauvegardesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PassSauvegardesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PassSauvegardesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PassSauvegardesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> secret = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => PassSauvegardesCompanion(
+                id: id,
+                uuid: uuid,
+                secret: secret,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String secret,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => PassSauvegardesCompanion.insert(
+                id: id,
+                uuid: uuid,
+                secret: secret,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PassSauvegardesTable, PassSauvegardeLigne>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PassSauvegardesTable,
+                    PassSauvegardeLigne
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PassSauvegardesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PassSauvegardesTable,
+      PassSauvegardeLigne,
+      $$PassSauvegardesTableFilterComposer,
+      $$PassSauvegardesTableOrderingComposer,
+      $$PassSauvegardesTableAnnotationComposer,
+      $$PassSauvegardesTableCreateCompanionBuilder,
+      $$PassSauvegardesTableUpdateCompanionBuilder,
+      (
+        PassSauvegardeLigne,
+        BaseReferences<
+          _$AppDatabase,
+          $PassSauvegardesTable,
+          PassSauvegardeLigne
+        >,
+      ),
+      PassSauvegardeLigne,
+      PrefetchHooks Function()
+    >;
+typedef $$InstancesTableCreateCompanionBuilder = InstancesCompanion Function({
+  Value<int> id,
+  required String instanceId,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$InstancesTableUpdateCompanionBuilder = InstancesCompanion Function({
+  Value<int> id,
+  Value<String> instanceId,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+class $$InstancesTableFilterComposer
+    extends Composer<_$AppDatabase, $InstancesTable> {
+  $$InstancesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instanceId => $composableBuilder(
+    column: $table.instanceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InstancesTableOrderingComposer
+    extends Composer<_$AppDatabase, $InstancesTable> {
+  $$InstancesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get instanceId => $composableBuilder(
+    column: $table.instanceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InstancesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InstancesTable> {
+  $$InstancesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get instanceId => $composableBuilder(
+    column: $table.instanceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$InstancesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InstancesTable,
+          InstanceLigne,
+          $$InstancesTableFilterComposer,
+          $$InstancesTableOrderingComposer,
+          $$InstancesTableAnnotationComposer,
+          $$InstancesTableCreateCompanionBuilder,
+          $$InstancesTableUpdateCompanionBuilder,
+          (
+            InstanceLigne,
+            BaseReferences<_$AppDatabase, $InstancesTable, InstanceLigne>,
+          ),
+          InstanceLigne,
+          PrefetchHooks Function()
+        > {
+  $$InstancesTableTableManager(_$AppDatabase db, $InstancesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InstancesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InstancesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InstancesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> instanceId = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => InstancesCompanion(
+                id: id,
+                instanceId: instanceId,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String instanceId,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => InstancesCompanion.insert(
+                id: id,
+                instanceId: instanceId,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InstancesTable, InstanceLigne>(table),
+                  BaseReferences<_$AppDatabase, $InstancesTable, InstanceLigne>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InstancesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InstancesTable,
+      InstanceLigne,
+      $$InstancesTableFilterComposer,
+      $$InstancesTableOrderingComposer,
+      $$InstancesTableAnnotationComposer,
+      $$InstancesTableCreateCompanionBuilder,
+      $$InstancesTableUpdateCompanionBuilder,
+      (
+        InstanceLigne,
+        BaseReferences<_$AppDatabase, $InstancesTable, InstanceLigne>,
+      ),
+      InstanceLigne,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14849,4 +15937,8 @@ class $AppDatabaseManager {
       $$BilanTagsTableTableManager(_db, _db.bilanTags);
   $$BilanTagLiensTableTableManager get bilanTagLiens =>
       $$BilanTagLiensTableTableManager(_db, _db.bilanTagLiens);
+  $$PassSauvegardesTableTableManager get passSauvegardes =>
+      $$PassSauvegardesTableTableManager(_db, _db.passSauvegardes);
+  $$InstancesTableTableManager get instances =>
+      $$InstancesTableTableManager(_db, _db.instances);
 }

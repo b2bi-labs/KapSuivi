@@ -17,12 +17,14 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "fr.kapsuivi.kapsuivi"
-    compileSdk = 36
+    compileSdk = 37
     // ndkVersion supprimé — pas de code natif C/C++ dans ce projet
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Requis par flutter_local_notifications.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -59,6 +61,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
 flutter {

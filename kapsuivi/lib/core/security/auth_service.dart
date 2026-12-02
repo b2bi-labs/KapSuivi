@@ -72,6 +72,42 @@ class AuthService {
     return false;
   }
 
+  /// Revalide le PIN pour une opération sensible (sauvegarde, restauration,
+  /// clé de sauvegarde) **sans changer la session** : mêmes compteur d'échecs et
+  /// même blocage que la connexion (Requirement 4.3 de la spec sauvegarde).
+  Future<bool> revaliderPin(String pin) async {
+    await initialize();
+    final etatAvant = _state;
+    try {
+      if (await _isLockoutActive()) return false;
+      if (await _encryption.verifyPin(pin)) {
+        await _clearFailedAttempts();
+        return true;
+      }
+      _failedAttempts++;
+      if (_failedAttempts >= AppConstants.pinMaxAttempts) {
+        _lockoutUntil = DateTime.now().add(
+          const Duration(minutes: AppConstants.pinLockoutMinutes),
+        );
+      }
+      await _persistFailedAttempts();
+      return false;
+    } finally {
+      // _isLockoutActive et _clearFailedAttempts modifient l'état : la
+      // session en cours ne doit pas en être affectée.
+      _state = etatAvant;
+    }
+  }
+
+  /// Essais restants avant le blocage temporaire.
+  int get tentativesRestantes =>
+      (AppConstants.pinMaxAttempts - _failedAttempts).clamp(0, AppConstants.pinMaxAttempts);
+
+  /// Vrai si le blocage temporaire est en cours.
+  bool get pinBloque =>
+      _failedAttempts >= AppConstants.pinMaxAttempts ||
+      (_lockoutUntil?.isAfter(DateTime.now()) ?? false);
+
   // ── Biométrie ────────────────────────────────────────────────────────────
 
   Future<bool> get isBiometricAvailable async {

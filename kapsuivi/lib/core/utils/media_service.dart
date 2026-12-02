@@ -9,6 +9,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../constants/app_constants.dart';
 import '../security/encryption_service.dart';
+import '../security/format_enc.dart';
+import '../security/gestionnaire_cles.dart';
 
 /// Action choisie dans le sélecteur de média.
 enum MediaPickerAction { camera, gallery, delete, cancelled }
@@ -25,43 +27,83 @@ class MediaPickerResult {
 /// Pensé pour être générique : [saveEncrypted] / [readDecrypted] fonctionnent
 /// pour n'importe quel type de média (photo, vidéo courte...).
 class MediaService {
-  MediaService(this._encryption);
+  MediaService(this._encryption, {GestionnaireCles? cles})
+      : _cles = cles ?? GestionnaireCles(_encryption);
 
   final EncryptionService _encryption;
+  final GestionnaireCles _cles;
   static final _picker = ImagePicker();
 
   // ── Primitives génériques (chiffrement AES-256-GCM) ───────────────────────
 
-  /// Chiffre [bytes] et les écrit dans `media/<relativePath>.enc`.
-  /// Retourne le chemin absolu du fichier chiffré.
-  Future<String> saveEncrypted(Uint8List bytes, String relativePath) async {
-    final key = await _dbKey();
-    final encrypted = _encryption.encryptBytes(bytes, key);
-    final dest = await _mediaFile('$relativePath.enc');
-    await dest.parent.create(recursive: true);
-    await dest.writeAsBytes(encrypted, flush: true);
-    return dest.path;
+  // ── Chemins stockés en base ───────────────────────────────────────────────
+  //
+  // Les chemins de médias enregistrés en base sont **relatifs**, avec `/` comme
+  // séparateur, quelle que soit la plateforme (spec sauvegarde-restauration,
+  // R15.2) : une sauvegarde restaurée sur un autre appareil les retrouve.
+  //  - média chiffré : relatif à `<Application Support>/media/`
+  //    (ex. `avatars/<uuid>.enc`) ;
+  //  - fichier non chiffré : relatif à `<Application Support>/`
+  //    (ex. `body_charts/<uuid>.png`).
+  // Un chemin **absolu** (anciennes bases, avant migration) reste accepté tel
+  // quel en lecture, pour que la migration puisse être rejouée sans risque.
+
+  /// Vrai pour un chemin absolu (Unix, `C:\…`, `C:/…` ou UNC).
+  static bool estCheminAbsolu(String chemin) =>
+      RegExp(r'^([A-Za-z]:[\\/]|[\\/])').hasMatch(chemin);
+
+  /// Chemin normalisé pour la base : séparateurs `/`.
+  static String versCheminStocke(String chemin) => chemin.replaceAll('\\', '/');
+
+  Future<File> _fichierChiffre(String chemin) async {
+    if (estCheminAbsolu(chemin)) return File(chemin);
+    return _mediaFile(chemin);
   }
 
-  /// Lit et déchiffre le fichier chiffré situé à [absolutePath].
+  Future<File> _fichierClair(String chemin) async {
+    if (estCheminAbsolu(chemin)) return File(chemin);
+    final base = await getApplicationSupportDirectory();
+    return File(p.join(base.path, chemin));
+  }
+
+  /// Chiffre [bytes] et les écrit dans `media/<relativePath>.enc`.
+  /// Retourne le chemin **relatif** à stocker en base (`<relativePath>.enc`).
+  Future<String> saveEncrypted(Uint8List bytes, String relativePath) async {
+    final key = await _cles.clePourMedias();
+    final encrypted = FormatEnc.chiffrer(_encryption, bytes, key);
+    final stocke = versCheminStocke('$relativePath.enc');
+    final dest = await _mediaFile(stocke);
+    await dest.parent.create(recursive: true);
+    // Écriture atomique : un arrêt en cours d'écriture ne laisse jamais un
+    // fichier .enc tronqué à la place de l'ancien.
+    final tmp = File('${dest.path}.tmp');
+    await tmp.writeAsBytes(encrypted, flush: true);
+    await tmp.rename(dest.path);
+    return stocke;
+  }
+
+  /// Lit et déchiffre le média chiffré désigné par [chemin] (relatif à
+  /// `media/`, ou absolu pour une base non encore migrée).
   /// Retourne null si le fichier n'existe pas.
-  Future<Uint8List?> readDecrypted(String absolutePath) async {
-    final file = File(absolutePath);
+  Future<Uint8List?> readDecrypted(String chemin) async {
+    final file = await _fichierChiffre(chemin);
     if (!await file.exists()) return null;
     final encrypted = await file.readAsBytes();
-    if (encrypted.length < 12 + 16) {
+    if (encrypted.length < FormatEnc.tailleMinV0) {
       throw const FormatException('Fichier média chiffré invalide.');
     }
-    final key = await _dbKey();
-    return _encryption.decryptBytes(encrypted, key);
+    // Clé courante d'abord, puis les précédentes pendant une migration ;
+    // formats versionné et historique acceptés (Requirement 16.5).
+    final cles = await _cles.clesPourLectureMedias();
+    return FormatEnc.dechiffrer(_encryption, encrypted, cles).clair;
   }
 
   /// Déchiffre un média vers un fichier temporaire en clair (utile pour la
   /// lecture vidéo qui exige un chemin de fichier). L'appelant DOIT supprimer
   /// ce fichier après usage.
-  Future<File?> _decryptToTempFile(String absolutePath,
+  Future<File?> _decryptToTempFile(String chemin,
       {required String extension}) async {
-    final bytes = await readDecrypted(absolutePath);
+    final bytes = await readDecrypted(chemin);
     if (bytes == null) return null;
     final tmpDir = await getTemporaryDirectory();
     final tmp = File(p.join(
@@ -75,12 +117,12 @@ class MediaService {
   /// Exécute [action] avec un fichier temporaire déchiffré, puis le supprime
   /// systématiquement, même si la lecture vidéo échoue.
   Future<T?> withDecryptedTempFile<T>(
-    String absolutePath, {
+    String chemin, {
     required String extension,
     required Future<T> Function(File file) action,
   }) async {
     final temp = await _decryptToTempFile(
-      absolutePath,
+      chemin,
       extension: extension,
     );
     if (temp == null) return null;
@@ -119,18 +161,17 @@ class MediaService {
     return supprimes;
   }
 
-  Future<void> deleteMedia(String absolutePath) async {
-    final file = File(absolutePath);
+  /// Supprime un média chiffré (chemin relatif à `media/`, ou absolu).
+  Future<void> deleteMedia(String chemin) async {
+    final file = await _fichierChiffre(chemin);
     if (await file.exists()) await file.delete();
   }
 
   // ── Médias adressés par chemin relatif (médias de bilan) ──────────────────
 
   /// Lit et déchiffre `media/<relativePath>.enc`. Null si absent.
-  Future<Uint8List?> readRelative(String relativePath) async {
-    final file = await _mediaFile('$relativePath.enc');
-    return readDecrypted(file.path);
-  }
+  Future<Uint8List?> readRelative(String relativePath) =>
+      readDecrypted('$relativePath.enc');
 
   /// Supprime `media/<relativePath>.enc` s'il existe.
   Future<void> deleteRelative(String relativePath) async {
@@ -217,48 +258,52 @@ class MediaService {
   /// Copie [source] **sans chiffrement** dans `<Application Support>/<subDir>/`
   /// sous le nom `<fileBaseName><ext>` (extension dérivée de [source]).
   /// Réservé aux fichiers **sans donnée patient** (fonds de body chart) : voir
-  /// `.kiro/steering/security.md` et le design §9.3. Retourne le chemin absolu.
+  /// `.kiro/steering/security.md` et le design §9.3. Retourne le chemin
+  /// **relatif** à `<Application Support>` (`<subDir>/<fileBaseName><ext>`).
   Future<String> saveUnencrypted(
     File source, {
     required String subDir,
     required String fileBaseName,
   }) async {
     final ext = p.extension(source.path);
-    final base = await getApplicationSupportDirectory();
-    final dest = File(p.join(base.path, subDir, '$fileBaseName$ext'));
+    final stocke = versCheminStocke('$subDir/$fileBaseName$ext');
+    final dest = await _fichierClair(stocke);
     await dest.parent.create(recursive: true);
     await source.copy(dest.path);
-    return dest.path;
+    return stocke;
   }
 
   /// Écrit [bytes] **sans chiffrement** dans `<Application Support>/<subDir>/`
   /// sous le nom `<fileBaseName><ext>`. Variante de [saveUnencrypted] pour des
   /// octets déjà en mémoire (ex. image d'un fond de body chart décodée depuis
-  /// un fichier d'échange base64). Retourne le chemin absolu.
+  /// un fichier d'échange base64). Retourne le chemin **relatif** à
+  /// `<Application Support>`.
   Future<String> saveUnencryptedBytes(
     Uint8List bytes, {
     required String subDir,
     required String fileBaseName,
     required String ext,
   }) async {
-    final base = await getApplicationSupportDirectory();
-    final dest = File(p.join(base.path, subDir, '$fileBaseName$ext'));
+    final stocke = versCheminStocke('$subDir/$fileBaseName$ext');
+    final dest = await _fichierClair(stocke);
     await dest.parent.create(recursive: true);
     await dest.writeAsBytes(bytes, flush: true);
-    return dest.path;
+    return stocke;
   }
 
   /// Lit les octets d'un fichier non chiffré (ex. image d'un fond importé pour
-  /// l'embarquer en base64 dans un fichier d'échange). Null si absent.
-  Future<Uint8List?> readUnencrypted(String absolutePath) async {
-    final file = File(absolutePath);
+  /// l'embarquer en base64 dans un fichier d'échange). [chemin] est relatif à
+  /// `<Application Support>` (ou absolu pour une base non encore migrée).
+  /// Null si absent.
+  Future<Uint8List?> readUnencrypted(String chemin) async {
+    final file = await _fichierClair(chemin);
     if (!await file.exists()) return null;
     return file.readAsBytes();
   }
 
   /// Supprime un fichier non chiffré (ex. fond de body chart importé).
-  Future<void> deleteUnencrypted(String absolutePath) async {
-    final file = File(absolutePath);
+  Future<void> deleteUnencrypted(String chemin) async {
+    final file = await _fichierClair(chemin);
     if (await file.exists()) await file.delete();
   }
 
@@ -282,7 +327,7 @@ class MediaService {
     if (picked == null) return null;
 
     final bytes = await File(picked.path).readAsBytes();
-    return saveEncrypted(bytes, p.join('avatars', patientUuid));
+    return saveEncrypted(bytes, 'avatars/$patientUuid');
   }
 
   /// Charge et déchiffre l'avatar d'un patient pour affichage.
@@ -296,7 +341,7 @@ class MediaService {
   /// Enregistre une image de signature (bytes PNG, p. ex. issue d'un dessin)
   /// chiffrée. Retourne le chemin du fichier chiffré.
   Future<String> saveSignatureBytes(Uint8List bytes) {
-    return saveEncrypted(bytes, p.join('signatures', 'praticien'));
+    return saveEncrypted(bytes, 'signatures/praticien');
   }
 
   /// Sélectionne une image de signature via le sélecteur de fichiers, la
@@ -318,12 +363,6 @@ class MediaService {
   }
 
   // ── Internes ───────────────────────────────────────────────────────────
-
-  Future<Uint8List> _dbKey() async {
-    // Ne crée jamais de clé : elle existe dès l'ouverture de la base.
-    final key = await _encryption.lireDbKeyExistante();
-    return Uint8List.fromList(key);
-  }
 
   Future<File> _mediaFile(String relativePath) async {
     // Dossier de support de l'application (non visible/synchronisé),
@@ -414,4 +453,11 @@ final mediaServiceProvider = Provider<MediaService>((ref) {
 final avatarBytesProvider =
     FutureProvider.family<Uint8List?, String?>((ref, avatarPath) {
   return ref.watch(mediaServiceProvider).loadAvatar(avatarPath);
+});
+
+/// Octets d'un fond de body chart importé (fichier non chiffré), résolus par
+/// [MediaService] (chemin relatif à Application Support, ou absolu hérité).
+final octetsFondProvider =
+    FutureProvider.family<Uint8List?, String>((ref, chemin) {
+  return ref.watch(mediaServiceProvider).readUnencrypted(chemin);
 });

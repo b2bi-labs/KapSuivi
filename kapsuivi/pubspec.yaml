@@ -1,13 +1,13 @@
 name: kapsuivi
-description: "KapSuivi — Application de suivi de patients en kinésithérapie."
+description: "KapSuivi â€” Application de suivi de patients en kinÃ©sithÃ©rapie."
 publish_to: 'none'
 version: 0.1.0+1
 
 environment:
   sdk: ^3.13.7
 
-# Active la variante SQLCipher du moteur SQLite embarqué (sqlite3 3.x).
-# La base est ainsi chiffrée au repos (AES-256) — esprit HDS.
+# Active la variante SQLCipher du moteur SQLite embarquÃ© (sqlite3 3.x).
+# La base est ainsi chiffrÃ©e au repos (AES-256) â€” esprit HDS.
 hooks:
   user_defines:
     sqlite3:
@@ -27,12 +27,12 @@ dependencies:
   # Navigation
   go_router: ^14.6.2
 
-  # Base de données (chiffrée via SQLCipher — esprit HDS)
+  # Base de donnÃ©es (chiffrÃ©e via SQLCipher â€” esprit HDS)
   # - drift : ORM (code Dart-only)
   # - drift_flutter : helper d'ouverture driftDatabase()
   # - sqlite3 3.x : embarque SQLite/SQLCipher via hooks (voir section `hooks`
   #   plus bas qui active la variante SQLCipher). sqlite3_flutter_libs et
-  #   sqlcipher_flutter_libs ne sont plus nécessaires avec sqlite3 3.x.
+  #   sqlcipher_flutter_libs ne sont plus nÃ©cessaires avec sqlite3 3.x.
   drift: ^2.34.0
   drift_flutter: ^0.3.1
   sqlite3: ^3.9.2
@@ -41,10 +41,10 @@ dependencies:
   path_provider: ^2.1.4
   flutter_secure_storage: ^9.2.2
   pointycastle: ^3.9.1
-  # Authentification biométrique
+  # Authentification biomÃ©trique
   local_auth: ^2.3.0
 
-  # Médias
+  # MÃ©dias
   image_picker: ^1.1.2
   # PDF
   pdf: ^3.11.1
@@ -56,6 +56,9 @@ dependencies:
   intl: ^0.20.3
   uuid: ^4.5.1
   signature: ^6.4.0
+  barcode: ^2.2.9
+  mobile_scanner: ^7.5.0
+  flutter_local_notifications: ^23.0.4
 
 dev_dependencies:
   flutter_test:
@@ -70,7 +73,7 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icons/icon-kapsuivi.png"
   min_sdk_android: 26
-  # Icône adaptative Android : fond teal de la marque + logo complet au premier plan
+  # IcÃ´ne adaptative Android : fond teal de la marque + logo complet au premier plan
   adaptive_icon_background: "#005F73"
   adaptive_icon_foreground: "assets/icons/icon-kapsuivi.png"
   remove_alpha_ios: true
@@ -84,5 +87,5 @@ flutter:
   generate: true  # active flutter_localizations
   assets:
     - assets/icons/icon-kapsuivi.png
-    # Polices embarquées dans les PDF (Roboto, licence Apache 2.0)
+    # Polices embarquÃ©es dans les PDF (Roboto, licence Apache 2.0)
     - assets/fonts/

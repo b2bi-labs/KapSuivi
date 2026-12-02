@@ -95,6 +95,16 @@ class AuthNotifier extends ChangeNotifier with WidgetsBindingObserver {
     return success;
   }
 
+  /// Revalide le PIN pour une opération sensible, sans toucher à la session.
+  Future<bool> revaliderPin(String pin) async {
+    final ok = await _authService.revaliderPin(pin);
+    notifyListeners();
+    return ok;
+  }
+
+  int get tentativesRestantes => _authService.tentativesRestantes;
+  bool get pinBloque => _authService.pinBloque;
+
   /// Configure le PIN au premier lancement puis authentifie immédiatement la
   /// session (l'utilisateur vient de saisir et confirmer son PIN).
   Future<bool> setupPin(String pin) async {

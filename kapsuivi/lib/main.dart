@@ -1,14 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/app_database.dart';
 import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
+import 'core/security/gestionnaire_cles.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'package:path_provider/path_provider.dart';
 import 'core/utils/media_service.dart';
+import 'core/utils/migration_chemins_medias.dart';
+import 'core/utils/migration_format_media.dart';
 import 'core/utils/touches_mortes_android.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/sauvegarde/data/restauration_service.dart';
+import 'features/sauvegarde/presentation/confirmation_restauration.dart';
+import 'features/sauvegarde/presentation/operation_sauvegarde.dart';
 import 'features/auth/presentation/screens/donnees_illisibles_app.dart';
 import 'core/widgets/mode_immersif_android.dart';
 import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
@@ -22,8 +31,23 @@ void main() async {
   // Médias déchiffrés laissés en clair par un arrêt brutal (vidéo).
   await MediaService.nettoyerTemporairesDechiffres();
 
-  // Initialise la base de données avant de lancer l'app
   final encryption = EncryptionService();
+
+  // Restauration interrompue ou en attente : état rétabli AVANT d'ouvrir la base
+  // et avant toute migration (spec sauvegarde-restauration, design §7 et §14.3).
+  // `confirmationRequise` sera traité par l'écran de confirmation (tâche T12) ;
+  // en attendant, les `bak_*` sont conservés et les migrations restent
+  // suspendues (`MigrationFormatMedias` refuse tant qu'ils existent).
+  var lancement = LancementRestauration.aucune;
+  try {
+    lancement = await RestaurationService(
+      racineSupport: await getApplicationSupportDirectory(),
+      chiffreur: encryption,
+      schemaVersionCourant: AppDatabase.versionSchema,
+    ).reprendreAuLancement();
+  } catch (_) {}
+
+  // Initialise la base de données avant de lancer l'app
   final AppDatabase db;
   try {
     db = await openAppDatabase(encryption);
@@ -34,6 +58,19 @@ void main() async {
     return;
   }
 
+  // Chemins de médias absolus (anciennes versions) → relatifs. Idempotent ;
+  // un échec ne doit pas empêcher l'ouverture (les chemins absolus restent
+  // lisibles).
+  try {
+    final support = await getApplicationSupportDirectory();
+    await MigrationCheminsMedias(db).executer(racineSupport: support.path);
+  } catch (_) {}
+
+  // Fichiers .enc de l'ancien format (sans octet de version) → format versionné.
+  // En arrière-plan, non destructif et reprenable ; refusé pendant une
+  // restauration (spec sauvegarde-restauration, R16.4 et R16.5).
+  unawaited(_migrerFormatMedias(encryption));
+
   // Thème enregistré, lu avant le premier affichage (évite un flash de thème).
   final themeInitial = await const ThemeModeStore().charger();
 
@@ -43,11 +80,27 @@ void main() async {
         // Injecte la DB dans le provider global
         appDatabaseProvider.overrideWithValue(db),
         themeModeProvider.overrideWith((_) => ThemeModeNotifier(themeInitial)),
+        // Restauration réussie en attente de décision : écran bloquant.
+        restaurationEnAttenteProvider.overrideWith(
+          (_) => lancement == LancementRestauration.confirmationRequise,
+        ),
       ],
       // Plein écran immersif sur Android (barres système masquées).
       child: const ModeImmersifAndroid(child: KapSuiviApp()),
     ),
   );
+}
+
+Future<void> _migrerFormatMedias(EncryptionService encryption) async {
+  try {
+    final support = await getApplicationSupportDirectory();
+    await MigrationFormatMedias(
+      racineSupport: support,
+      cles: GestionnaireCles(encryption),
+    ).executer();
+  } catch (_) {
+    // Reprise au prochain lancement ; les anciens fichiers restent lisibles.
+  }
 }
 
 class KapSuiviApp extends ConsumerWidget {
@@ -85,7 +138,9 @@ class KapSuiviApp extends ConsumerWidget {
       locale: const Locale('fr'),
       routerConfig: router,
       // Verrouillage affiché par-dessus l'écran courant (saisies conservées).
-      builder: (context, child) => VerrouillageSuperpose(child: child),
+      builder: (context, child) => VerrouillageSuperpose(
+        child: ConfirmationRestaurationSuperposee(child: child),
+      ),
       ),
     );
   }

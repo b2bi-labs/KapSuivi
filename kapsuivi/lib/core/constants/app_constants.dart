@@ -46,6 +46,17 @@ class AppConstants {
   static const String keyFailedPinAttempts = 'failed_pin_attempts';
   static const String keyPinLockoutUntil = 'pin_lockout_until';
 
+  /// Marqueur d'une restauration en cours ou à confirmer (dans Application
+  /// Support) et préfixe des éléments mis de côté par la bascule (`bak_media`,
+  /// `bak_kapsuivi_db.sqlite`…). Tant que l'un d'eux existe, aucune migration de
+  /// clé ou de format ne doit s'exécuter (spec sauvegarde-restauration, R16.4).
+  static const String restaurationMarqueur = 'restauration_en_cours.json';
+  static const String prefixeBak = 'bak_';
+
+  /// `uuid` du pass de sauvegarde confirmé sur cet appareil (local, jamais
+  /// synchronisé ni exporté — spec sauvegarde-restauration, design §2.3).
+  static const String keyPassVerifieUuid = 'pass_verifie_uuid';
+
   /// Thème choisi (`system` / `light` / `dark`) — réglage propre à l'appareil.
   static const String keyThemeMode = 'theme_mode';
 }

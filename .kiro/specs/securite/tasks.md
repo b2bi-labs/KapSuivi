@@ -90,7 +90,7 @@ Les tâches S1 à S8 ne modifient ni le format des données ni le stockage des c
   - Le changement de PIN réenveloppe la clé sans toucher à la base. La restauration conserve le PIN (Requirement 4.4 de la sauvegarde).
 - [ ] **S11. Séparer les clés base et médias** (F7)
   - Dériver deux sous-clés par HKDF-SHA256 depuis la clé maître, via `GestionnaireCles` (`clePourBase`, `clePourMedias`).
-  - Nouveau format `.enc` avec octet de version ; migration des médias selon le design de la sauvegarde, §14.2 et §14.4.
+  - Nouveau format `.enc` (**version 3**, la version 2 en ChaCha20-Poly1305 existe déjà depuis T6 de la sauvegarde) ; migration des médias selon le design de la sauvegarde, §14.2 et §14.4. La migration tourne déjà dans un isolate et sait lire plusieurs clés.
   - Test d'interruption à chaque étape (sauvegarde, design §14.6).
   - Sauvegarde automatique recommandée avant démarrage.
 
@@ -113,3 +113,4 @@ Pour chaque tâche : `flutter analyze` propre, `flutter test` au vert, et pour l
 - [x] **S15. Gradle ≥ 9.5.0 et AGP ≥ 9.3.1** : fait (Gradle 9.5.0, AGP 9.3.1). L'APK debug compile sans les avertissements de support de Flutter. Restent l'avertissement KGP de `file_picker` (voir S6) et des avertissements Java « source/target 8 obsolète », émis par le code de plugins tiers.
 - [ ] **S16. Vérifier libpng du moteur** (≥ 1.6.56) sur Flutter 3.50.1 et suivre l'issue Flutter #190987 si besoin.
 - [ ] **S17. Migrer `material.dart`** vers `material_ui` et `cupertino_ui` : 116 avis de dépréciation avec Flutter 3.50 (aucune erreur). Hors sécurité, noté pour mémoire.
+- **Constat de performance (sauvegarde, T6)** : l'AES-GCM de `pointycastle` déchiffre à environ 0,8 Mo/s (JIT). Les médias passent donc en ChaCha20-Poly1305 (`.enc` version 2, 35 Mo/s). Ce n'est pas une faille, mais cela conditionne la durée d'une sauvegarde et d'une restauration. À remesurer sur tablette en release (AOT).

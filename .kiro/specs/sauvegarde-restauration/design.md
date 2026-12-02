@@ -62,7 +62,6 @@ Contenu de l'en-tête JSON :
   "formatVersion": 1,
   "passUuid": "…",
   "sel": "base64 (16 octets)",
-  "enTeteFlux": "base64 (24 octets, sortie de secretstream_init_push)",
   "tailleMessage": 1048576
 }
 ```
@@ -71,10 +70,10 @@ Aucun nom, aucune date, aucun compteur n'est en clair.
 
 ### 3.2 Corps chiffré
 
-- Chiffrement : `crypto_secretstream_xchacha20poly1305` (libsodium), par messages.
+- Chiffrement : flux de messages **ChaCha20-Poly1305** (RFC 8439) selon la construction STREAM du format `age` : nonce de 12 octets = compteur de 11 octets (gros-boutiste) suivi d'un octet « dernier message » (`0x00` ou `0x01`). Implémentation : `lib/features/sauvegarde/data/format/flux_chiffre.dart` (`pointycastle`, sans dépendance native). Décision P2, voir §11.
 - Données associées de chaque message : l'en-tête complet (`[marque][version][longueur][JSON]`).
-- Le dernier message porte le tag `FINAL`. Un flux sans tag final est tronqué.
-- Premier message : métadonnées (JSON) :
+- Le dernier message porte l'octet `0x01` dans son nonce. Un flux sans lui est tronqué : l'authentification du dernier message échoue. Des octets après le dernier message sont refusés. Tous les messages font `tailleMessage` octets de clair, sauf le dernier (1 à `tailleMessage` octets ; un flux vide donne un seul message vide).
+- Le flux en clair commence par les métadonnées : `[longueur (4, BE)][JSON]`. Elles tiennent dans le premier message, ce qui permet de vérifier le pass en ne déchiffrant que lui (Requirement 8.4) :
 
 ```json
 {
@@ -88,31 +87,34 @@ Aucun nom, aucune date, aucun compteur n'est en clair.
 }
 ```
 
-- Messages suivants : le flux en clair (section 3.3), découpé en messages de `tailleMessage` octets.
+- Après les métadonnées : les entrées (section 3.3). L'ensemble est découpé en messages de `tailleMessage` octets.
 
 ### 3.3 Flux en clair
 
-Suite d'entrées, chacune précédée de sa longueur de chemin, de sa longueur de contenu et de son chemin :
+Suite d'entrées. Le contenu d'une entrée est écrit en **morceaux délimités** (au plus 1 Mio chacun), terminés par un morceau de longueur 0 :
 
 ```
-[ longueur du chemin (2, BE) ][ chemin UTF-8 ][ longueur du contenu (8, BE) ][ contenu ]
+{ [ longueur du chemin (2, BE) ][ chemin UTF-8 ]
+  { [ longueur du morceau (4, BE) > 0 ][ morceau ] }*  [ 0 (4) ] }*
 ```
 
-Chemins autorisés : `db/kapsuivi_db.sqlite`, `media/<chemin relatif>`, `body_charts/<fichier>`. À la lecture, un chemin est rejeté s'il est absolu, contient `..`, contient `\`, ou sort de ces préfixes. Une longueur de contenu incohérente avec la taille annoncée rejette le fichier.
+Pourquoi pas une longueur de contenu annoncée : la taille d'un média **déchiffré** n'est connue qu'en le déchiffrant. L'annoncer d'avance obligerait à déchiffrer chaque média deux fois (mesure et écriture), ce qui double le temps d'une sauvegarde. `tailleDonnees` (métadonnées) devient un **majorant** : somme des tailles des fichiers sources, qui est au moins égale aux contenus déchiffrés. Il sert au contrôle d'espace avant restauration, et la lecture refuse un fichier dont le contenu cumulé le dépasse.
+
+Chemins autorisés : `db/kapsuivi_db.sqlite`, `media/<chemin relatif>.enc` (le suffixe `.enc` est exigé), `body_charts/<fichier>` (un seul niveau). À la lecture, un chemin est rejeté s'il est absolu, vide, contient `..`, `.`, `\`, `:`, un caractère nul, un segment vide, ou sort de ces racines ; un chemin en double est rejeté. Une entrée dont le terminateur manque, ou dont un morceau dépasse les octets fournis, rejette le fichier (troncature).
 
 Ce format est une structure simple, sans dépendance. Un tar serait une alternative si l'on veut inspecter le contenu avec des outils standards.
 
 ### 3.4 Dérivation de la clé
 
 ```
-clé = crypto_generichash(32, message = sel ‖ "KSBK v1 clé", key = pass16)
+clé = HKDF-SHA256(ikm = pass16, sel = sel, info = "KSBK v1 flux", longueur = 32)
 ```
 
 - `pass16` : les 16 octets décodés du pass, et non la chaîne Base32.
 - `sel` : 16 octets aléatoires par fichier.
 - La somme de contrôle n'entre pas dans la dérivation.
 
-Ces briques (BLAKE2b keyed, secretstream) sont standard. Elles ne remplacent pas une relecture externe du format avant mise en production.
+Le pass a 128 bits d'entropie : une dérivation lente (PBKDF2, Argon2) n'apporte rien, HKDF suffit. La construction (STREAM, ChaCha20-Poly1305, HKDF-SHA256) est publique, et la primitive est vérifiée contre le vecteur de la RFC 8439 §2.8.2 (`test/flux_chiffre_test.dart`). Cela ne remplace pas une relecture externe du format avant mise en production.
 
 ## 4. Recensement
 
@@ -127,14 +129,22 @@ Les éléments masqués et supprimés sont définis par les colonnes existantes.
 
 ### 4.2 Références de médias
 
-Les références sont recensées dans :
-- `patients.avatar_path` ;
-- `praticiens.signature_path` ;
-- `fonds_body_chart.image_path` ;
-- les identifiants de médias contenus dans `bilan_valeurs` (champ `valeurData`, JSON) ;
-- toute autre colonne ou JSON qui contient un chemin ou un uuid de média, à recenser en tâche préalable.
+Implémenté dans `lib/features/sauvegarde/data/recensement.dart`. Les références sont recensées dans :
+- `patients.avatar_path` (chemin chiffré, `avatars/<uuid>.enc`) ;
+- `praticiens.signature_path` (chemin chiffré, `signatures/praticien.enc`) ;
+- `fonds_body_chart.image_path` (fichier non chiffré `body_charts/…`, fonds importés seulement ; un fond prédéfini est un asset, sans fichier) ;
+- `bilan_valeurs.valeur_data` et `suivi_valeurs.valeur_data` : `{"medias":[{"id","ext"}]}`, chemin `bilans/<id>.enc`, sans sous-dossier par bilan ; une copie de bilan cite les mêmes ids (dédupliqués) ;
+- les références de fonds (`fondUuid`) dans `templates.structure`, `traitement_champs_bilan.params_rendu`, `bilan_valeurs.valeur_data`, `suivi_valeurs.valeur_data`. Les annotations de body chart sont dans le JSON de la base, aucun fichier.
 
-Un test d'exhaustivité SHALL vérifier que chaque colonne contenant un chemin de média est listée. En cas de doute, le média est conservé.
+Ne référencent aucun média : `bilans.agencement_snapshot`, `scores.definition`, `traitement_champs_bilan.definition_score_figee`.
+
+Les chemins sont normalisés (séparateur `/`) ; un ancien chemin absolu est converti par `MigrationCheminsMedias.versRelatif`. Un chemin inutilisable (absolu non résoluble, `..`, identifiant avec séparateur) est ignoré et remonté dans `anomalies`. L'existence des fichiers n'est **pas** vérifiée par le recensement : l'export signale les fichiers manquants. Une valeur ou un bilan dont un parent manque (ligne orpheline) n'est pas pris en compte, y compris pour décider si un fond masqué est encore référencé.
+
+**Garde d'exhaustivité** (Requirement 6.4) : `Recensement.colonnesClassees` classe chaque colonne pouvant porter une référence. `test/recensement_exhaustivite_test.dart` parcourt le schéma et échoue si une colonne texte dont le nom évoque un chemin, un média ou un JSON n'y figure pas. Limite : la garde repose sur le nom de la colonne ; une colonne JSON au nom neutre doit être classée à la main. En cas de doute, le média est conservé.
+
+**Élagage.** `Recensement.elaguer()` retire d'une **copie** de la base (jamais de la production) les lignes orphelines et les fonds masqués non référencés ; les compteurs recalculés après élagage sont identiques à ceux d'avant (testé).
+
+`FondBodyChartRepository.nombreReferences` (suppression d'un fond dans l'interface) garde sa propre requête : en production les clés étrangères interdisent les lignes orphelines, donc les deux définitions coïncident.
 
 ### 4.3 Compteurs
 
@@ -262,7 +272,19 @@ Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) 
 | Id | Question | Critère |
 |---|---|---|
 | P1 | `ATTACH` avec clé vide, `sqlcipher_export`, `VACUUM INTO`, et écriture chiffrée vers un nouveau chemin, avec le paquet `sqlite3` SQLCipher du projet. **À exécuter sur la version de `sqlite3` retenue après mise à jour (≥ 3.9.2), et à rejouer à chaque changement de version majeure de SQLCipher** | copie lisible sans clé, réouverture avec la clé de l'appareil, comptes identiques ; une base créée par l'ancienne version (3.5.2, SQLCipher 4.18) s'ouvre avec la nouvelle |
-| P2 | `secretstream` et `crypto_generichash` via les liaisons Dart de libsodium, sur Android, iOS et Windows, sur un fichier de 200 Mo | construction native OK sur les trois plateformes, tag final détecte la troncature, mémoire bornée |
+| P2 | Flux chiffré par messages sur un fichier de 200 Mo : `pointycastle` (STREAM / ChaCha20-Poly1305) comparé à libsodium (`secretstream`, paquet `sodium` 4.1.5) | troncature détectée, mémoire bornée, construction sur les plateformes cibles. **Fait, voir ci-dessous** |
+
+**Résultat P2 (décembre 2026).**
+
+| | `pointycastle` (retenu) | libsodium (`sodium` 4.1.5) |
+|---|---|---|
+| Débit, Windows, 200 Mo | 38 Mo/s (chiffrer), 34 Mo/s (déchiffrer), JIT | 182 Mo/s dans les deux sens |
+| Mémoire supplémentaire | +18 Mo | +12 Mo |
+| Troncature, altération, réordonnancement, ajout | détectés (tests) | troncature détectée |
+| Dépendance native | aucune | libsodium compilé depuis les sources par les build hooks, sur chaque plateforme |
+| Construction sur ce poste | immédiate | Windows : réussie (MSVC). Android depuis Windows : **échec**, il faut un `bash` Git/MSYS2 dans le PATH (devant le `bash` de WSL) **et** GNU `make`, absent ici |
+
+Décision : `pointycastle`. Un fichier de 200 Mo se traite en 5 à 6 s sur un poste de bureau, ce qui convient à une opération manuelle avec progression. Le gain de libsodium (5 fois plus rapide, construction plus éprouvée) ne justifie pas une chaîne de compilation native supplémentaire sur Android, iOS et Windows. Le `formatVersion` du fichier permet de passer plus tard à libsodium sans casser la lecture des anciens fichiers. Non mesuré : débit sur tablette Android (la release AOT est plus rapide que ce JIT) et sur iOS. Benchmark rejouable : `KS_P2_MO=200 flutter test test/p2_flux_benchmark_test.dart`.
 | P3 | `FilePicker.saveFile` avec octets sur Android et iOS, pour une sauvegarde de taille réaliste | pas de dépassement mémoire, fichier complet |
 | P4 | `mobile_scanner` sur Android et iOS, avec une fiche imprimée | lecture correcte du QR |
 | P5 | Toast Windows avec barre de progression mise à jour, application non empaquetée | toast visible, barre mise à jour, remplacée par le résultat |
@@ -273,7 +295,7 @@ Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) 
 
 | Paquet | Usage | Statut |
 |---|---|---|
-| `libsodium` (liaisons Dart, à choisir) | `secretstream`, `crypto_generichash` | à prototyper (P2) |
+| `pointycastle` (ChaCha20-Poly1305, HKDF, SHA-256) | flux chiffré `.ksbak` (`flux_chiffre.dart`) | retenu après P2 ; aucune dépendance nouvelle. libsodium écarté (voir §11) |
 | `pointycastle` | chiffrement des médias existants | déjà présent, inchangé |
 | `pdf`, `printing` | fiche de pass | `pdf` est utilisé. `printing` n'est importé nulle part aujourd'hui : il ne reste dans le projet que pour la fiche (Requirement 2.4). Sous Windows il peut embarquer PDFium, dont les CVE sont fréquentes : vérifier ce besoin au moment de la tâche, sinon écrire la fiche en PDF et l'imprimer par le système |
 | `file_picker` | sélection et écriture de fichiers | à mettre à jour (CVE-2026-38093, `.kiro/specs/securite/tasks.md`) ; retester `saveFile` après la mise à jour |
@@ -305,17 +327,26 @@ Ce chapitre implémente le Requirement 16. Le fichier `.ksbak` ne contient aucun
 
 | Méthode | Rôle |
 |---|---|
-| `clePourBase()` | clé SQLCipher courante (32 octets) |
-| `clePourMedias()` | clé AES-GCM courante des fichiers `.enc` |
-| `ancienneClePourMedias()` | clé précédente, seulement pendant une migration (nulle sinon) |
-| `etat()` | `ok`, `absente` (base présente, clé absente), `migrationEnCours` |
+| `clePourBase({baseExistante})` | clé SQLCipher courante (32 octets) ; lève `CleDonneesAbsenteException` si la base existe sans clé |
+| `clePourMedias()` | clé AES-GCM courante des fichiers `.enc` (écriture) |
+| `clesPourLectureMedias()` | clé courante (rang 0) puis clés précédentes fournies par `anciennesClesMedias`, seulement pendant une migration |
+| `etat()` | à venir : `ok`, `absente` (base présente, clé absente), `migrationEnCours` |
 | `nouvelleCleEnAttente()` | clé neuve pour une restauration sur base illisible (§6.2) |
 
 Aujourd'hui `clePourBase()` et `clePourMedias()` renvoient la même clé (`EncryptionService.getOrCreateDbKey()`). Introduire l'interface avant d'écrire l'export permet de changer la dérivation plus tard (HKDF, enveloppement par le PIN) sans toucher à l'export ni à la restauration.
 
 ### 14.2 Format `.enc`
 
-Nouveau format : `[version (1)][iv (12)][ciphertext+tag]`. Version 0 : format actuel, sans octet de version, détecté par essai de déchiffrement (les fichiers existants n'ont pas d'en-tête). La lecture accepte les deux, l'écriture produit toujours la version courante.
+Implémenté dans `lib/core/security/format_enc.dart` (`FormatEnc`).
+
+- **Version 2** (courante) : `[2][nonce (12)][ciphertext+tag]`, **ChaCha20-Poly1305** (RFC 8439), avec l'octet de version comme donnée associée.
+- **Version 1** : `[1][iv (12)][ciphertext+tag]`, AES-256-GCM, avec l'octet de version comme donnée associée.
+- **Version 0** (historique) : `[iv (12)][ciphertext+tag]`, AES-256-GCM sans donnée associée. Les fichiers existants n'ont pas d'en-tête.
+- **Pourquoi la version 2.** L'AES-GCM de `pointycastle` (Dart pur) ne déchiffre qu'à environ **0,8 Mo/s** (mesuré en JIT) contre environ **35 Mo/s** pour ChaCha20-Poly1305 dans les mêmes conditions. Avec des centaines de photos, une sauvegarde, une restauration ou une migration en AES-GCM prendrait de plusieurs minutes à plusieurs dizaines de minutes. Le test `format_enc_test.dart` garde ce rapport (au moins 3 fois).
+- La lecture accepte les trois versions, l'écriture produit toujours la version courante. Si le premier octet vaut 1 ou 2, la version correspondante est tentée d'abord, puis la version 0 : un ancien fichier dont l'IV commence par 1 ou 2 est relu correctement, au prix d'un déchiffrement raté.
+- `MediaService.saveEncrypted` écrit dans un fichier `.tmp` puis le renomme : un arrêt en cours d'écriture ne laisse pas un `.enc` tronqué.
+- Pour un fichier de la version courante, la taille du clair se déduit de celle du fichier (`FormatEnc.tailleClairCourante`, fichier moins 29 octets) sans déchiffrer.
+- La sous-clé média par HKDF (tâche S11) sera une **version 3**, sur le même principe ; `ResultatEnc.version` et `indexCle` disent à la migration ce qu'il reste à réécrire.
 
 ### 14.3 Ordre au lancement
 
@@ -328,11 +359,16 @@ Si la clé de la base est enveloppée par le PIN, la base ne s'ouvre qu'après d
 
 ### 14.4 Migration des médias vers une sous-clé
 
-- Un état de migration est tenu dans un fichier `migration_cles.json`, écrit atomiquement comme le marqueur.
-- Pour chaque `.enc` : lecture avec la clé courante, puis l'ancienne ; écriture `.tmp` au nouveau format ; relecture et comparaison de l'empreinte du clair ; renommage. L'ancien fichier n'existe plus qu'après ce renommage (le renommage remplace atomiquement).
-- Interrompue, la migration reprend au lancement suivant : un fichier déjà au nouveau format est ignoré.
-- L'ancienne clé n'est supprimée du secure storage qu'une fois tous les fichiers relus avec la nouvelle clé, et la base ouverte avec la nouvelle clé.
-- Un export lancé pendant la migration lit chaque fichier avec les deux clés (§5, étape 6).
+Implémenté dans `lib/core/utils/migration_format_media.dart` (`MigrationFormatMedias`), lancé à chaque démarrage depuis `main.dart`. Le travail s'exécute dans un **isolate** (`Isolate.run`) : le déchiffrement des anciens fichiers en AES-GCM est lent (près d'une demi-seconde par photo de 300 Kio en JIT) et bloquerait l'interface. Seules les clés (octets) et le chemin du dossier lui sont transmis.
+
+- **Pas de fichier d'état** : l'état se déduit des fichiers eux-mêmes (version lue et rang de la clé qui les déchiffre). C'est plus simple et ne peut pas diverger des fichiers.
+- Pour chaque `.enc` : lecture avec la clé courante, puis les précédentes ; si le fichier est déjà en version courante avec la clé courante, il est ignoré. Sinon : écriture à côté (`.migr`), relecture et comparaison avec le clair d'origine, puis renommage par-dessus l'ancien (remplacement atomique). L'ancien fichier n'est jamais supprimé avant cette vérification.
+- Si l'application a réécrit le même média pendant la passe (date ou taille changées), il n'est pas écrasé et sera repris à la passe suivante.
+- Un fichier illisible ou dont la réécriture échoue est laissé intact et signalé dans le rapport (`echecs`).
+- Interrompue, la migration reprend au lancement suivant ; un reste `.migr` est jeté (l'original est intact).
+- **Refus pendant une restauration** : si `restauration_en_cours.json` ou un `bak_*` existe dans Application Support, la passe ne fait rien (Requirement 16.4).
+- `RapportMigrationMedias.terminee` n'est vrai que si tous les fichiers sont à jour, sans échec ni fichier modifié en cours de passe. C'est la seule condition pour supprimer l'ancienne clé du secure storage (S11), après avoir vérifié que la base s'ouvre avec la nouvelle.
+- Un export lancé pendant la migration lit chaque fichier avec les deux clés (`GestionnaireCles.clesPourLectureMedias()`, §5 étape 6).
 
 ### 14.5 Clé absente
 

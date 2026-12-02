@@ -97,6 +97,10 @@ lib/
 │   ├── traitements/
 │   │   ├── data/{models/traitement.dart, repositories/{traitement_repository,tag_repository}.dart}
 │   │   └── presentation/{screens/traitement_detail_screen.dart, widgets/bilans_tab.dart}
+│   ├── sauvegarde/                    # Sauvegarde / restauration `.ksbak`
+│   │   ├── data/{pass_sauvegarde,pass_repository,recensement,export_service,restauration_service,marqueur,fiche_pass_pdf}.dart
+│   │   │   └── format/{flux_chiffre,format_ksbak,metadonnees_ksbak}.dart, models/pass_sauvegarde_table.dart (tables `pass_sauvegarde` et `instance`, singletons)
+│   │   └── presentation/{operation_sauvegarde,flux_sauvegarde,formulaires_pass,pin_revalidation,confirmation_restauration,resultat_restauration_tile,notificateur_progression}.dart
 │   ├── settings/
 │   │   ├── data/{models/praticien.dart, repositories/praticien_repository.dart}
 │   │   └── presentation/
@@ -243,7 +247,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **5** (v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **6** (v6 : tables singletons `pass_sauvegarde` et `instance`, voir « Modèle — Sauvegarde » ; v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »
@@ -251,6 +255,17 @@ testable isolément). Façade `FormulaEngine` (`compile`/`check`/`evaluate`).
 Grammaire : `+ - * / MOD`, comparaisons, `AND/OR/NOT`, `IF` ternaire, `MIN`/`MAX` ;
 littéraux numériques (booléen = 0/1) ; identifiants **locaux au score**
 (découplés des `ligneeUuid`). Erreurs sans plantage (R4.9).
+
+## Modèle — Sauvegarde (`schemaVersion` 6)
+
+Deux tables **singletons** (une ligne, `id` = 1), sync-ready (`uuid`, `dateCreation`, `dateMiseAJour`) :
+
+| Table (classe Drift) | Rôle |
+|---|---|
+| `pass_sauvegarde` (`PassSauvegardes`) | Pass de sauvegarde (secret 128 bits en Crockford Base32), créé à la demande ; accès via `PassRepository` |
+| `instance` (`Instances`) | `instance_id` de l'appareil (UNIQUE) ; recréé à chaque restauration, jamais repris d'une sauvegarde ; utilisé par la synchronisation (Phase 3) |
+
+Les chemins de médias en base sont **relatifs et en `/`** (chiffrés : relatifs à `media/` ; non chiffrés : relatifs à Application Support). Format du fichier `.ksbak` et règles : `.kiro/specs/sauvegarde-restauration/design.md`.
 
 ## Modèle — Définition d'un score (`ScoreDefinition`, JSON v2)
 

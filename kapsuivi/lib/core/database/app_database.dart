@@ -14,7 +14,9 @@ import '../../features/bilan/data/models/template.dart';
 import '../../features/patients/data/models/patient.dart';
 import '../../features/settings/data/models/praticien.dart';
 import '../../features/traitements/data/models/traitement.dart';
+import '../../features/sauvegarde/data/models/pass_sauvegarde_table.dart';
 import '../security/encryption_service.dart';
+import '../security/gestionnaire_cles.dart';
 import '../constants/app_constants.dart';
 
 part 'app_database.g.dart';
@@ -73,13 +75,31 @@ const String _sqlMaintenant = "CAST(strftime('%s', 'now') AS INTEGER)";
     SuiviValeurs,
     BilanTags,
     BilanTagLiens,
+    // ── Sauvegarde et restauration ────────────────────────────────────────
+    PassSauvegardes,
+    Instances,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
+  /// Version du schéma, accessible sans instance (contrôle d'une sauvegarde
+  /// avant d'ouvrir la base).
+  static const int versionSchema = 6;
+
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => versionSchema;
+
+  /// Crée la ligne unique de `instance` (identité de cette installation) si
+  /// elle n'existe pas. Idempotent. Une restauration en attribue un nouveau
+  /// (spec sauvegarde-restauration, R8.11).
+  Future<void> _creerInstance() {
+    return customStatement(
+      'INSERT OR IGNORE INTO instance '
+      '(id, instance_id, date_creation, date_mise_a_jour) '
+      'VALUES (1, $_sqlUuidV4, $_sqlMaintenant, $_sqlMaintenant)',
+    );
+  }
 
   /// Ajoute `uuid`, `dateCreation` et `dateMiseAJour` à `bilan_tag_liens`
   /// (reconstruction de la table, lignes existantes conservées).
@@ -106,6 +126,7 @@ class AppDatabase extends _$AppDatabase {
         onCreate: (m) async {
           await m.createAll();
           await customStatement(_createVValeursIndicateur);
+          await _creerInstance();
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -187,6 +208,13 @@ class AppDatabase extends _$AppDatabase {
             final aUuid = colonnes.any((c) => c.read<String>('name') == 'uuid');
             if (!aUuid) await _migrerLiensTagsBilan(m);
           }
+          if (from < 6) {
+            // Sauvegarde et restauration : pass de sauvegarde (aucune ligne
+            // tant qu'il n'est pas nécessaire, R15.4) et identité d'instance.
+            await m.createTable(passSauvegardes);
+            await m.createTable(instances);
+            await _creerInstance();
+          }
         },
         beforeOpen: (details) async {
           // Les FK par uuid des tables du Bilan exigent l'application des
@@ -202,7 +230,7 @@ class AppDatabase extends _$AppDatabase {
 /// (Keystore Android / Keychain iOS) et appliquée à SQLCipher via le pragma
 /// `key` au moment de l'ouverture de chaque connexion.
 Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
-  final key = await encryption.getOrCreateDbKey(
+  final key = await GestionnaireCles(encryption).clePourBase(
     baseExistante: await baseDeDonneesExiste(),
   );
   final hexKey = _toHex(key);

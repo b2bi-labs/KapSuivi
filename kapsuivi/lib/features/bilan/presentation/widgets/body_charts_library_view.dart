@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
@@ -164,22 +165,26 @@ class _FondCard extends StatelessWidget {
 }
 
 /// Image d'un fond (fichier NON chiffré), avec repli si le fichier est absent.
-class _FondImage extends StatelessWidget {
+class _FondImage extends ConsumerWidget {
   const _FondImage({required this.path});
 
   final String path;
 
   @override
-  Widget build(BuildContext context) {
-    return Image.file(
-      File(path),
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stack) => Container(
-        color: Colors.grey.shade100,
-        alignment: Alignment.center,
-        child: Icon(Icons.broken_image_outlined,
-            color: Colors.grey.shade400, size: 40),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final erreur = Container(
+      color: Colors.grey.shade100,
+      alignment: Alignment.center,
+      child: Icon(Icons.broken_image_outlined,
+          color: Colors.grey.shade400, size: 40),
+    );
+    return ref.watch(octetsFondProvider(path)).when(
+      data: (octets) => octets == null
+          ? erreur
+          : Image.memory(octets,
+              fit: BoxFit.contain, errorBuilder: (_, _, _) => erreur),
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => erreur,
     );
   }
 }
