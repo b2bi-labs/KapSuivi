@@ -41,6 +41,7 @@ La résolution de conflits repose sur un **CRDT léger de type LWW-Register par 
 7. WHEN l'appairage est terminé avec succès THEN les identités de confiance (certificats/clés) SHALL être stockées dans le secure storage de chaque appareil et réutilisées pour les synchronisations suivantes sans redemander le code.
 8. WHEN un spoke est déjà appairé à un hub AND tente de s'appairer à un autre hub THEN le système SHALL refuser OU exiger une confirmation explicite de rupture de l'appairage existant (un spoke = un seul hub).
 9. WHEN l'utilisateur consulte les appareils appairés THEN le système SHALL permettre de **révoquer** un appairage (supprimer l'identité de confiance).
+10. WHEN un appairage est révoqué THEN le système SHALL régénérer le pass de sauvegarde (spec `sauvegarde-restauration`, Requirement 1.5), afin qu'un appareil retiré ne puisse pas déchiffrer les sauvegardes créées ensuite.
 
 ### Requirement 2 — Transport chiffré et authentifié
 
@@ -182,3 +183,17 @@ La résolution de conflits repose sur un **CRDT léger de type LWW-Register par 
 - **Découverte réseau** : **mDNS/DNS-SD**. Candidat : package **`nsd`** (publication + découverte, couvre Windows + Android). `multicast_dns` seul ne publie pas. Prévoir le **repli par adresse manuelle** si le multicast est bloqué.
 - **Anti-MITM à l'appairage** : logique applicative (confirmation d'empreinte de certificat dérivée du code à 6 chiffres), par-dessus le transport.
 - **Risque principal** à lever par prototype : génération de certificats X.509 et comportement du **serveur mTLS sur les deux plateformes (Windows + Android)**.
+
+### Requirement 6 — Identité d'instance et réinitialisation
+
+**User story:** En tant que kinésithérapeute, je veux que deux appareils aux données différentes ne se fusionnent jamais sans mon choix, et qu'une restauration ne soit pas écrasée par une synchronisation.
+
+#### Acceptance Criteria
+
+1. Chaque instance SHALL avoir un `instance_id` stocké en base. Une restauration SHALL en attribuer un nouveau, jamais repris de la sauvegarde.
+2. WHEN deux appareils se connectent avec des `instance_id` différents THEN le système SHALL refuser toute fusion automatique.
+3. WHEN des `instance_id` diffèrent THEN le système SHALL présenter un écran de décision affichant les deux appareils côte à côte (nom de l'appareil, date de dernière modification, compteurs calculés en direct), et laisser l'utilisateur choisir l'appareil à réinitialiser, ou annuler. Aucun appareil n'a d'autorité par défaut.
+4. WHEN l'utilisateur choisit l'appareil à réinitialiser THEN le système SHALL mettre de côté ses données, les remplacer par la copie reçue de l'autre appareil, puis demander confirmation selon le même mécanisme que la restauration (blocage, comptes, annulation).
+5. Après réinitialisation, l'appareil réinitialisé SHALL adopter l'`instance_id` de l'appareil source, afin que les synchronisations suivantes soient incrémentales.
+6. WHILE une restauration ou une réinitialisation est en attente de confirmation, THE appareil SHALL refuser toute connexion de synchronisation.
+7. Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) SHALL être vidées lors d'une restauration, et ne SHALL pas être exportées dans un fichier de sauvegarde.
