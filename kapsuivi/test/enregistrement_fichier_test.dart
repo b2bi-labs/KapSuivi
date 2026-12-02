@@ -5,12 +5,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+// ignore: implementation_imports
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/core/utils/enregistrement_fichier.dart';
 // ignore: depend_on_referenced_packages
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-class _SelecteurFaux extends FilePicker with MockPlatformInterfaceMixin {
+class _SelecteurFaux extends FilePickerPlatform with MockPlatformInterfaceMixin {
   _SelecteurFaux(this.chemin);
 
   final String? chemin;
@@ -42,7 +44,7 @@ void main() {
 
   test('mobile : octets fournis au sélecteur, aucun fichier réécrit', () async {
     final faux = _SelecteurFaux('${temp.path}/choisi.ksmodele');
-    FilePicker.platform = faux;
+    FilePickerPlatform.instance = faux;
 
     final chemin = await enregistrerAvecSelecteur(
       titre: 't',
@@ -62,7 +64,7 @@ void main() {
   test('desktop : pas d\'octets au sélecteur, écriture + extension ajoutée',
       () async {
     final faux = _SelecteurFaux('${temp.path}/sans_extension');
-    FilePicker.platform = faux;
+    FilePickerPlatform.instance = faux;
 
     final chemin = await enregistrerAvecSelecteur(
       titre: 't',
@@ -79,7 +81,7 @@ void main() {
 
   test('desktop : extension déjà présente (casse ignorée) non doublée',
       () async {
-    FilePicker.platform = _SelecteurFaux('${temp.path}/Bilan.PDF');
+    FilePickerPlatform.instance = _SelecteurFaux('${temp.path}/Bilan.PDF');
     final chemin = await enregistrerAvecSelecteur(
       titre: 't',
       nomFichier: 'Bilan.pdf',
@@ -93,7 +95,7 @@ void main() {
 
   test('annulation : null, rien n\'est écrit', () async {
     for (final desktop in [true, false]) {
-      FilePicker.platform = _SelecteurFaux(null);
+      FilePickerPlatform.instance = _SelecteurFaux(null);
       final chemin = await enregistrerAvecSelecteur(
         titre: 't',
         nomFichier: 'x.pdf',

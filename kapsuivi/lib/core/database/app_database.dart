@@ -1,5 +1,8 @@
+import 'dart:io' show File;
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../features/bilan/data/models/bilan.dart';
@@ -199,7 +202,9 @@ class AppDatabase extends _$AppDatabase {
 /// (Keystore Android / Keychain iOS) et appliquée à SQLCipher via le pragma
 /// `key` au moment de l'ouverture de chaque connexion.
 Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
-  final key = await encryption.getOrCreateDbKey();
+  final key = await encryption.getOrCreateDbKey(
+    baseExistante: await baseDeDonneesExiste(),
+  );
   final hexKey = _toHex(key);
 
   return AppDatabase(
@@ -219,6 +224,12 @@ Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
       ),
     ),
   );
+}
+
+/// Vrai si le fichier de la base existe déjà (dossier de support de l'app).
+Future<bool> baseDeDonneesExiste() async {
+  final dossier = await getApplicationSupportDirectory();
+  return File(p.join(dossier.path, '${AppConstants.dbName}.sqlite')).exists();
 }
 
 String _toHex(List<int> bytes) =>

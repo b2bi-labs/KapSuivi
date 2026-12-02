@@ -109,6 +109,7 @@ Hors périmètre : l'export des données patient `.ksdata`, le partage de la Bas
 11. THE restauration SHALL révoquer tous les appairages de synchronisation, réinitialiser les métadonnées de synchronisation, et attribuer un nouvel `instance_id`.
 12. THE restauration SHALL être refusée pendant une synchronisation en cours.
 13. Une fois la bascule réussie, THE système SHALL se fermer après affichage du résultat. Au lancement suivant, la décision de confirmation ou d'annulation est bloquante (Requirement 9).
+14. THE restauration SHALL rester possible quand la base locale est illisible ou que sa clé est absente (Requirement 16.7). Dans ce cas, la base préparée dans `in_*` est chiffrée avec une clé neuve, créée par `GestionnaireCles`, et la base illisible est mise de côté dans `bak_*` comme les autres éléments.
 
 ### Requirement 9 — Confirmation ou annulation de la restauration
 
@@ -184,8 +185,22 @@ Hors périmètre : l'export des données patient `.ksdata`, le partage de la Bas
 3. La migration des installations existantes SHALL être exécutée au premier lancement, de façon idempotente. Elle convertit les chemins absolus en chemins relatifs, sans déplacer aucun fichier.
 4. La migration ne crée aucun pass. Le pass est généré au premier besoin (Requirement 1.1).
 
+### Requirement 16 — Compatibilité avec l'évolution des clés et des formats
+
+**User story:** En tant que kinésithérapeute, je veux qu'une sauvegarde créée aujourd'hui reste restaurable après les mises à jour de sécurité de l'application, et qu'une mise à jour ne puisse pas rendre mes données illisibles sans possibilité de retour.
+
+1. THE fichier `.ksbak` SHALL ne dépendre d'aucune clé de l'appareil : la base et les médias y sont stockés déchiffrés, et protégés uniquement par le pass. Aucune évolution du stockage ou de la dérivation des clés de l'appareil ne SHALL modifier le format du fichier.
+2. THE export, la restauration, la base de production et `MediaService` SHALL obtenir les clés de l'appareil par un point d'accès unique, `GestionnaireCles` (`clePourBase()`, `clePourMedias()`). Aucun autre code ne lit la clé directement dans le secure storage.
+3. THE restauration SHALL accepter tout fichier dont le `formatVersion` est connu de l'application et dont la version de schéma est inférieure ou égale à la version courante (Requirement 8.5). Un `formatVersion` abandonné SHALL rester lisible tant qu'une version publiée l'a produit, ou être refusé avec un message explicite si ce n'est plus le cas.
+4. WHILE un marqueur de restauration ou un dossier `bak_*` existe, AUCUNE migration de clé ni de format de média ne SHALL s'exécuter. Le marqueur est traité en premier au lancement, avant toute migration (design §14.3).
+5. THE migration des clés ou du format des médias SHALL être non destructive, reprenable et idempotente : l'ancienne version d'un fichier n'est supprimée qu'après relecture réussie de la nouvelle. Les fichiers `.enc` SHALL porter un octet de version du format. Pendant la migration, le déchiffrement SHALL essayer la clé courante, puis l'ancienne.
+6. BEFORE une migration qui modifie le stockage des clés, THE système SHALL proposer de créer une sauvegarde `.ksbak` (si le pass est vérifié) et avertir qu'un échec de migration peut rendre la base illisible. L'utilisateur peut passer outre après confirmation explicite. La migration ne démarre pas tant que l'ancienne clé n'a pas été relue et validée par l'ouverture de la base.
+7. IF le fichier de base existe mais que sa clé est absente ou ne l'ouvre pas, THE système SHALL ne PAS générer de nouvelle clé. Il SHALL afficher un écran « Données illisibles » qui propose la restauration d'une sauvegarde (Requirement 8.14), sans rien supprimer.
+8. THE dépôt SHALL conserver des fichiers `.ksbak` de référence (un par `formatVersion` publié et par version de schéma de clés) avec leur pass de test, et un test automatisé SHALL les restaurer à chaque évolution du format, des migrations de base ou des clés.
+
 ## Dépendances
 
 - **Spec `synchronisation`** : cette spec doit être amendée. Elle doit imposer la régénération du pass à la révocation d'un appairage (Requirement 1.5 de cette spec), la gestion de l'`instance_id`, le refus de fusion entre instances différentes, et la réinitialisation choisie par l'utilisateur. La réinitialisation réutilise le mécanisme de bascule, avec blocage et confirmation. L'`instance_id` de l'appareil réinitialisé est remplacé par celui de la source.
 - **Dépendances de paquets** : `qr_flutter`, `mobile_scanner`, `device_info_plus`, `package_info_plus`, `flutter_local_notifications`. Le dernier exige Flutter 3.44 minimum, à vérifier. Ces paquets restent à confirmer.
 - **Steering** : `security.md` (PIN, verrouillage, chiffrement), `sync-ready.md` (uuid, dates, FK par uuid).
+- **Spec `securite`** (`.kiro/specs/securite/tasks.md`) : les tâches de durcissement qui touchent aux clés (migration de `flutter_secure_storage`, enveloppement de la clé par le PIN, séparation des clés base et médias) dépendent de cette spec et du Requirement 16. Elles ne démarrent qu'après la livraison de l'export et de la restauration, sauf les correctifs listés comme préalables dans cette spec.

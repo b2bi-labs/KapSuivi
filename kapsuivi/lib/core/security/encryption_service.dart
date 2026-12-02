@@ -10,6 +10,16 @@ final encryptionServiceProvider = Provider<EncryptionService>(
   (_) => EncryptionService(),
 );
 
+/// La base chiffrée existe mais sa clé est introuvable dans le secure storage.
+/// Aucune clé n'est créée et rien n'est supprimé : la base reste intacte.
+class CleDonneesAbsenteException implements Exception {
+  const CleDonneesAbsenteException();
+
+  @override
+  String toString() =>
+      'Clé de chiffrement introuvable alors que la base de données existe.';
+}
+
 /// Service de chiffrement AES-256-GCM et gestion des clés.
 class EncryptionService {
   static const _storage = FlutterSecureStorage(
@@ -20,17 +30,32 @@ class EncryptionService {
   // ── Clé DB ──────────────────────────────────────────────────────────────
 
   /// Génère ou récupère la clé de chiffrement de la base SQLCipher (256 bits).
-  Future<List<int>> getOrCreateDbKey() async {
+  ///
+  /// **Échoue plutôt que de régénérer** : si [baseExistante] est vrai (un
+  /// fichier de base chiffrée est déjà sur le disque) et que la clé est
+  /// introuvable, une clé neuve rendrait la base définitivement illisible. On
+  /// lève alors [CleDonneesAbsenteException] sans rien écrire. Une clé n'est
+  /// créée qu'à la première installation (aucune base).
+  Future<List<int>> getOrCreateDbKey({required bool baseExistante}) async {
     final stored = await _storage.read(key: AppConstants.keyDbEncryptionKey);
     if (stored != null) {
       return base64Decode(stored);
     }
+    if (baseExistante) throw const CleDonneesAbsenteException();
     final key = _generateRandomBytes(AppConstants.aesKeyLength);
     await _storage.write(
       key: AppConstants.keyDbEncryptionKey,
       value: base64Encode(key),
     );
     return key;
+  }
+
+  /// Lit la clé existante, sans jamais en créer. Lève
+  /// [CleDonneesAbsenteException] si elle est absente.
+  Future<List<int>> lireDbKeyExistante() async {
+    final stored = await _storage.read(key: AppConstants.keyDbEncryptionKey);
+    if (stored == null) throw const CleDonneesAbsenteException();
+    return base64Decode(stored);
   }
 
   // ── PIN ─────────────────────────────────────────────────────────────────

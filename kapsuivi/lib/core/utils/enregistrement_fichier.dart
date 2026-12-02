@@ -25,7 +25,7 @@ Future<String?> enregistrerAvecSelecteur({
   bool? desktop,
 }) async {
   final estDesktop = desktop ?? MediaService.isDesktop;
-  final chemin = await FilePicker.platform.saveFile(
+  final chemin = await FilePicker.saveFile(
     dialogTitle: titre,
     fileName: nomFichier,
     type: type,

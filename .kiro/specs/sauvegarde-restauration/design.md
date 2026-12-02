@@ -15,6 +15,7 @@
 | `ExportService` | Instantané, flux, écriture du fichier | `lib/features/sauvegarde/data/export_service.dart` |
 | `RestaurationService` | Préparation, bascule, confirmation, annulation, retour arrière | `lib/features/sauvegarde/data/restauration_service.dart` |
 | `MarqueurOperation` | Lecture et écriture atomique de `restauration_en_cours.json` | `lib/features/sauvegarde/data/marqueur.dart` |
+| `GestionnaireCles` | Point d'accès unique aux clés de l'appareil (`clePourBase`, `clePourMedias`), détection de clé absente, migration des clés (§14) | `lib/core/security/gestionnaire_cles.dart` |
 | `OperationSauvegardeController` | Publie l'état d'une opération (étape, progression, résultat) | `lib/features/sauvegarde/presentation/` |
 | `NotificationProgression` | Notifications Android et Windows, service de premier plan Android | `lib/features/sauvegarde/presentation/` |
 | Écrans | Groupe Paramètres, Clé de sauvegarde, fiche, saisie et scan du pass, confirmation bloquante | `lib/features/sauvegarde/presentation/` |
@@ -77,7 +78,7 @@ Aucun nom, aucune date, aucun compteur n'est en clair.
 
 ```json
 {
-  "schemaVersion": 6,
+  "schemaVersion": 6,  // exemple : version du schéma Drift au moment de l'export (5 aujourd'hui, 6 avec pass_sauvegarde et instance)
   "appVersion": "0.1.0",
   "dateCreation": "…",
   "nomPraticien": "…",
@@ -156,7 +157,7 @@ Les compteurs sont calculés dans l'instantané à l'export, et sur la base rest
 3. Instantané : la base est copiée en clair dans un fichier temporaire, par `ATTACH` avec une clé vide puis `sqlcipher_export` (P1). La copie est faite dans une transaction de lecture pour être cohérente.
 4. Sur l'instantané seulement : suppression des éléments hors périmètre (fonds masqués non référencés, lignes orphelines, éléments supprimés), et calcul de la liste des médias à exporter avec `Recensement`.
 5. Calcul des compteurs et de `tailleDonnees`.
-6. Écriture de l'en-tête, puis du premier message (métadonnées), puis des entrées : base de l'instantané, puis médias (chaque `.enc` est lu, déchiffré avec la clé de l'appareil, et écrit dans le flux), puis fonds.
+6. Écriture de l'en-tête, puis du premier message (métadonnées), puis des entrées : base de l'instantané, puis médias (chaque `.enc` est lu et déchiffré avec `GestionnaireCles.clePourMedias()`, y compris l'ancienne clé pendant une migration, §14.4, puis écrit dans le flux), puis fonds.
 7. Dernier message avec tag `FINAL`.
 8. Écriture du fichier au chemin choisi par le sélecteur. Sur mobile, `FilePicker.saveFile` exige les octets en mémoire (P3).
 9. Suppression de l'instantané temporaire dans un bloc `finally`.
@@ -178,10 +179,10 @@ Pas de copie de sécurité pour l'export. La base de production n'est pas modifi
 ### 6.2 Préparation (production intacte)
 
 1. Écriture atomique du marqueur à l'état `preparation`.
-2. Création de `in_kapsuivi_db.sqlite` : le flux de la base est écrit par `ATTACH` et `sqlcipher_export` vers un fichier chiffré avec la clé de l'appareil (P1).
+2. Création de `in_kapsuivi_db.sqlite` : le flux de la base est écrit par `ATTACH` et `sqlcipher_export` vers un fichier chiffré avec `GestionnaireCles.clePourBase()` (P1). Si la base locale est illisible (Requirement 16.7), `GestionnaireCles` crée une clé neuve, conservée en attente et rendue définitive seulement à la bascule. Le nom de l'alias de `sqlcipher_export` est une constante du code, jamais une valeur venant d'un fichier ou de l'utilisateur.
 3. Ouverture de `in_kapsuivi_db.sqlite` avec le même code que la production, sur ce chemin. Drift applique les migrations si le schéma est antérieur.
 4. Dans cette base : remplacement de la ligne `pass_sauvegarde` par celle de la sauvegarde, nouvel `instance_id`, réinitialisation des métadonnées de synchronisation, révocation des appairages.
-5. Écriture des médias dans `in_media/`, un par un : chaque entrée du flux est rechiffrée avec la clé de l'appareil, écrite en `.tmp`, puis renommée.
+5. Écriture des médias dans `in_media/`, un par un : chaque entrée du flux est rechiffrée avec `GestionnaireCles.clePourMedias()` au format `.enc` courant (avec octet de version), écrite en `.tmp`, puis renommée.
 6. Copie des fonds dans `in_body_charts/`.
 7. Erreur à une étape : suppression des `in_*`, suppression du marqueur, résultat `échec`. La production n'a pas été touchée.
 
@@ -222,6 +223,8 @@ Au lancement suivant, l'app affiche l'écran « Restauration à confirmer » (Re
 
 Un `in_*` présent sans marqueur est un reste de préparation : il est supprimé au lancement.
 
+Ce tableau s'exécute **avant** toute migration de clé ou de format (§14.3).
+
 ## 8. Notifications
 
 Périmètre V1 : Android et Windows.
@@ -258,7 +261,7 @@ Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) 
 
 | Id | Question | Critère |
 |---|---|---|
-| P1 | `ATTACH` avec clé vide, `sqlcipher_export`, `VACUUM INTO`, et écriture chiffrée vers un nouveau chemin, avec le paquet `sqlite3` SQLCipher du projet | copie lisible sans clé, réouverture avec la clé de l'appareil, comptes identiques |
+| P1 | `ATTACH` avec clé vide, `sqlcipher_export`, `VACUUM INTO`, et écriture chiffrée vers un nouveau chemin, avec le paquet `sqlite3` SQLCipher du projet. **À exécuter sur la version de `sqlite3` retenue après mise à jour (≥ 3.9.2), et à rejouer à chaque changement de version majeure de SQLCipher** | copie lisible sans clé, réouverture avec la clé de l'appareil, comptes identiques ; une base créée par l'ancienne version (3.5.2, SQLCipher 4.18) s'ouvre avec la nouvelle |
 | P2 | `secretstream` et `crypto_generichash` via les liaisons Dart de libsodium, sur Android, iOS et Windows, sur un fichier de 200 Mo | construction native OK sur les trois plateformes, tag final détecte la troncature, mémoire bornée |
 | P3 | `FilePicker.saveFile` avec octets sur Android et iOS, pour une sauvegarde de taille réaliste | pas de dépassement mémoire, fichier complet |
 | P4 | `mobile_scanner` sur Android et iOS, avec une fiche imprimée | lecture correcte du QR |
@@ -272,8 +275,8 @@ Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) 
 |---|---|---|
 | `libsodium` (liaisons Dart, à choisir) | `secretstream`, `crypto_generichash` | à prototyper (P2) |
 | `pointycastle` | chiffrement des médias existants | déjà présent, inchangé |
-| `pdf`, `printing` | fiche de pass | déjà présents |
-| `file_picker` | sélection et écriture de fichiers | déjà présent |
+| `pdf`, `printing` | fiche de pass | `pdf` est utilisé. `printing` n'est importé nulle part aujourd'hui : il ne reste dans le projet que pour la fiche (Requirement 2.4). Sous Windows il peut embarquer PDFium, dont les CVE sont fréquentes : vérifier ce besoin au moment de la tâche, sinon écrire la fiche en PDF et l'imprimer par le système |
+| `file_picker` | sélection et écriture de fichiers | à mettre à jour (CVE-2026-38093, `.kiro/specs/securite/tasks.md`) ; retester `saveFile` après la mise à jour |
 | `flutter_secure_storage` | état vérifié | déjà présent |
 | `qr_flutter` | QR code à l'écran | à confirmer |
 | `mobile_scanner` | scan du QR | à confirmer |
@@ -290,3 +293,54 @@ Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) 
 - **Pass.** Le secret est synchronisé vers tous les spokes. Un appareil révoqué garde les pass déjà reçus. La fiche imprimée contient le secret en clair.
 - **Revalidation du PIN.** Elle est une vérification de l'interface. La clé de base reste accessible à l'app sur l'appareil.
 - **Format maison.** Le format est simple mais nouveau. Une relecture externe est nécessaire avant mise en production.
+- **Migration de clés pendant une restauration en attente.** Voir §14.3 : `bak_kapsuivi_db.sqlite` reste chiffrée avec l'ancienne clé tant que la décision n'est pas prise.
+- **Fichier `.enc` à moitié migré.** Voir §14.4 : sans octet de version et lecture à double clé, un plantage rend l'export partiel.
+- **Clé absente.** Générer silencieusement une clé neuve sur une base existante la rend illisible (comportement actuel de `getOrCreateDbKey()`). Voir §14.5.
+
+## 14. Clés de l'appareil, migrations et compatibilité
+
+Ce chapitre implémente le Requirement 16. Le fichier `.ksbak` ne contient aucune clé de l'appareil (§3.4) : seul le code qui lit et écrit les données de l'appareil dépend des clés.
+
+### 14.1 `GestionnaireCles`
+
+| Méthode | Rôle |
+|---|---|
+| `clePourBase()` | clé SQLCipher courante (32 octets) |
+| `clePourMedias()` | clé AES-GCM courante des fichiers `.enc` |
+| `ancienneClePourMedias()` | clé précédente, seulement pendant une migration (nulle sinon) |
+| `etat()` | `ok`, `absente` (base présente, clé absente), `migrationEnCours` |
+| `nouvelleCleEnAttente()` | clé neuve pour une restauration sur base illisible (§6.2) |
+
+Aujourd'hui `clePourBase()` et `clePourMedias()` renvoient la même clé (`EncryptionService.getOrCreateDbKey()`). Introduire l'interface avant d'écrire l'export permet de changer la dérivation plus tard (HKDF, enveloppement par le PIN) sans toucher à l'export ni à la restauration.
+
+### 14.2 Format `.enc`
+
+Nouveau format : `[version (1)][iv (12)][ciphertext+tag]`. Version 0 : format actuel, sans octet de version, détecté par essai de déchiffrement (les fichiers existants n'ont pas d'en-tête). La lecture accepte les deux, l'écriture produit toujours la version courante.
+
+### 14.3 Ordre au lancement
+
+1. Traitement du marqueur de restauration (§7). Il ne dépend d'aucune clé : il ne fait que des renommages et suppressions de fichiers.
+2. Si un marqueur ou un `bak_*` subsiste (état `reussie`), l'écran de confirmation est affiché et **aucune migration de clé ou de format ne s'exécute**.
+3. Après déverrouillage, `GestionnaireCles.etat()` : `absente` mène à l'écran « Données illisibles » (§14.5).
+4. Sinon, migrations éventuelles (§14.4), précédées de la proposition de sauvegarde (Requirement 16.6).
+
+Si la clé de la base est enveloppée par le PIN, la base ne s'ouvre qu'après déverrouillage. L'écran de confirmation (Requirement 9.1) s'affiche donc « après déverrouillage », ce qu'il prévoit déjà.
+
+### 14.4 Migration des médias vers une sous-clé
+
+- Un état de migration est tenu dans un fichier `migration_cles.json`, écrit atomiquement comme le marqueur.
+- Pour chaque `.enc` : lecture avec la clé courante, puis l'ancienne ; écriture `.tmp` au nouveau format ; relecture et comparaison de l'empreinte du clair ; renommage. L'ancien fichier n'existe plus qu'après ce renommage (le renommage remplace atomiquement).
+- Interrompue, la migration reprend au lancement suivant : un fichier déjà au nouveau format est ignoré.
+- L'ancienne clé n'est supprimée du secure storage qu'une fois tous les fichiers relus avec la nouvelle clé, et la base ouverte avec la nouvelle clé.
+- Un export lancé pendant la migration lit chaque fichier avec les deux clés (§5, étape 6).
+
+### 14.5 Clé absente
+
+`getOrCreateDbKey()` crée aujourd'hui une clé neuve si la lecture renvoie `null`. Le nouveau comportement : si le fichier de base existe et que la clé est absente, `GestionnaireCles` renvoie l'état `absente`, ne crée rien, et l'application affiche « Données illisibles ». L'écran propose la restauration d'une sauvegarde ou la réessai de la lecture. Il ne supprime ni ne remplace jamais la base. Une clé n'est créée qu'à la première installation (aucun fichier de base).
+
+### 14.6 Tests de compatibilité
+
+- Dossier `test/fixtures/ksbak/` : un `.ksbak` par `formatVersion` publié, avec son pass de test et ses compteurs attendus.
+- Un test restaure chaque fixture sur une base vierge et compare les compteurs (`Recensement`).
+- Un test restaure une fixture avec une base locale produite par l'ancienne version des clés (avant migration) et avec la nouvelle.
+- Un test interrompt la migration des médias à chaque étape et vérifie l'export et la reprise.

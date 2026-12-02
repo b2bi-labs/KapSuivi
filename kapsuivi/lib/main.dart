@@ -6,8 +6,10 @@ import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'core/utils/media_service.dart';
 import 'core/utils/touches_mortes_android.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/auth/presentation/screens/donnees_illisibles_app.dart';
 import 'core/widgets/mode_immersif_android.dart';
 import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
 
@@ -17,9 +19,20 @@ void main() async {
   // Touches mortes (^, ¨) du clavier physique Android.
   installerTouchesMortesAndroid();
 
+  // Médias déchiffrés laissés en clair par un arrêt brutal (vidéo).
+  await MediaService.nettoyerTemporairesDechiffres();
+
   // Initialise la base de données avant de lancer l'app
   final encryption = EncryptionService();
-  final db = await openAppDatabase(encryption);
+  final AppDatabase db;
+  try {
+    db = await openAppDatabase(encryption);
+  } on CleDonneesAbsenteException {
+    // Base présente mais clé introuvable : on ne crée aucune clé et on ne
+    // touche à rien (une clé neuve rendrait la base définitivement illisible).
+    runApp(const DonneesIllisiblesApp());
+    return;
+  }
 
   // Thème enregistré, lu avant le premier affichage (évite un flash de thème).
   final themeInitial = await const ThemeModeStore().charger();

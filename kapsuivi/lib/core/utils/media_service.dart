@@ -95,6 +95,30 @@ class MediaService {
     }
   }
 
+  /// Supprime les médias déchiffrés (`media_<n>.<ext>`) restés dans le dossier
+  /// temporaire après un arrêt brutal. À appeler au démarrage, avant tout
+  /// affichage de média. Sans effet, et sans erreur, si rien n'est trouvé.
+  static Future<int> nettoyerTemporairesDechiffres() async {
+    var supprimes = 0;
+    try {
+      final tmp = await getTemporaryDirectory();
+      if (!await tmp.exists()) return 0;
+      final motif = RegExp(r'^media_\d+\.[A-Za-z0-9]+$');
+      await for (final e in tmp.list(followLinks: false)) {
+        if (e is! File || !motif.hasMatch(p.basename(e.path))) continue;
+        try {
+          await e.delete();
+          supprimes++;
+        } catch (_) {
+          // Fichier en cours d'utilisation : repris au prochain lancement.
+        }
+      }
+    } catch (_) {
+      // Le nettoyage ne doit jamais empêcher le démarrage.
+    }
+    return supprimes;
+  }
+
   Future<void> deleteMedia(String absolutePath) async {
     final file = File(absolutePath);
     if (await file.exists()) await file.delete();
@@ -296,7 +320,8 @@ class MediaService {
   // ── Internes ───────────────────────────────────────────────────────────
 
   Future<Uint8List> _dbKey() async {
-    final key = await _encryption.getOrCreateDbKey();
+    // Ne crée jamais de clé : elle existe dès l'ouverture de la base.
+    final key = await _encryption.lireDbKeyExistante();
     return Uint8List.fromList(key);
   }
 

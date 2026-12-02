@@ -25,7 +25,7 @@ import 'groupe_echange_entete.dart';
 /// de lecture / version, puis ouvre le dialogue de récapitulatif).
 Future<void> ouvrirImportBilan(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  final picked = await FilePicker.platform.pickFiles(
+  final picked = await FilePicker.pickFiles(
     dialogTitle: 'Choisir un fichier d\'échange',
     type: FileType.any,
     withData: false,

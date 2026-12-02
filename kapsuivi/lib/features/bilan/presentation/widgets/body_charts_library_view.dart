@@ -87,7 +87,7 @@ class _BodyChartsLibraryViewState extends ConsumerState<BodyChartsLibraryView> {
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFiles(
       type: FileType.image,
       withData: false,
     );

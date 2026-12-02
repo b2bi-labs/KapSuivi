@@ -16,8 +16,8 @@
 | Navigation | go_router | ShellRoute + guards auth |
 | PDF | pdf + printing | généré en mémoire, enregistré via `file_picker` (`saveFile`) |
 | Fichiers | file_picker | import (fonds, modèles) / enregistrement des PDF générés et des exports |
-| Partage | share_plus | **jamais** pour des données patient (PDF de bilan : enregistrement par sélecteur de fichier, envoi via MSSanté) |
-| Médias | image_picker + video_compress | Vidéos max ~15 s, compression à la capture |
+| Partage | (aucun paquet) | `share_plus` retiré (S4). Données patient : **jamais** partagées ; PDF de bilan enregistré par sélecteur de fichier, envoi via MSSanté |
+| Médias | image_picker | Vidéos max ~15 s ; `video_compress` retiré (S4), à réintroduire avec la capture vidéo (7.4b), non supporté sous Windows |
 | Signature | signature | Capture de tracé tactile/souris (Dart pur, Windows + Android) |
 | i18n | flutter_localizations + ARB | FR par défaut, EN préparé |
 | Multi-utilisateur + sync locale | À implémenter (Phase 3) | multi-utilisateur prioritaire sur Windows ; mDNS + TLS mutuel envisagé |
@@ -77,3 +77,4 @@
 | SQLCipher via hooks (sqlite3 3.x) | Chiffrement DB sans libs dédiées (devenues inutiles/EOL) |
 | NDK 28.2.13676358 | Code natif SQLite/SQLCipher |
 | Touches mortes du clavier physique Android composées côté natif | Le moteur Flutter insère `(char) getUnicodeChar()` pour une touche physique : le drapeau « accent combinant » est perdu et ^ / ¨ s'insèrent seuls avant la lettre. `MainActivity.dispatchKeyEvent` + `ComposeurTouchesMortes.kt` mémorisent l'accent, le combinent (`KeyCharacterMap.getDeadChar`) puis l'envoient par le canal `fr.kapsuivi/clavier` ; `core/utils/touches_mortes_android.dart` l'écrit dans le champ actif (`userUpdateTextEditingValue`). À retirer si le moteur corrige le défaut. Clavier physique uniquement (clavier à l'écran inchangé) |
+

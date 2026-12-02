@@ -1,7 +1,10 @@
 package fr.kapsuivi.kapsuivi
 
+import android.content.pm.ApplicationInfo
+import android.os.Bundle
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,6 +17,23 @@ class MainActivity : FlutterFragmentActivity() {
 
     /** Touches dont l'appui a été consommé : leur relâchement l'est aussi. */
     private val touchesAbsorbees = mutableSetOf<Int>()
+
+    /**
+     * Données de santé : interdit les captures d'écran et masque l'aperçu dans
+     * la liste des applications récentes. Désactivé dans les builds de
+     * développement (debuggable) pour permettre les captures de travail.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val debuggable =
+            (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
