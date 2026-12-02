@@ -118,7 +118,7 @@ class _RenduPdf {
   Future<List<pw.Widget>> construire() async {
     _entete();
     for (final section in _charge.agencement.sections) {
-      final visibles = section.elements.where(_visible).toList();
+      final visibles = section.elements.where(_exportable).toList();
       if (visibles.isEmpty) continue; // section sans contenu exportable
       _sortie.add(pw.SizedBox(height: 10));
       _sortie.add(pw.Container(
@@ -243,6 +243,23 @@ class _RenduPdf {
     return true;
   }
 
+  /// Apporte du contenu à l'export ? Un élément visible ([_visible]) mais
+  /// **vide** est omis, titre compris : un bloc dont aucun champ ni texte n'est
+  /// exporté (tous désactivés, invisibles PDF ou vidéo, ou blocs eux-mêmes
+  /// vides), un tableau ou des colonnes sans aucune case exportée. Une section
+  /// n'est affichée que si l'un de ses éléments l'est. Un champ sans valeur
+  /// reste exporté (« — ») : il n'est pas vide au sens de l'export.
+  bool _exportable(ElementBilan e) {
+    if (!_visible(e)) return false;
+    return switch (e) {
+      ChampBilan() || TexteBilan() => true,
+      BlocBilan b => b.elements.any(_exportable),
+      TableauBilan t => t.cases.any((ligne) => ligne.any((c) =>
+          c is TexteBilan || (c is ChampBilan && _visible(c, enCase: true)))),
+      ColonnesBilan c => c.colonnes.any((col) => col.any(_exportable)),
+    };
+  }
+
   Future<void> _element(ElementBilan e, {required int niveau}) async {
     final retrait = niveau * 10.0;
     switch (e) {
@@ -263,7 +280,7 @@ class _RenduPdf {
         );
       case BlocBilan b:
         _ajouter(_titre(b.titre, niveau), retrait);
-        for (final enfant in b.elements.where(_visible)) {
+        for (final enfant in b.elements.where(_exportable)) {
           await _element(enfant, niveau: niveau + 1);
         }
       case TableauBilan t:
@@ -355,6 +372,8 @@ class _RenduPdf {
     final d = _charge.definitions[c.ligneeUuid];
     if (d == null || d.type == TypeChamp.video) return null;
     final valeur = _charge.valeurs[c.ligneeUuid];
+    // Choix compact : réponse à la suite du libellé.
+    if (avecLibelle && d.champ.compact) return _choixCompact(d, valeur);
     final contenu = await _contenu(d, valeur);
     if (!avecLibelle) return contenu;
     return pw.Column(
@@ -444,15 +463,59 @@ class _RenduPdf {
     );
   }
 
-  pw.Widget _choix(ChampModele champ, ValeurChamp? v) {
-    if (v is! ValeurChoix || v.option == null) return _vide();
+  /// Réponse d'un choix unique / liste déroulante en texte (option choisie et
+  /// précision) ; null si aucune.
+  String? _reponseChoix(ChampModele champ, ValeurChamp? v) {
+    if (v is! ValeurChoix || v.option == null) return null;
     final options = champ.options;
-    if (v.option! < 0 || v.option! >= options.length) return _vide();
+    if (v.option! < 0 || v.option! >= options.length) return null;
     final base = (v.texte ?? '').trim().isNotEmpty
         ? v.texte!.trim()
         : options[v.option!].libelle;
     final precision = (v.precision ?? '').trim();
-    return _texte(precision.isEmpty ? base : '$base — $precision');
+    return precision.isEmpty ? base : '$base — $precision';
+  }
+
+  /// Réponse d'un choix multiple sur une ligne (options séparées par une
+  /// virgule) ; null si aucune.
+  String? _reponseChoixMultiple(ChampModele champ, ValeurChamp? v) {
+    if (v is! ValeurChoixMultiple || v.options.isEmpty) return null;
+    final options = champ.options;
+    final reponses = <String>[];
+    for (final o in v.options) {
+      if (o.option < 0 || o.option >= options.length) continue;
+      final precision = (o.precision ?? '').trim();
+      reponses.add(
+          '${options[o.option].libelle}${precision.isEmpty ? '' : ' — $precision'}');
+    }
+    return reponses.isEmpty ? null : reponses.join(', ');
+  }
+
+  pw.Widget _choix(ChampModele champ, ValeurChamp? v) {
+    final r = _reponseChoix(champ, v);
+    return r == null ? _vide() : _texte(r);
+  }
+
+  /// Choix **compact** : libellé puis réponse sur la **même ligne** si la
+  /// place suffit, sinon la réponse passe à la ligne (`Wrap`).
+  pw.Widget _choixCompact(DefinitionChamp d, ValeurChamp? v) {
+    final champ = d.champ;
+    final reponse = d.type == TypeChamp.choixMultiple
+        ? _reponseChoixMultiple(champ, v)
+        : _reponseChoix(champ, v);
+    return pw.Wrap(
+      spacing: 6,
+      runSpacing: 2,
+      crossAxisAlignment: pw.WrapCrossAlignment.center,
+      children: [
+        pw.Text('${d.libelle} :',
+            style: pw.TextStyle(
+                fontSize: 10,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.grey800)),
+        reponse == null ? _vide() : _texte(reponse),
+      ],
+    );
   }
 
   pw.Widget _choixMultiple(ChampModele champ, ValeurChamp? v) {
