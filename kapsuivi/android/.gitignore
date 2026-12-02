@@ -15,3 +15,5 @@ key.properties
 
 # Sorties de build Gradle
 /build/
+# Cache du compilateur Kotlin
+/.kotlin/
