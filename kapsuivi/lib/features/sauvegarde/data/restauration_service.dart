@@ -9,7 +9,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
-import '../../../core/security/encryption_service.dart';
 import '../../../core/security/format_enc.dart';
 import 'format/format_ksbak.dart';
 import 'format/metadonnees_ksbak.dart';
@@ -83,14 +82,12 @@ class VerificationRestauration {
 class RestaurationService {
   RestaurationService({
     required this.racineSupport,
-    required this.chiffreur,
     required this.schemaVersionCourant,
     this.espaceLibre,
     this.seuilMemoire = BaseEnClair.seuilMemoireDefaut,
   }) : marqueur = MarqueurOperation(racineSupport);
 
   final Directory racineSupport;
-  final EncryptionService chiffreur;
 
   /// Version du schéma de l'application (`AppDatabase.schemaVersion`).
   final int schemaVersionCourant;
@@ -322,7 +319,7 @@ class RestaurationService {
   /// `integrity_check` et `foreign_key_check` (Requirement 9.2).
   Future<VerificationRestauration> verifier(AppDatabase db) async {
     final compteurs =
-        (await Recensement(db, racineSupport: racineSupport.path).calculer()).compteurs;
+        (await Recensement(db).calculer()).compteurs;
     final integrite = await db.customSelect('PRAGMA integrity_check;').get();
     final cles = await db.customSelect('PRAGMA foreign_key_check;').get();
     return VerificationRestauration(
@@ -428,7 +425,7 @@ class RestaurationService {
   Future<void> _ecrireMedia(File dest, Uint8List clair, Uint8List cle) async {
     await dest.parent.create(recursive: true);
     final tmp = File('${dest.path}.tmp');
-    await tmp.writeAsBytes(FormatEnc.chiffrer(chiffreur, clair, cle), flush: true);
+    await tmp.writeAsBytes(FormatEnc.chiffrer(clair, cle), flush: true);
     await tmp.rename(dest.path);
   }
   /// Ouvre la base restaurée avec le code de production : Drift applique les

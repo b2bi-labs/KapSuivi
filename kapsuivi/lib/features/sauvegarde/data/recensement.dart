@@ -4,7 +4,6 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/media_service.dart';
-import '../../../core/utils/migration_chemins_medias.dart';
 import '../../bilan/data/models/valeur_champ.dart';
 
 /// Nature d'une colonne vis-à-vis des références de médias.
@@ -155,12 +154,9 @@ class ResultatRecensement {
 /// Les références sont recensées dans les colonnes de [colonnesClassees]. Un test
 /// vérifie que toute colonne de la base qui peut référencer un média y figure.
 class Recensement {
-  Recensement(this._db, {this.racineSupport});
+  Recensement(this._db);
 
   final AppDatabase _db;
-  /// Dossier Application Support actuel, pour convertir d'anciens chemins
-  /// absolus ; facultatif.
-  final String? racineSupport;
 
   /// Classement des colonnes pouvant porter une référence de média ou de fond.
   /// **À mettre à jour à chaque nouvelle colonne de ce type** : le test
@@ -195,7 +191,7 @@ class Recensement {
 
     void ajouterChiffre(String? brut, String origine) {
       if (brut == null || brut.isEmpty) return;
-      final chemin = _normaliser(brut, RacineMedia.chiffre);
+      final chemin = _normaliser(brut);
       if (chemin == null) {
         anomalies.add('$origine : chemin de média inutilisable « $brut »');
       } else {
@@ -256,7 +252,7 @@ class Recensement {
       }
       String? fichier;
       if (f.origine == 'importe') {
-        fichier = _normaliser(f.imagePath, RacineMedia.clair);
+        fichier = _normaliser(f.imagePath);
         if (fichier == null) {
           anomalies.add(
               'fonds_body_chart : chemin de fond inutilisable « ${f.imagePath} »');
@@ -371,19 +367,11 @@ class Recensement {
   static bool _idMediaSur(String id) =>
       id.isNotEmpty && RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id);
 
-  /// Chemin relatif normalisé, ou `null` s'il est inutilisable (absolu non
-  /// résoluble, remontée `..`, séparateur Windows résiduel…).
-  String? _normaliser(String brut, RacineMedia racine) {
-    var chemin = MediaService.versCheminStocke(brut.trim());
-    if (MediaService.estCheminAbsolu(chemin)) {
-      final relatif = MigrationCheminsMedias.versRelatif(
-        chemin,
-        racine,
-        racineSupport: racineSupport,
-      );
-      if (relatif == null) return null;
-      chemin = relatif;
-    }
+  /// Chemin relatif normalisé, ou `null` s'il est inutilisable (absolu,
+  /// remontée `..`, séparateur Windows résiduel…).
+  String? _normaliser(String brut) {
+    final chemin = MediaService.versCheminStocke(brut.trim());
+    if (MediaService.estCheminAbsolu(chemin)) return null;
     final segments = chemin.split('/');
     if (chemin.isEmpty ||
         segments.any((s) => s.isEmpty || s == '.' || s == '..') ||

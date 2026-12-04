@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -25,15 +25,13 @@ import 'groupe_echange_entete.dart';
 /// de lecture / version, puis ouvre le dialogue de récapitulatif).
 Future<void> ouvrirImportBilan(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  final picked = await FilePicker.pickFiles(
+  final picked = await FilePicker.pickFile(
     dialogTitle: 'Choisir un fichier d\'échange',
     type: FileType.any,
-    withData: false,
   );
-  final chemin = picked?.files.single.path;
-  if (chemin == null) return;
+  if (picked == null) return;
 
-  if (!chemin.toLowerCase().endsWith(AppConstants.bilanExchangeExtension)) {
+  if (!picked.name.toLowerCase().endsWith(AppConstants.bilanExchangeExtension)) {
     showAppSnackBar(
         messenger,
         'Fichier non reconnu (attendu : '
@@ -45,12 +43,12 @@ Future<void> ouvrirImportBilan(BuildContext context, WidgetRef ref) async {
   FichierEchangeBilan fichier;
   try {
     // Fichier non fiable : taille contrôlée AVANT de le lire en mémoire.
-    if (await File(chemin).length() > FichierEchangeBilan.maxCaracteres) {
+    if ((await picked.length() ?? 0) > FichierEchangeBilan.maxCaracteres) {
       showAppSnackBar(messenger, 'Fichier trop volumineux.',
           type: TypeMessage.erreur);
       return;
     }
-    final contenu = await File(chemin).readAsString();
+    final contenu = utf8.decode(await picked.readAsBytes());
     fichier = FichierEchangeBilan.decode(contenu);
   } on VersionEchangeException catch (e) {
     showAppSnackBar(messenger, e.toString(), type: TypeMessage.erreur);

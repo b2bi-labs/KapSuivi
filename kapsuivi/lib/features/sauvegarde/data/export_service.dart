@@ -10,7 +10,6 @@ import 'package:pointycastle/export.dart' show SHA256Digest;
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
-import '../../../core/security/encryption_service.dart';
 import '../../../core/security/format_enc.dart';
 import 'format/format_ksbak.dart';
 import 'format/metadonnees_ksbak.dart';
@@ -80,9 +79,8 @@ class ExportService {
     required this.racineSupport,
     required this.dossierTemporaire,
     required this.passes,
-    required this.chiffreur,
     required this.cleBase,
-    required this.clesMedias,
+    required this.cleMedias,
     this.appVersion = AppConstants.appVersion,
     this.seuilMemoire = seuilMemoireDefaut,
   });
@@ -103,11 +101,10 @@ class ExportService {
   final Directory dossierTemporaire;
 
   final PassRepository passes;
-  final EncryptionService chiffreur;
   final Future<Uint8List> Function() cleBase;
 
-  /// Clé courante d'abord, puis les précédentes pendant une migration.
-  final Future<List<Uint8List>> Function() clesMedias;
+  /// Clé des fichiers .enc (la même que celle de la base).
+  final Future<Uint8List> Function() cleMedias;
   final String appVersion;
 
   File get _fichierBase =>
@@ -171,7 +168,7 @@ class ExportService {
       final ResultatRecensement recense;
       final int schema;
       try {
-        final rec = Recensement(base, racineSupport: racineSupport.path);
+        final rec = Recensement(base);
         await rec.elaguer();
         await base.customStatement('VACUUM');
         recense = await rec.calculer();
@@ -183,7 +180,7 @@ class ExportService {
       final manquants = <String>[];
       final illisibles = <String>[];
       final anomalies = [...recense.anomalies];
-      final cles = await clesMedias();
+      final cleDesMedias = await cleMedias();
 
       // Empreinte SHA-256 de chaque entrée, calculée pendant l'écriture.
       final empreintes = <String, String>{};
@@ -205,7 +202,7 @@ class ExportService {
           tailleMax: await f.length(),
           contenu: _empreinter(
             'media/$rel',
-            () => _clair(f, 'media/$rel', cles, illisibles),
+            () => _clair(f, 'media/$rel', cleDesMedias, illisibles),
             empreintes,
           ),
         ));
@@ -501,11 +498,11 @@ class ExportService {
   Stream<List<int>> _clair(
     File f,
     String chemin,
-    List<Uint8List> cles,
+    Uint8List cle,
     List<String> illisibles,
   ) async* {
     try {
-      yield FormatEnc.dechiffrer(chiffreur, await f.readAsBytes(), cles).clair;
+      yield FormatEnc.dechiffrer(await f.readAsBytes(), cle);
     } on FormatEncInvalideException {
       // Entrée vide : ignorée à la restauration. Un média illisible ne doit pas
       // empêcher toute sauvegarde.

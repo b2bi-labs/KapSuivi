@@ -12,16 +12,9 @@ import 'encryption_service.dart';
 /// le **même exemplaire** que celui de la mémoire, sans copie : ne pas le
 /// modifier ni le conserver.
 class GestionnaireCles {
-  /// [anciennesClesMedias] fournit les clés précédentes pendant une migration
-  /// de format ; absent hors migration. Le déchiffrement les essaie après la clé
-  /// courante (Requirement 16.5).
-  GestionnaireCles(
-    this._encryption, {
-    Future<List<Uint8List>> Function()? anciennesClesMedias,
-  }) : _anciennes = anciennesClesMedias;
+  GestionnaireCles(this._encryption);
 
   final EncryptionService _encryption;
-  final Future<List<Uint8List>> Function()? _anciennes;
 
   /// Clé SQLCipher (32 octets). Lève [CleVerrouilleeException] avant la saisie
   /// du PIN.
@@ -29,14 +22,4 @@ class GestionnaireCles {
 
   /// Clé des fichiers `.enc` (32 octets), la même que celle de la base.
   Future<Uint8List> clePourMedias() async => _encryption.cleMaitre;
-
-  /// Clés à essayer pour **lire** un média : la courante en premier (rang 0),
-  /// puis les précédentes pendant une migration. L'écriture n'utilise jamais
-  /// que [clePourMedias].
-  Future<List<Uint8List>> clesPourLectureMedias() async {
-    return [
-      await clePourMedias(),
-      ...?await _anciennes?.call(),
-    ];
-  }
 }

@@ -6,6 +6,18 @@ import 'package:kapsuivi/core/database/app_database.dart';
 import 'package:kapsuivi/core/security/encryption_service.dart';
 import 'package:kapsuivi/core/utils/media_service.dart';
 import 'package:kapsuivi/features/bilan/data/repositories/fond_body_chart_repository.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+class _CheminsFaux extends PathProviderPlatform with MockPlatformInterfaceMixin {
+  _CheminsFaux(this.dossier);
+  final String dossier;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => dossier;
+}
 
 /// Comptage de références et suppression d'un fond (design §9.3).
 void main() {
@@ -72,9 +84,12 @@ void main() {
   test('fond importé sans référence : le fichier est supprimé aussi',
       () async {
     final dir = await Directory.systemTemp.createTemp('fond_test');
-    final fichier = File('${dir.path}/fd-3.png');
+    PathProviderPlatform.instance = _CheminsFaux(dir.path);
+    // Les chemins de fonds importés sont relatifs à Application Support.
+    final fichier = File('${dir.path}/body_charts/fd-3.png');
+    await fichier.parent.create(recursive: true);
     await fichier.writeAsBytes([1, 2, 3]);
-    await insererFond('fd-3', origine: 'importe', imagePath: fichier.path);
+    await insererFond('fd-3', origine: 'importe', imagePath: 'body_charts/fd-3.png');
 
     expect(await repo.supprimer('fd-3'), isTrue);
     expect(await fichier.exists(), isFalse);

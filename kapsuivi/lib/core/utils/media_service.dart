@@ -27,10 +27,9 @@ class MediaPickerResult {
 /// Pensé pour être générique : [saveEncrypted] / [readDecrypted] fonctionnent
 /// pour n'importe quel type de média (photo, vidéo courte...).
 class MediaService {
-  MediaService(this._encryption, {GestionnaireCles? cles})
-      : _cles = cles ?? GestionnaireCles(_encryption);
+  MediaService(EncryptionService encryption, {GestionnaireCles? cles})
+      : _cles = cles ?? GestionnaireCles(encryption);
 
-  final EncryptionService _encryption;
   final GestionnaireCles _cles;
   static final _picker = ImagePicker();
 
@@ -45,8 +44,7 @@ class MediaService {
   //    (ex. `avatars/<uuid>.enc`) ;
   //  - fichier non chiffré : relatif à `<Application Support>/`
   //    (ex. `body_charts/<uuid>.png`).
-  // Un chemin **absolu** (anciennes bases, avant migration) reste accepté tel
-  // quel en lecture, pour que la migration puisse être rejouée sans risque.
+  // Un chemin absolu est refusé : il ne peut venir que d'une base polluée.
 
   /// Vrai pour un chemin absolu (Unix, `C:\…`, `C:/…` ou UNC).
   static bool estCheminAbsolu(String chemin) =>
@@ -77,13 +75,9 @@ class MediaService {
     }
   }
 
-  Future<File> _fichierChiffre(String chemin) async {
-    if (estCheminAbsolu(chemin)) return File(chemin);
-    return _mediaFile(chemin);
-  }
+  Future<File> _fichierChiffre(String chemin) => _mediaFile(chemin);
 
   Future<File> _fichierClair(String chemin) async {
-    if (estCheminAbsolu(chemin)) return File(chemin);
     _exigerCheminSur(chemin);
     final base = await getApplicationSupportDirectory();
     return File(p.join(base.path, chemin));
@@ -93,7 +87,7 @@ class MediaService {
   /// Retourne le chemin **relatif** à stocker en base (`<relativePath>.enc`).
   Future<String> saveEncrypted(Uint8List bytes, String relativePath) async {
     final key = await _cles.clePourMedias();
-    final encrypted = FormatEnc.chiffrer(_encryption, bytes, key);
+    final encrypted = FormatEnc.chiffrer(bytes, key);
     final stocke = versCheminStocke('$relativePath.enc');
     final dest = await _mediaFile(stocke);
     await dest.parent.create(recursive: true);
@@ -106,19 +100,16 @@ class MediaService {
   }
 
   /// Lit et déchiffre le média chiffré désigné par [chemin] (relatif à
-  /// `media/`, ou absolu pour une base non encore migrée).
+  /// `media/`).
   /// Retourne null si le fichier n'existe pas.
   Future<Uint8List?> readDecrypted(String chemin) async {
     final file = await _fichierChiffre(chemin);
     if (!await file.exists()) return null;
     final encrypted = await file.readAsBytes();
-    if (encrypted.length < FormatEnc.tailleMinV0) {
+    if (encrypted.length < FormatEnc.tailleMin) {
       throw const FormatException('Fichier média chiffré invalide.');
     }
-    // Clé courante d'abord, puis les précédentes pendant une migration ;
-    // formats versionné et historique acceptés (Requirement 16.5).
-    final cles = await _cles.clesPourLectureMedias();
-    return FormatEnc.dechiffrer(_encryption, encrypted, cles).clair;
+    return FormatEnc.dechiffrer(encrypted, await _cles.clePourMedias());
   }
 
   /// Déchiffre un média vers un fichier temporaire en clair (utile pour la
@@ -328,7 +319,7 @@ class MediaService {
   Future<void> deleteUnencrypted(String chemin) async {
     // Un chemin relatif douteux (hérité d'une base polluée) n'est jamais
     // supprimé : on ne touche à aucun fichier hors du dossier de l'application.
-    if (!estCheminAbsolu(chemin) && !cheminRelatifSur(chemin)) return;
+    if (!cheminRelatifSur(chemin)) return;
     final file = await _fichierClair(chemin);
     if (await file.exists()) await file.delete();
   }

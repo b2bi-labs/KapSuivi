@@ -5,10 +5,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-// ignore: implementation_imports
-import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart'
+    show FlutterSecureStorage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/core/database/app_database.dart';
 import 'package:kapsuivi/core/security/encryption_service.dart';
@@ -30,20 +29,29 @@ class _SelecteurFaux extends FilePickerPlatform with MockPlatformInterfaceMixin 
   Uint8List? octets;
 
   @override
-  Future<String?> saveFile({
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
     String? dialogTitle,
-    String? fileName,
     String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Uint8List? bytes,
-    bool lockParentWindow = false,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async {
     octets = bytes;
-    return chemin;
+    final c = chemin;
+    if (c == null) return null;
+    // Comme le vrai plugin : le fichier est créé à l'emplacement choisi, mais
+    // seulement sous le dossier temporaire (les chemins fictifs des tests
+    // mobiles, comme /x.ksbak, ne doivent rien écrire).
+    if (File(c).absolute.path.startsWith(Directory.systemTemp.path)) {
+      await File(c).writeAsBytes(bytes);
+    }
+    return Uri.file(c);
   }
 }
-
 class _CheminsFaux extends PathProviderPlatform with MockPlatformInterfaceMixin {
   _CheminsFaux(this.dossier);
   final String dossier;

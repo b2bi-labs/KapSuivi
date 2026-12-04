@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/security/encryption_service.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../data/recensement.dart';
 import '../data/restauration_service.dart';
@@ -107,7 +106,6 @@ class _EcranConfirmationState extends ConsumerState<EcranConfirmationRestauratio
       final racine = await ref.read(racineSupportProvider.future);
       final service = RestaurationService(
         racineSupport: racine,
-        chiffreur: ref.read(encryptionServiceProvider),
         schemaVersionCourant: AppDatabase.versionSchema,
       );
       final marqueur = await service.marqueur.lire();

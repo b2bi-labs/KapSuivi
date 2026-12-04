@@ -70,7 +70,6 @@ class EncryptionService {
     // resetOnError à false : une erreur du Keystore ne doit JAMAIS effacer les
     // secrets en silence (la clé de la base serait perdue).
     aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
       resetOnError: false,
     ),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
@@ -327,36 +326,6 @@ class EncryptionService {
   static Uint8List _hmac(Uint8List cle, Uint8List donnees) {
     final mac = HMac(SHA256Digest(), 64)..init(KeyParameter(cle));
     return mac.process(donnees);
-  }
-
-  // ── Chiffrement fichiers (anciens formats AES-GCM) ───────────────────────
-
-  /// Chiffre des données en AES-256-GCM. Retourne [iv (12) + ciphertext + tag (16)].
-  ///
-  /// [aad] : données associées authentifiées sans être chiffrées (vide par
-  /// défaut, comme dans l'ancien format des fichiers .enc).
-  Uint8List encryptBytes(Uint8List plaintext, Uint8List key, {Uint8List? aad}) {
-    final iv = _aleatoire(12);
-    final cipher = GCMBlockCipher(AESEngine())
-      ..init(
-        true,
-        AEADParameters(KeyParameter(key), 128, iv, aad ?? Uint8List(0)),
-      );
-    final ciphertext = cipher.process(plaintext);
-    // Format : iv (12) + ciphertext+tag (n+16)
-    return Uint8List.fromList([...iv, ...ciphertext]);
-  }
-
-  /// Déchiffre des données AES-256-GCM (format iv+tag+ciphertext).
-  Uint8List decryptBytes(Uint8List encrypted, Uint8List key, {Uint8List? aad}) {
-    final iv = encrypted.sublist(0, 12);
-    final ciphertext = encrypted.sublist(12);
-    final cipher = GCMBlockCipher(AESEngine())
-      ..init(
-        false,
-        AEADParameters(KeyParameter(key), 128, iv, aad ?? Uint8List(0)),
-      );
-    return cipher.process(ciphertext);
   }
 
   // ── Utilitaires privés ───────────────────────────────────────────────────

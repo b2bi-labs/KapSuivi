@@ -50,11 +50,11 @@ class Appareil {
   Future<void> ecrireMedia(String rel, Uint8List clair) async {
     final f = fichierMedia(rel);
     await f.parent.create(recursive: true);
-    await f.writeAsBytes(FormatEnc.chiffrer(enc, clair, cle));
+    await f.writeAsBytes(FormatEnc.chiffrer(clair, cle));
   }
 
   Future<Uint8List> lireMedia(String rel) async =>
-      FormatEnc.dechiffrer(enc, await fichierMedia(rel).readAsBytes(), [cle]).clair;
+      FormatEnc.dechiffrer(await fichierMedia(rel).readAsBytes(), cle);
 
   /// 1 patient (avec avatar), 1 traitement, 1 bilan avec 2 photos, 1 fond
   /// importé, 1 modèle ; fichiers correspondants sur disque.
@@ -134,9 +134,8 @@ class Appareil {
         racineSupport: dossier,
         dossierTemporaire: temp ?? Directory('${dossier.path}/exports'),
         passes: passes,
-        chiffreur: enc,
         cleBase: () async => cle,
-        clesMedias: () async => [cle],
+        cleMedias: () async => cle,
         seuilMemoire: seuilMemoire ?? ExportService.seuilMemoireDefaut,
       );
 

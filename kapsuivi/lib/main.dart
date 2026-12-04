@@ -37,15 +37,13 @@ void main() async {
   final encryption = EncryptionService();
 
   // Restauration interrompue ou en attente : état rétabli AVANT d'ouvrir la base
-  // et avant toute migration (spec sauvegarde-restauration, design §7 et §14.3).
-  // `confirmationRequise` sera traité par l'écran de confirmation (tâche T12) ;
-  // en attendant, les `bak_*` sont conservés et les migrations restent
-  // suspendues (`MigrationFormatMedias` refuse tant qu'ils existent).
+  // (spec sauvegarde-restauration, design §7 et §14.3). `confirmationRequise`
+  // est traité par l'écran de confirmation (tâche T12) ; les `bak_*` sont
+  // conservés tant que l'utilisateur n'a pas décidé.
   var lancement = LancementRestauration.aucune;
   try {
     lancement = await RestaurationService(
       racineSupport: await getApplicationSupportDirectory(),
-      chiffreur: encryption,
       schemaVersionCourant: AppDatabase.versionSchema,
     ).reprendreAuLancement();
   } catch (_) {}

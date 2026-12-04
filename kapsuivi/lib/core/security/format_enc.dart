@@ -3,23 +3,7 @@ import 'dart:typed_data';
 
 import 'package:pointycastle/export.dart';
 
-import 'encryption_service.dart';
-
-/// Résultat d'un déchiffrement de fichier `.enc` : le clair, la version du
-/// format lue et le rang de la clé qui a réussi (0 = clé courante).
-class ResultatEnc {
-  const ResultatEnc(this.clair, this.version, this.indexCle);
-
-  final Uint8List clair;
-
-  /// 0 = ancien format sans octet de version ; 1 et plus = formats versionnés.
-  final int version;
-
-  /// Rang dans la liste de clés fournie (0 = courante, 1 = précédente…).
-  final int indexCle;
-}
-
-/// Le contenu n'est pas un fichier `.enc` valide pour aucune des clés fournies.
+/// Le contenu n'est pas un fichier `.enc` valide pour la clé fournie.
 class FormatEncInvalideException implements Exception {
   const FormatEncInvalideException(this.message);
   final String message;
@@ -28,27 +12,15 @@ class FormatEncInvalideException implements Exception {
   String toString() => 'Fichier chiffré invalide : $message';
 }
 
-/// Format des fichiers `.enc` (médias chiffrés au repos). Spec
-/// `sauvegarde-restauration`, Requirement 16.5 et design §14.2.
+/// Format des fichiers `.enc` (médias chiffrés au repos) : version 2,
+/// `[2][nonce (12)][ciphertext+tag]`, ChaCha20-Poly1305 (RFC 8439), l'octet de
+/// version étant la donnée associée authentifiée.
 ///
-/// - **Version 0** (historique, sans octet de version) :
-///   `[iv (12)][ciphertext+tag]`, AES-256-GCM, sans donnée associée.
-/// - **Version 1** : `[1][iv (12)][ciphertext+tag]`, AES-256-GCM, avec l'octet
-///   de version comme donnée associée.
-/// - **Version 2** (courante) : `[2][nonce (12)][ciphertext+tag]`,
-///   ChaCha20-Poly1305 (RFC 8439), avec l'octet de version comme donnée
-///   associée.
-///
-/// **Pourquoi la version 2.** L'AES-GCM de `pointycastle` (Dart pur) ne
-/// déchiffre qu'à environ 0,8 Mo/s (mesuré, JIT) ; ChaCha20-Poly1305 atteint
-/// environ 35 Mo/s dans les mêmes conditions. Le temps d'une sauvegarde, d'une
-/// restauration ou d'une migration de plusieurs centaines de photos en dépend.
-///
-/// La lecture accepte les trois versions, l'écriture produit toujours la
-/// version courante. Un fichier est reconnu **par essai** : si le premier octet
-/// vaut 1 ou 2, la version correspondante est tentée d'abord, puis la version 0
-/// (un ancien fichier dont l'IV commence par 1 ou 2 est ainsi relu
-/// correctement ; l'essai raté ne coûte qu'un déchiffrement).
+/// Les formats historiques (version 0 sans octet de version, version 1, tous deux
+/// en AES-GCM) ne sont plus lus : la restauration d'une sauvegarde `.ksbak` a
+/// tout réécrit en version 2 (spec `securite-cles`, tâche 5.2). ChaCha20 a été
+/// préféré à l'AES-GCM de `pointycastle` (Dart pur, environ 0,8 Mo/s contre
+/// environ 35 Mo/s mesurés en JIT).
 class FormatEnc {
   FormatEnc._();
 
@@ -57,28 +29,19 @@ class FormatEnc {
   static const _tailleNonce = 12;
   static const _tailleTag = 16;
 
-  /// Taille minimale d'un fichier de version 0.
-  static const tailleMinV0 = _tailleNonce + _tailleTag;
+  /// Taille minimale d'un fichier (clair vide).
+  static const tailleMin = 1 + _tailleNonce + _tailleTag;
 
-  /// Taille minimale d'un fichier versionné (versions 1 et 2).
-  static const tailleMinVersionne = 1 + _tailleNonce + _tailleTag;
+  /// Surcoût d'un fichier par rapport au clair.
+  static const surcout = tailleMin;
 
-  /// Surcoût d'un fichier de la version courante par rapport au clair.
-  static const surcoutCourant = 1 + _tailleNonce + _tailleTag;
-
-  /// Chiffre [clair] avec [cle] au format de la version courante.
-  /// [chiffreur] n'est utilisé que pour les anciennes versions (AES-GCM) ; il
-  /// reste en paramètre pour que les appelants n'aient pas à changer.
-  static Uint8List chiffrer(
-    EncryptionService chiffreur,
-    Uint8List clair,
-    Uint8List cle,
-  ) {
+  /// Chiffre [clair] avec [cle].
+  static Uint8List chiffrer(Uint8List clair, Uint8List cle) {
     final nonce = _nonceAleatoire();
     final aead = ChaCha20Poly1305(ChaCha7539Engine(), Poly1305())
       ..init(
         true,
-        AEADParameters(KeyParameter(cle), 128, nonce, _aad(versionCourante)),
+        AEADParameters(KeyParameter(cle), 128, nonce, _aad),
       );
     final sortie = Uint8List(1 + _tailleNonce + aead.getOutputSize(clair.length));
     sortie[0] = versionCourante;
@@ -88,54 +51,37 @@ class FormatEnc {
     return Uint8List.sublistView(sortie, 0, 1 + _tailleNonce + n);
   }
 
-  /// Déchiffre [donnees] avec la première clé de [cles] qui convient (rang 0 =
-  /// clé courante). Lève [FormatEncInvalideException] si aucune ne convient.
-  static ResultatEnc dechiffrer(
-    EncryptionService chiffreur,
-    Uint8List donnees,
-    List<Uint8List> cles,
-  ) {
-    if (donnees.length < tailleMinV0) {
+  /// Déchiffre [donnees] avec [cle]. Lève [FormatEncInvalideException] si le
+  /// fichier est trop court, d'une autre version, altéré, ou si la clé ne
+  /// convient pas.
+  static Uint8List dechiffrer(Uint8List donnees, Uint8List cle) {
+    if (donnees.length < tailleMin) {
       throw const FormatEncInvalideException('fichier trop court');
     }
-    if (donnees.length >= tailleMinVersionne) {
-      final corps = Uint8List.sublistView(donnees, 1);
-      switch (donnees[0]) {
-        case 2:
-          for (var i = 0; i < cles.length; i++) {
-            final clair = _essayer(() => _ouvrirChaCha(corps, cles[i], 2));
-            if (clair != null) return ResultatEnc(clair, 2, i);
-          }
-        case 1:
-          for (var i = 0; i < cles.length; i++) {
-            final clair = _essayer(
-              () => chiffreur.decryptBytes(corps, cles[i], aad: _aad(1)),
-            );
-            if (clair != null) return ResultatEnc(clair, 1, i);
-          }
-      }
+    if (donnees[0] != versionCourante) {
+      throw FormatEncInvalideException('version ${donnees[0]} non prise en charge');
     }
-    for (var i = 0; i < cles.length; i++) {
-      final clair = _essayer(() => chiffreur.decryptBytes(donnees, cles[i]));
-      if (clair != null) return ResultatEnc(clair, 0, i);
+    final clair = _essayer(() => _ouvrir(Uint8List.sublistView(donnees, 1), cle));
+    if (clair == null) {
+      throw const FormatEncInvalideException(
+        'authentification impossible (clé inconnue ou fichier altéré)',
+      );
     }
-    throw const FormatEncInvalideException(
-      'authentification impossible (clé inconnue ou fichier altéré)',
-    );
+    return clair;
   }
 
-  /// Taille du clair d'un fichier **de la version courante** de [tailleFichier]
-  /// octets (sans le déchiffrer), ou `null` s'il est trop court.
-  static int? tailleClairCourante(int tailleFichier) =>
-      tailleFichier < tailleMinVersionne ? null : tailleFichier - surcoutCourant;
+  /// Taille du clair d'un fichier de [tailleFichier] octets (sans le
+  /// déchiffrer), ou `null` s'il est trop court.
+  static int? tailleClair(int tailleFichier) =>
+      tailleFichier < tailleMin ? null : tailleFichier - surcout;
 
-  static Uint8List _ouvrirChaCha(Uint8List corps, Uint8List cle, int version) {
+  static Uint8List _ouvrir(Uint8List corps, Uint8List cle) {
     final nonce = Uint8List.sublistView(corps, 0, _tailleNonce);
     final chiffre = Uint8List.sublistView(corps, _tailleNonce);
     final aead = ChaCha20Poly1305(ChaCha7539Engine(), Poly1305())
       ..init(
         false,
-        AEADParameters(KeyParameter(cle), 128, nonce, _aad(version)),
+        AEADParameters(KeyParameter(cle), 128, nonce, _aad),
       );
     final sortie = Uint8List(aead.getOutputSize(chiffre.length));
     var n = aead.processBytes(chiffre, 0, chiffre.length, sortie, 0);
@@ -150,7 +96,7 @@ class FormatEnc {
     );
   }
 
-  static Uint8List _aad(int version) => Uint8List.fromList([version]);
+  static final Uint8List _aad = Uint8List.fromList([versionCourante]);
 
   /// Exécute un déchiffrement ; `null` si l'authentification échoue.
   static Uint8List? _essayer(Uint8List Function() action) {

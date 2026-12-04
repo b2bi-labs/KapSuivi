@@ -8,9 +8,9 @@
 | Base de données | Drift + sqlite3 3.x (SQLCipher) | Base chiffrée AES-256 au repos |
 | Moteur SQLite | sqlite3 ^3.0.0, variante SQLCipher via `hooks` | plus de sqlite3_flutter_libs / sqlcipher_flutter_libs |
 | Stockage médias | Fichiers `.enc` chiffrés dans `media/` | sous le dossier **Application Support** (voir ci-dessous) ; exception : fonds de body chart **non chiffrés** dans `body_charts/` (`MediaService.saveUnencrypted`) |
-| Chiffrement médias/export | ChaCha20-Poly1305 (PointyCastle), `.enc` version 2 (`FormatEnc`) ; AES-256-GCM en lecture seule pour les versions 0 et 1 | via `MediaService.saveEncrypted/readDecrypted` |
+| Chiffrement médias/export | ChaCha20-Poly1305 (PointyCastle), `.enc` version 2 (`FormatEnc`)  | via `MediaService.saveEncrypted/readDecrypted` |
 | Clé maître | 256 bits aléatoire, **enveloppée par le PIN** (ChaCha20-Poly1305), enveloppe en secure storage | appliquée via `PRAGMA key` à l'ouverture, après la saisie du PIN ; voir `.kiro/specs/securite-cles/tasks.md` |
-| Stockage clés | flutter_secure_storage | Keystore Android / Secure Enclave iOS |
+| Stockage clés | flutter_secure_storage ^11.2 | Keystore Android / DPAPI Windows / Keychain iOS ; sans `encryptedSharedPreferences` (retiré en v11). `file_picker` ^13 : `saveFile` exige les octets et écrit lui-même, `pickFile` renvoie un `PlatformFile` (lire par `readAsByteStream`, le chemin peut manquer) |
 | Auth | PIN 8 chiffres + biométrie (à chaud seulement) | local_auth ; PBKDF2-HMAC-SHA256 250 000 itérations : natif Android (`SecretKeyFactory`, canal `fr.kapsuivi/kdf`), Dart pur en isolate ailleurs ; PIN obligatoire au démarrage à froid |
 | State management | Riverpod | Providers + StreamProviders réactifs |
 | Navigation | go_router | ShellRoute + guards auth |

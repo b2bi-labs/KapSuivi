@@ -72,7 +72,6 @@ void main() {
     instanceBAvant = (await b.db.select(b.db.instances).getSingle()).instanceId;
     service = RestaurationService(
       racineSupport: b.dossier,
-      chiffreur: b.enc,
       schemaVersionCourant: b.db.schemaVersion,
     );
   });
@@ -115,7 +114,7 @@ void main() {
     expect(await b.lireMedia('bilans/m1.enc'), Appareil.photo1);
     expect(await b.lireMedia('bilans/m2.enc'), Appareil.photo2);
     final brut = await dans('media/bilans/m1.enc').readAsBytes();
-    expect(() => FormatEnc.dechiffrer(b.enc, brut, [a.cle]),
+    expect(() => FormatEnc.dechiffrer(brut, a.cle),
         throwsA(isA<FormatEncInvalideException>()));
     expect(await dans('body_charts/f1.png').readAsBytes(), Appareil.fondImage);
 
@@ -176,7 +175,6 @@ void main() {
       () async {
     final petit = RestaurationService(
       racineSupport: b.dossier,
-      chiffreur: b.enc,
       schemaVersionCourant: b.db.schemaVersion,
       seuilMemoire: 1024, // la base de test dépasse ce seuil
     );
@@ -307,7 +305,6 @@ void main() {
   test('espace insuffisant : refusé avant toute modification', () async {
     final petit = RestaurationService(
       racineSupport: b.dossier,
-      chiffreur: b.enc,
       schemaVersionCourant: b.db.schemaVersion,
       espaceLibre: () async => 10,
     );

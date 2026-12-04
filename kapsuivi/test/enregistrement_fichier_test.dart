@@ -1,40 +1,47 @@
-// Enregistrement via le sélecteur de fichier : sur Android / iOS les octets
-// sont obligatoires et le plugin écrit lui-même ; sur desktop on écrit au
-// chemin choisi (extension ajoutée si besoin).
+// Enregistrement via le sélecteur de fichier : depuis file_picker 12, les octets
+// sont obligatoires et le plugin écrit lui-même partout ; sur desktop,
+// l'extension est ajoutée au fichier écrit si l'utilisateur l'a omise.
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-// ignore: implementation_imports
-import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/core/utils/enregistrement_fichier.dart';
 // ignore: depend_on_referenced_packages
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 class _SelecteurFaux extends FilePickerPlatform with MockPlatformInterfaceMixin {
-  _SelecteurFaux(this.chemin);
+  _SelecteurFaux(this.chemin, {this.ecrire = true});
 
   final String? chemin;
+
+  /// Comme le vrai plugin : il écrit les octets au chemin choisi.
+  final bool ecrire;
   Uint8List? octetsRecus;
   String? nomRecu;
+  String? mimeRecu;
 
   @override
-  Future<String?> saveFile({
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
     String? dialogTitle,
-    String? fileName,
     String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Uint8List? bytes,
-    bool lockParentWindow = false,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async {
     octetsRecus = bytes;
     nomRecu = fileName;
-    return chemin;
+    mimeRecu = mimeType;
+    final c = chemin;
+    if (c == null) return null;
+    if (ecrire) await File(c).writeAsBytes(bytes);
+    return Uri.file(c);
   }
 }
-
 void main() {
   late Directory temp;
   final octets = Uint8List.fromList([1, 2, 3]);
@@ -43,7 +50,7 @@ void main() {
   tearDown(() => temp.deleteSync(recursive: true));
 
   test('mobile : octets fournis au sélecteur, aucun fichier réécrit', () async {
-    final faux = _SelecteurFaux('${temp.path}/choisi.ksmodele');
+    final faux = _SelecteurFaux('${temp.path}/choisi.ksmodele', ecrire: false);
     FilePickerPlatform.instance = faux;
 
     final chemin = await enregistrerAvecSelecteur(
@@ -56,12 +63,12 @@ void main() {
 
     expect(faux.octetsRecus, octets); // obligatoire sur Android
     expect(faux.nomRecu, 'base.ksmodele');
-    expect(chemin, '${temp.path}/choisi.ksmodele');
+    expect(chemin, Uri.file('${temp.path}/choisi.ksmodele').toFilePath());
     // Le plugin écrit sur mobile : l'application n'écrit rien.
     expect(File(chemin!).existsSync(), isFalse);
   });
 
-  test('desktop : pas d\'octets au sélecteur, écriture + extension ajoutée',
+  test('desktop : octets au sélecteur, extension ajoutée au fichier écrit',
       () async {
     final faux = _SelecteurFaux('${temp.path}/sans_extension');
     FilePickerPlatform.instance = faux;
@@ -74,9 +81,10 @@ void main() {
       desktop: true,
     );
 
-    expect(faux.octetsRecus, isNull);
-    expect(chemin, '${temp.path}/sans_extension.ksmodele');
+    expect(faux.octetsRecus, octets);
+    expect(chemin, Uri.file('${temp.path}/sans_extension.ksmodele').toFilePath());
     expect(File(chemin!).readAsBytesSync(), octets);
+    expect(File('${temp.path}/sans_extension').existsSync(), isFalse);
   });
 
   test('desktop : extension déjà présente (casse ignorée) non doublée',
@@ -89,7 +97,7 @@ void main() {
       extension: '.pdf',
       desktop: true,
     );
-    expect(chemin, '${temp.path}/Bilan.PDF');
+    expect(chemin, Uri.file('${temp.path}/Bilan.PDF').toFilePath());
     expect(File(chemin!).existsSync(), isTrue);
   });
 

@@ -113,12 +113,20 @@ class OperationSauvegardeController extends StateNotifier<EtatOperation> {
 
     File? destination;
     if (desktop) {
-      final chemin = await FilePicker.saveFile(
+      // `saveFile` exige des octets et écrit lui-même : on lui donne un fichier
+      // vide à l'emplacement choisi, que l'export remplit ensuite en flux.
+      final uri = await FilePicker.saveFile(
         dialogTitle: 'Enregistrer la sauvegarde',
         fileName: nom,
+        bytes: Uint8List(0),
       );
-      if (chemin == null) return; // annulé
-      destination = File(chemin.toLowerCase().endsWith('.ksbak') ? chemin : '$chemin.ksbak');
+      if (uri == null) return; // annulé
+      var chemin = uri.toFilePath();
+      if (!chemin.toLowerCase().endsWith('.ksbak')) {
+        await File(chemin).rename('$chemin.ksbak');
+        chemin = '$chemin.ksbak';
+      }
+      destination = File(chemin);
     }
 
     _demarrer(TypeOperation.export, 'Préparation de la copie de la base');
@@ -131,9 +139,8 @@ class OperationSauvegardeController extends StateNotifier<EtatOperation> {
         racineSupport: racine,
         dossierTemporaire: tmp,
         passes: passes,
-        chiffreur: enc,
         cleBase: () => cles.clePourBase(),
-        clesMedias: cles.clesPourLectureMedias,
+        cleMedias: cles.clePourMedias,
       );
       final nomPraticien = praticien?.nomPrenom ?? '';
       final nomAppareil = _nomAppareil();
@@ -210,7 +217,6 @@ class OperationSauvegardeController extends StateNotifier<EtatOperation> {
     final cles = GestionnaireCles(enc);
     final service = RestaurationService(
       racineSupport: racine,
-      chiffreur: enc,
       schemaVersionCourant: AppDatabase.versionSchema,
     );
 

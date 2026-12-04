@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/ouverture_session.dart';
 import '../../../../core/security/auth_service.dart';
 import '../../../../core/security/encryption_service.dart';
 
@@ -288,7 +287,7 @@ final authNotifierProvider = ChangeNotifierProvider<AuthNotifier>((ref) {
     ref.watch(authServiceProvider),
     ouvrirBase: () async {
       if (ref.read(baseOuverteProvider) != null) return;
-      final db = await ouvrirBaseEtMigrer(ref.read(encryptionServiceProvider));
+      final db = await openAppDatabase(ref.read(encryptionServiceProvider));
       ref.read(baseOuverteProvider.notifier).state = db;
     },
     surErreur: (e) => ref.read(erreurDemarrageProvider.notifier).state = e,

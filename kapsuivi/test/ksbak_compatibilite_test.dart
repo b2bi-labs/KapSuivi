@@ -72,7 +72,6 @@ void main() {
       await b.seed(uuidPatient: 'pB');
       final service = RestaurationService(
         racineSupport: b.dossier,
-        chiffreur: b.enc,
         schemaVersionCourant: b.db.schemaVersion,
       );
 
@@ -111,7 +110,6 @@ void main() {
       });
       final service = RestaurationService(
         racineSupport: b.dossier,
-        chiffreur: b.enc,
         schemaVersionCourant: b.db.schemaVersion,
       );
       await expectLater(

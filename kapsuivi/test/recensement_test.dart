@@ -238,10 +238,11 @@ void main() {
     expect(r.anomalies, hasLength(4));
   });
 
-  test('ancien chemin absolu converti en relatif', () async {
+  test('chemin absolu (ancien format) : ignoré et signalé', () async {
     await patient('p1', avatar: '/data/x/files/media/avatars/p1.enc');
-    final r = await Recensement(db, racineSupport: '/data/x/files').calculer();
-    expect(r.cheminsMedias, ['avatars/p1.enc']);
+    final r = await Recensement(db).calculer();
+    expect(r.cheminsMedias, isEmpty);
+    expect(r.anomalies, hasLength(1));
   });
 
   test('compteurs : aller-retour JSON', () async {

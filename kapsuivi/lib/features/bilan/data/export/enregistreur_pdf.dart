@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/enregistrement_fichier.dart';
 import 'bilan_pdf_service.dart';
@@ -22,8 +21,7 @@ class EnregistreurPdf {
       nomFichier: pdf.nomFichier,
       octets: pdf.octets,
       extension: '.pdf',
-      type: FileType.custom,
-      extensionsAutorisees: const ['pdf'],
+      mimeType: 'application/pdf',
     );
   }
 }

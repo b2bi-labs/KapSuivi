@@ -31,7 +31,6 @@ class AuthService {
   final _storage = const FlutterSecureStorage(
     // resetOnError à false : voir EncryptionService.
     aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
       resetOnError: false,
     ),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),

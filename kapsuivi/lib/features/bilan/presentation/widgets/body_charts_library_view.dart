@@ -88,21 +88,28 @@ class _BodyChartsLibraryViewState extends ConsumerState<BodyChartsLibraryView> {
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final picked = await FilePicker.pickFiles(
-      type: FileType.image,
-      withData: false,
-    );
-    final path = picked?.files.single.path;
-    if (path == null) return;
-    if (!context.mounted) return;
+    final picked = await FilePicker.pickFile(type: FileType.image);
+    if (picked == null || !context.mounted) return;
 
-    final defaultName = picked!.files.single.name.split('.').first;
+    final defaultName = picked.name.split('.').first;
     final nom = await _askName(context, initial: defaultName);
     if (nom == null || nom.trim().isEmpty) return;
 
-    await ref
-        .read(fondBodyChartRepositoryProvider)
-        .importer(File(path), nom: nom.trim());
+    // Le sélecteur ne donne pas toujours un chemin (URI content:// sous
+    // Android) : à défaut, copie temporaire, supprimée après l'import.
+    final path = picked.path;
+    File? copie;
+    if (path == null) {
+      copie = File('${Directory.systemTemp.path}/fond_${DateTime.now().microsecondsSinceEpoch}_${picked.name}');
+      await copie.writeAsBytes(await picked.readAsBytes());
+    }
+    try {
+      await ref
+          .read(fondBodyChartRepositoryProvider)
+          .importer(copie ?? File(path!), nom: nom.trim());
+    } finally {
+      if (copie != null && await copie.exists()) await copie.delete();
+    }
   }
 
   /// Ouvre le détail d'un fond (grand format) : image, renommage, suppression.

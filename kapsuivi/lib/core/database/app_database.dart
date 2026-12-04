@@ -101,26 +101,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Ajoute `uuid`, `dateCreation` et `dateMiseAJour` à `bilan_tag_liens`
-  /// (reconstruction de la table, lignes existantes conservées).
-  Future<void> _migrerLiensTagsBilan(Migrator m) {
-    return m.alterTable(TableMigration(
-      bilanTagLiens,
-      newColumns: [
-        bilanTagLiens.uuid,
-        bilanTagLiens.dateCreation,
-        bilanTagLiens.dateMiseAJour,
-      ],
-      columnTransformer: {
-        bilanTagLiens.uuid: const CustomExpression<String>(_sqlUuidV4),
-        bilanTagLiens.dateCreation:
-            const CustomExpression<int>(_sqlMaintenant),
-        bilanTagLiens.dateMiseAJour:
-            const CustomExpression<int>(_sqlMaintenant),
-      },
-    ));
-  }
-
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
@@ -128,92 +108,15 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(_createVValeursIndicateur);
           await _creerInstance();
         },
+        // Les migrations des schémas 1 à 5 ont été retirées (décembre 2026) : toutes
+        // les données sont en schéma 6. **À partir de la version 7, toute évolution
+        // de schéma ajoute ici une étape `if (from < N)` rétrocompatible, avec
+        // migration des données existantes et test depuis le schéma précédent**
+        // (`.kiro/steering/evolution-donnees.md`). Le rituel de décembre 2026
+        // (sauvegarde, réinitialisation, réimport) ne se refera pas.
         onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            // Phase 2a : ajout des tables du Bilan + la vue de suivi.
-            await m.createTable(templates);
-            await m.createTable(scores);
-            await m.createTable(fondsBodyChart);
-            await m.createTable(traitementChampsBilan);
-            await m.createTable(bilans);
-            await m.createTable(bilanValeurs);
-            await m.createTable(sessionsSuivi);
-            await m.createTable(suiviValeurs);
-            await m.createTable(bilanTags);
-            await m.createTable(bilanTagLiens);
-            await customStatement(_createVValeursIndicateur);
-          }
-          if (from >= 2 && from < 3) {
-            // Tâche #6 : favori des modèles de bilan (R1.11–R1.14).
-            // Uniquement depuis la v2 : en partant de la v1, `createTable`
-            // ci-dessus crée déjà `templates` avec la colonne `favori`.
-            await m.addColumn(templates, templates.favori);
-          }
-          if (from < 4) {
-            // Dette sync-ready : liens par `uuid` (traitements, liens de tags)
-            // et identité stable du praticien. Reconstruction des tables avec
-            // remplissage des nouvelles colonnes (Drift désactive les FK
-            // pendant la migration et contrôle leur intégrité à la fin).
-            await m.alterTable(TableMigration(
-              praticiens,
-              newColumns: [praticiens.uuid, praticiens.dateCreation],
-              columnTransformer: {
-                praticiens.uuid: const CustomExpression<String>(_sqlUuidV4),
-                praticiens.dateCreation:
-                    const CustomExpression<int>('praticiens.date_mise_a_jour'),
-              },
-            ));
-            await m.alterTable(TableMigration(
-              traitements,
-              newColumns: [traitements.patientUuid],
-              columnTransformer: {
-                traitements.patientUuid: const CustomExpression<String>(
-                  '(SELECT p.uuid FROM patients p '
-                  'WHERE p.id = traitements.patient_id)',
-                ),
-              },
-            ));
-            await m.alterTable(TableMigration(
-              traitementTagLiens,
-              newColumns: [
-                traitementTagLiens.traitementUuid,
-                traitementTagLiens.tagUuid,
-              ],
-              columnTransformer: {
-                traitementTagLiens.traitementUuid:
-                    const CustomExpression<String>(
-                  '(SELECT t.uuid FROM traitements t '
-                  'WHERE t.id = traitement_tag_liens.traitement_id)',
-                ),
-                traitementTagLiens.tagUuid: const CustomExpression<String>(
-                  '(SELECT g.uuid FROM traitement_tags g '
-                  'WHERE g.id = traitement_tag_liens.tag_id)',
-                ),
-              },
-            ));
-            if (from >= 2) {
-              // Liens de tags de bilan : identité stable + dates (design
-              // §10.13, point 8). Depuis la v1, la table vient d'être créée
-              // avec ce schéma par l'étape `from < 2` ci-dessus.
-              await _migrerLiensTagsBilan(m);
-            }
-          }
-          if (from == 4) {
-            // Réparation : des bases déjà en v4 (build intermédiaire du
-            // schéma 4) ont une table `bilan_tag_liens` sans `uuid` ni dates,
-            // l'étape v4 ne se rejouant pas. On ne la rejoue que si la
-            // colonne manque (les bases saines ne sont pas touchées).
-            final colonnes =
-                await customSelect('PRAGMA table_info(bilan_tag_liens)').get();
-            final aUuid = colonnes.any((c) => c.read<String>('name') == 'uuid');
-            if (!aUuid) await _migrerLiensTagsBilan(m);
-          }
           if (from < 6) {
-            // Sauvegarde et restauration : pass de sauvegarde (aucune ligne
-            // tant qu'il n'est pas nécessaire, R15.4) et identité d'instance.
-            await m.createTable(passSauvegardes);
-            await m.createTable(instances);
-            await _creerInstance();
+            throw SchemaTropAncienException(from);
           }
         },
         beforeOpen: (details) async {
@@ -267,6 +170,18 @@ Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
     throw BaseIllisibleException('$e');
   }
   return db;
+}
+
+/// Base d'un schéma antérieur à la version 6 : plus de migration disponible.
+/// Restaurer une sauvegarde récente (schéma 6 ou plus).
+class SchemaTropAncienException implements Exception {
+  const SchemaTropAncienException(this.version);
+
+  final int version;
+
+  @override
+  String toString() =>
+      'Schéma de base trop ancien (version $version) : plus de migration disponible.';
 }
 
 /// La base de données n'a pas pu être ouverte avec la clé de l'appareil :

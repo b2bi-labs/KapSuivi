@@ -15,14 +15,13 @@ lib/
 │   ├── constants/app_constants.dart   # Constantes globales (PIN, sécurité, stockage)
 │   ├── database/
 │   │   ├── app_database.dart          # AppDatabase (Drift) + provider + extensions métier + vue suivi
-│   │   ├── ouverture_session.dart     # Ouvre la base après le PIN + migrations de médias (ouvrirBaseEtMigrer)
 │   │   └── app_database.g.dart        # Généré par build_runner (ne pas éditer)
 │   ├── router/app_router.dart         # GoRouter + guards auth
 │   ├── security/
-│   │   ├── encryption_service.dart    # Clé maître en mémoire, enveloppe, vérificateur à chaud, changement de PIN, AES-256-GCM des anciens .enc
+│   │   ├── encryption_service.dart    # Clé maître en mémoire, enveloppe, vérificateur à chaud, changement de PIN
 │   │   ├── enveloppe_cle.dart         # Enveloppe de la clé maître (format, plancher d'itérations, somme de contrôle)
 │   │   ├── derivation_pin.dart        # PBKDF2 : natif Android (canal), Dart pur en isolate ailleurs
-│   │   ├── format_enc.dart            # Format des médias chiffrés .enc (v2 ChaCha20-Poly1305, lecture v0/v1)
+│   │   ├── format_enc.dart            # Format des médias chiffrés .enc (v2 ChaCha20-Poly1305 seulement)
 │   │   ├── gestionnaire_cles.dart     # Point d'accès unique aux clés (clé maître, disponible après le PIN)
 │   │   └── auth_service.dart          # PIN + biométrie + session + verrouillage différé
 │   ├── theme/

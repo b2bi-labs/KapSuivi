@@ -8,7 +8,7 @@ Principe directeur : **aucune donnée persistante en clair sur le disque**, pas 
   `hooks: user_defines: sqlite3: source: sqlcipher`.
 - **Clé maître** : 256 bits aléatoire, **une seule** pour la base et les médias. Elle n'est jamais rangée en clair : `flutter_secure_storage` (Keystore Android / DPAPI Windows / Keychain iOS) ne garde que son **enveloppe**, chiffrée par une clé dérivée du PIN (voir « Authentification »). Appliquée à SQLCipher via `PRAGMA key` à l'ouverture, qui n'a lieu **qu'après la saisie du PIN**.
 - **Fichiers médias** (avatars, futures photos/vidéos de bilans) chiffrés
-  individuellement en **ChaCha20-Poly1305** (`.enc` version 2, `FormatEnc` ; les versions 0 et 1, en AES-256-GCM, restent lisibles), déchiffrés en mémoire (`MemoryImage`)
+  individuellement en **ChaCha20-Poly1305** (`.enc` version 2, `FormatEnc` ; les versions 0 et 1, en AES-256-GCM, ne sont plus lues), déchiffrés en mémoire (`MemoryImage`)
   ou via un fichier temporaire supprimé dans un `finally` après lecture vidéo.
 - **Export/backup** de données patient chiffré avec mot de passe + signature HMAC (phase 4, `.ksdata`).
 
@@ -48,13 +48,15 @@ Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 
 > Détail de conception et historique : voir `.kiro/specs/pin-camera-interruption/`.
 
-## Passage à la clé enveloppée (code livré, passage à faire)
+## Passage à la clé enveloppée (fait sur la tablette)
 
-Plan et état : `.kiro/specs/securite-cles/tasks.md`. Le code de la clé enveloppée par le PIN est écrit et testé ; **il n'y a pas de migration sur place** : une installation existante (clé en clair dans le coffre, ancien PIN de 6 chiffres) est reconnue comme « Données illisibles » (base présente, aucune enveloppe). Le passage se fait **une fois**, par un rituel : sauvegarde `.ksbak`, installation propre, nouveau PIN de 8 chiffres, restauration.
+> **Ce passage ne se refera pas.** Le rituel sauvegarde / réinitialisation / réimport était exceptionnel : toute évolution future doit se faire sur place, sans perte, et les futures migrations de schéma sont rétrocompatibles. Règles : `.kiro/steering/evolution-donnees.md`.
 
-- Restent avant le passage : montée de version de `flutter_secure_storage` (et `file_picker`), dérivation native `BCrypt` sous Windows (aujourd'hui Dart pur, environ 1 s), essai sur la tablette.
+Plan et état : `.kiro/specs/securite-cles/tasks.md`. Le rituel de passage a été fait sur la tablette. **Il n'y a pas de migration sur place** : une installation existante (clé en clair dans le coffre, ancien PIN de 6 chiffres) est reconnue comme « Données illisibles » (base présente, aucune enveloppe). Le passage s'est fait **une fois**, par un rituel : sauvegarde `.ksbak`, installation propre, nouveau PIN de 8 chiffres, restauration.
+
+- Restent : montée de version de `flutter_secure_storage` (et `file_picker`), dérivation native `BCrypt` sous Windows (aujourd'hui Dart pur, environ 1 s), mesure de la durée réelle de la dérivation sur la tablette.
 - Algorithmes symétriques conservés (suffisants face à un ordinateur quantique : 256 bits donnent environ 128 bits de sécurité effective).
-- Ordre au lancement : `main.dart` ne rouvre plus la base ; il vérifie seulement qu'une base n'existe pas sans enveloppe. La base s'ouvre après le PIN (`AuthNotifier` → `ouvrirBaseEtMigrer`, `baseOuverteProvider`), puis les migrations de médias. Conséquence pour la synchronisation (Phase 3) : un hub ne peut pas démarrer sans surveillance.
+- Ordre au lancement : `main.dart` ne rouvre plus la base ; il vérifie seulement qu'une base n'existe pas sans enveloppe. La base s'ouvre après le PIN (`AuthNotifier` → `openAppDatabase`, `baseOuverteProvider`). Plus aucune migration de médias ni de schéma 1 à 5 : une base d'un schéma antérieur à 6 est refusée (`SchemaTropAncienException`), seule une sauvegarde récente est restaurable. Conséquence pour la synchronisation (Phase 3) : un hub ne peut pas démarrer sans surveillance.
 ## Plateforme
 
 - Permissions iOS caméra, photothèque et Face ID déclarées dans `Info.plist`.
@@ -63,7 +65,7 @@ Plan et état : `.kiro/specs/securite-cles/tasks.md`. Le code de la clé envelop
 ## Sauvegarde et restauration (`.ksbak`)
 
 - Fichier **chiffré** (STREAM ChaCha20-Poly1305 + HKDF-SHA256, `pointycastle`), dérivé d'un **pass** indépendant de la clé de l'appareil : une sauvegarde reste restaurable après changement de clé ou d'appareil. Fiche de pass (PDF + QR) à conserver hors de l'appareil.
-- Médias `.enc` en version 2 (ChaCha20-Poly1305) ; versions 0 et 1 (AES-GCM) toujours lisibles, migration en arrière-plan (isolate).
+- Médias `.enc` en version 2 (ChaCha20-Poly1305) seulement. Les chemins de médias absolus sont refusés (lecture, suppression, recensement).
 - Export : relecture de contrôle (authentification de tous les messages, empreintes SHA-256) avant le renommage ; un fichier invalide n'est pas conservé.
 - Restauration : tout est préparé dans `in_*`, bascule atomique avec production conservée en `bak_*`, retour arrière automatique ; confirmation bloquante et **revalidation du PIN** (compteur de tentatives partagé avec le verrouillage).
 - Clé de base : la clé maître n'existe qu'après le PIN (`CleVerrouilleeException` sinon) ; une base présente sans enveloppe de clé donne l'écran « Données illisibles » sans rien créer (fail-closed).

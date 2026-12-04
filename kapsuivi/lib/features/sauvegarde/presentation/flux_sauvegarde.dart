@@ -7,7 +7,6 @@ import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/security/encryption_service.dart';
 import '../../../core/utils/media_service.dart';
 import '../../../core/widgets/app_form_modal.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -172,12 +171,13 @@ Future<void> lancerImport(BuildContext context, WidgetRef ref) async {
   );
   if (!continuer) return;
 
-  final choix = await FilePicker.pickFiles(
+  final choix = await FilePicker.pickFile(
     dialogTitle: 'Choisir une sauvegarde KapSuivi',
   );
-  final chemin = choix?.files.single.path;
-  if (chemin == null || !context.mounted) return;
-  Stream<List<int>> ouvrir() => File(chemin).openRead();
+  if (choix == null || !context.mounted) return;
+  // Flux relisible (en-tête, pass, restauration) : fonctionne aussi quand le
+  // sélecteur ne donne qu'un URI.
+  Stream<List<int>> ouvrir() => choix.readAsByteStream();
 
   try {
     final entete = await FormatKsbak.lireEntete(ouvrir);
@@ -219,7 +219,6 @@ Future<({PassSauvegarde pass, MetadonneesKsbak meta})?> _obtenirPass(
   final racine = await ref.read(racineSupportProvider.future);
   final service = RestaurationService(
     racineSupport: racine,
-    chiffreur: ref.read(encryptionServiceProvider),
     schemaVersionCourant: AppDatabase.versionSchema,
   );
 

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -64,15 +67,22 @@ class AppShell extends StatelessWidget {
               unselectedLabelTextStyle:
                   const TextStyle(color: Colors.white70),
               leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    'assets/icons/icon-kapsuivi.png',
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                  ),
+                padding: const EdgeInsets.only(top: 2, bottom: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const _Horloge(),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        'assets/icons/icon-kapsuivi.png',
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               destinations: _destinations
@@ -104,6 +114,58 @@ class AppShell extends StatelessWidget {
                   label: d.label,
                 ))
             .toList(),
+      ),
+    );
+  }
+}
+
+/// Horloge 24 h (HH:mm), rafraîchie à chaque changement de minute.
+class _Horloge extends StatefulWidget {
+  const _Horloge();
+
+  @override
+  State<_Horloge> createState() => _HorlogeState();
+}
+
+class _HorlogeState extends State<_Horloge> {
+  Timer? _timer;
+  late DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _planifier();
+  }
+
+  void _planifier() {
+    final now = DateTime.now();
+    final delai = Duration(
+        seconds: 60 - now.second, milliseconds: -now.millisecond);
+    _timer = Timer(delai, () {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+      _planifier();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = _now.hour.toString().padLeft(2, '0');
+    final m = _now.minute.toString().padLeft(2, '0');
+    return Text(
+      '$h:$m',
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 12,
+        height: 1.2,
+        fontWeight: FontWeight.w500,
+        fontFeatures: [FontFeature.tabularFigures()],
       ),
     );
   }
