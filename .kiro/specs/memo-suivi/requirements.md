@@ -84,9 +84,10 @@ une note libre, les dernières valeurs marquées « mémo » issues des bilans, 
 #### Acceptance Criteria
 
 1. The carte SHALL afficher, pour chaque **lignée** de champ marqué mémo dans le traitement, la **dernière valeur** saisie.
-2. La « dernière valeur » SHALL être celle du bilan **le plus récent** (par date de bilan) où la lignée possède une valeur.
-3. The carte SHALL indiquer, pour chaque valeur, la **date** du bilan dont elle provient.
-4. The attribut mémo SHALL être lu depuis `traitement_champs_bilan` (une seule source, design `bilan` §4).
+2. La « dernière valeur » SHALL être la valeur la plus récente de la lignée, **toutes sources confondues** : valeur saisie dans un bilan **et** prise de valeur hors bilan (session de suivi). La date de référence est la date de la valeur (date du bilan ou date de la session de suivi).
+3. WHEN deux valeurs d'une même lignée ont la **même date** THEN la carte SHALL retenir la **dernière saisie** (`dateMiseAJour` la plus récente).
+4. The carte SHALL indiquer, pour chaque valeur, sa **date** et son **origine** (bilan ou suivi).
+5. The attribut mémo SHALL être lu depuis `traitement_champs_bilan` (une seule source, design `bilan` §4).
 
 ### Requirement 7 — Carte Suivi
 

@@ -109,3 +109,68 @@ Les tables existantes respectent les points 1 et 2 (`uuid` UNIQUE +
 > base (secure storage / mémoire) et ne sont jamais synchronisés (spec sync R10.3).
 > Les **nouvelles** tables (Bilan et au-delà) appliquent la règle « FK par
 > `uuid` » dès leur création — pas de dette créée à partir de maintenant.
+
+## Dette : suppressions physiques (à traiter avant la Phase 3)
+
+**Règle** : tout ce qui est dans la base est synchronisable. Une suppression ne fait donc
+**jamais** de `DELETE` : elle pose un tombstone (`supprimee`/`supprime = 1`, `dateMiseAJour`
+renseignée), et les requêtes filtrent les lignes supprimées. La règle s'applique aussi aux
+suppressions en cascade : une entité supprimée doit laisser une trace suffisante pour que ses
+enfants soient supprimés sur les autres appareils.
+
+Le code actuel fait encore des `DELETE` réels. Inventaire (à la date de la spec `suivi`) :
+
+| # | Où | Suppression physique | Effet en cascade |
+|---|---|---|---|
+| D1 | `bilan_repository.dart` (~l.464) | `bilans` | `bilan_valeurs`, `bilan_tag_liens` |
+| D2 | `bilan_repository.dart` (~l.495) | lignées orphelines de `traitement_champs_bilan` | — |
+| D3 | `valeur_bilan_repository.dart` (~l.58) | `bilan_valeurs` quand la valeur est vidée | — |
+| D4 | `traitement_repository.dart` (~l.137) | `traitements` | `traitement_tag_liens`, `traitement_champs_bilan`, `bilans` (et leurs valeurs) |
+| D5 | `traitement_repository.dart` (~l.145) | `traitement_tag_liens` réécrits à chaque sauvegarde de tags | — |
+| D6 | `patient_repository.dart` (~l.153) | `patients` | `traitements` et tout ce qui en dépend |
+| D7 | `tag_repository.dart` (~l.39) | `traitement_tags` (le tag est par `id`, pas par `uuid`) | liens |
+| D8 | `bilan_tag_repository.dart` (~l.55, ~l.80) | `bilan_tags`, `bilan_tag_liens` | liens |
+| D9 | `fond_body_chart_repository.dart` (~l.131) | `fonds_body_chart` (la spec bilan parle de **masquage**) | — |
+| D10 | `score_repository.dart` (~l.113) | `scores` | — |
+| D11 | `template_repository.dart` (~l.103) | `templates` | — |
+
+Points à traiter avec la dette :
+- **D7** : `traitement_tags` est supprimé par `id`. Il faut passer au `uuid` comme identité.
+- **D9** : la spec bilan dit « masquage » ; le code fait un `DELETE`. À aligner sur le tombstone.
+- **Suppression en cascade** : les `ON DELETE CASCADE` SQL sont à remplacer par des tombstones
+  posés dans le même écrit, sinon un enfant peut survivre sur un appareil et disparaître sur un
+  autre. Les fichiers médias supprimés localement ne sont pas synchronisés : leur suppression
+  suit le tombstone de la ligne qui les cite.
+- **Gestion des médias** : `MediaService` efface les fichiers à la suppression. Il faudra un
+  mécanisme de référence (un média est supprimé quand plus aucune ligne vivante ne le cite).
+
+**Statut** : dette, non traitée. Aucune table du projet n'a encore de tombstone. Les suppressions
+restent donc des `DELETE` (D1 à D11, D13). La création des tombstones est une dette à solder avant
+la Phase 3.
+
+## D13 : notes du Suivi (`suivi_notes`)
+
+La spec `suivi` supprime les notes par `DELETE` (choix du 2 décembre 2026, faute de tombstone dans
+le projet). Ce choix est explicitement en dette : à remplacer par un tombstone (`supprimee`,
+champs vidés) quand la synchronisation sera implémentée. La table `traitement_memo_patient` ne
+supprime jamais de ligne (désactivation par `actif = 0`), donc elle n'est pas concernée.
+
+## Drapeau « déjà partagé » (D12, à implémenter avant la suppression physique)
+
+Pour savoir si une suppression physique est permise, chaque table métier reçoit un booléen
+`partagee` (défaut `0`).
+
+- **Sens** : « une copie de cette ligne a pu quitter cet appareil ». Une ligne à `1` ne peut
+  plus être supprimée physiquement : elle prend un tombstone.
+- **Pose** : à `1` avant tout envoi, et avant le stockage d'une ligne reçue. Une ligne posée à
+  `1` par erreur est sans conséquence : elle reçoit un tombstone, qui est le cas sûr.
+- **Propagation** : le drapeau est transporté avec la ligne. C'est une donnée répliquée, fusionnée
+  par OU logique : `1` l'emporte, et il ne repasse jamais à `0`. Il n'est donc pas soumis au
+  LWW des champs métier.
+- **Pas de mise à jour de `dateMiseAJour`** lors de la pose du drapeau.
+- **Migration** : toutes les lignes existantes sont à `0`. Aucune ligne n'a encore été
+  synchronisée.
+- **Hub** : accepte et conserve un tombstone pour un `uuid` qu'il ne connaît pas.
+
+Ce drapeau ne doit pas être confondu avec les métadonnées CRDT (HLC, device_id), qui restent
+pour la Phase 3.

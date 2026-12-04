@@ -199,3 +199,15 @@ La résolution de conflits repose sur un **CRDT léger de type LWW-Register par 
 5. Après réinitialisation, l'appareil réinitialisé SHALL adopter l'`instance_id` de l'appareil source, afin que les synchronisations suivantes soient incrémentales.
 6. WHILE une restauration ou une réinitialisation est en attente de confirmation, THE appareil SHALL refuser toute connexion de synchronisation.
 7. Les métadonnées de synchronisation (horodatages, tombstones, état des pairs) SHALL être vidées lors d'une restauration, et ne SHALL pas être exportées dans un fichier de sauvegarde.
+
+
+## Drapeau « partagée » (prérequis aux suppressions)
+
+Chaque table métier porte un booléen `partagee` (défaut `0`), défini dans `.kiro/steering/sync-ready.md` (D12).
+
+1. The système SHALL mettre `partagee` à `1` avant tout envoi d'une ligne, et avant le stockage d'une ligne reçue.
+2. The `partagee` SHALL être fusionné par OU logique entre appareils : `1` l'emporte, et il ne repasse jamais à `0`.
+3. The `partagee` SHALL être transporté avec la ligne, sans être soumis au LWW des champs métier.
+4. WHEN la pose de `partagee` a lieu THEN la `dateMiseAJour` SHALL NOT être modifiée.
+5. WHEN une ligne a `partagee = 1` THEN sa suppression SHALL prendre la forme d'un tombstone, jamais d'un `DELETE`.
+6. The hub SHALL accepter et conserver un tombstone pour un `uuid` qu'il ne connaît pas.
