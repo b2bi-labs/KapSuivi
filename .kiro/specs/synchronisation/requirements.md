@@ -174,6 +174,8 @@ La résolution de conflits repose sur un **CRDT léger de type LWW-Register par 
   - Table **`praticiens`** (singleton `id = 1`) **non sync-ready** : ni `uuid` ni `dateCreation`. Ajouter un `uuid` stable et `dateCreation` ; au premier appairage, le praticien du spoke et celui du hub représentent la **même** entité (adoption de l'`uuid` du hub, puis fusion champ par champ — R10.2).
 - Le schéma devra être étendu pour porter les **métadonnées CRDT** : estampilles HLC par champ (ou journal d'opérations), identifiant d'appareil d'origine, et table de **tombstones**.
 
+- **Ouverture de la base après la saisie du PIN** (implémentée, voir `.kiro/specs/securite-cles/tasks.md`) : la clé maître est enveloppée par le PIN et la base ne s'ouvre qu'après le déverrouillage, y compris au démarrage à froid. Un **hub** ne peut donc pas démarrer sans surveillance : il ne publie le service mDNS et n'accepte les connexions qu'une fois la base ouverte, et refuse toute connexion de synchronisation tant que la base est fermée. À reprendre en design.
+
 ### Pistes techniques (à valider en design, pas des engagements)
 
 - **Transport mTLS** : réalisable en **`dart:io` natif**, sans dépendance externe.

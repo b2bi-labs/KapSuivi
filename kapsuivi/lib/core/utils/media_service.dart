@@ -21,7 +21,7 @@ class MediaPickerResult {
 }
 
 /// Service de gestion des fichiers médias chiffrés (avatars, images/vidéos de
-/// bilans, etc.). Tous les fichiers sont chiffrés au repos en AES-256-GCM via
+/// bilans, etc.). Tous les fichiers sont chiffrés au repos (ChaCha20-Poly1305, `FormatEnc`) via
 /// [EncryptionService], avec l'extension `.enc`.
 ///
 /// Pensé pour être générique : [saveEncrypted] / [readDecrypted] fonctionnent
@@ -34,7 +34,7 @@ class MediaService {
   final GestionnaireCles _cles;
   static final _picker = ImagePicker();
 
-  // ── Primitives génériques (chiffrement AES-256-GCM) ───────────────────────
+  // ── Primitives génériques (chiffrement ChaCha20-Poly1305, voir FormatEnc) ───────────────────────
 
   // ── Chemins stockés en base ───────────────────────────────────────────────
   //
@@ -55,6 +55,28 @@ class MediaService {
   /// Chemin normalisé pour la base : séparateurs `/`.
   static String versCheminStocke(String chemin) => chemin.replaceAll('\\', '/');
 
+  /// Vrai si [chemin] est un chemin **relatif sûr** : non vide, sans segment
+  /// vide, `.` ou `..`, sans `\`, `:` ni caractère nul, non absolu. Garde contre
+  /// la traversée de dossier (`../`) ou les flux alternatifs NTFS (`:`) quand une
+  /// partie du chemin vient d'une entrée non fiable (fichier d'échange
+  /// `.ksmodele`, base restaurée).
+  static bool cheminRelatifSur(String chemin) {
+    if (chemin.isEmpty || chemin.length > 1024) return false;
+    if (chemin.contains('\\') ||
+        chemin.contains(':') ||
+        chemin.contains('\u0000') ||
+        chemin.startsWith('/')) {
+      return false;
+    }
+    return !chemin.split('/').any((s) => s.isEmpty || s == '.' || s == '..');
+  }
+
+  static void _exigerCheminSur(String chemin) {
+    if (!cheminRelatifSur(chemin)) {
+      throw ArgumentError.value(chemin, 'chemin', 'Chemin de média refusé.');
+    }
+  }
+
   Future<File> _fichierChiffre(String chemin) async {
     if (estCheminAbsolu(chemin)) return File(chemin);
     return _mediaFile(chemin);
@@ -62,6 +84,7 @@ class MediaService {
 
   Future<File> _fichierClair(String chemin) async {
     if (estCheminAbsolu(chemin)) return File(chemin);
+    _exigerCheminSur(chemin);
     final base = await getApplicationSupportDirectory();
     return File(p.join(base.path, chemin));
   }
@@ -303,6 +326,9 @@ class MediaService {
 
   /// Supprime un fichier non chiffré (ex. fond de body chart importé).
   Future<void> deleteUnencrypted(String chemin) async {
+    // Un chemin relatif douteux (hérité d'une base polluée) n'est jamais
+    // supprimé : on ne touche à aucun fichier hors du dossier de l'application.
+    if (!estCheminAbsolu(chemin) && !cheminRelatifSur(chemin)) return;
     final file = await _fichierClair(chemin);
     if (await file.exists()) await file.delete();
   }
@@ -365,6 +391,7 @@ class MediaService {
   // ── Internes ───────────────────────────────────────────────────────────
 
   Future<File> _mediaFile(String relativePath) async {
+    _exigerCheminSur(relativePath);
     // Dossier de support de l'application (non visible/synchronisé),
     // cohérent avec l'emplacement de la base de données.
     final base = await getApplicationSupportDirectory();

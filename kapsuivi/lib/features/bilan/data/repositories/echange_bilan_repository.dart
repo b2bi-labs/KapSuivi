@@ -257,8 +257,22 @@ class EchangeBilanRepository {
       }
     }
 
-    // 2) Images des fonds retenus : écrites hors transaction (I/O disque), les
-    //    chemins sont ensuite insérés en base dans la transaction.
+    // 2) Images des fonds retenus. Le fichier d'échange n'est pas de confiance :
+    //    on vérifie d'abord TOUTES les images (signature PNG / JPEG / GIF /
+    //    WebP), avant d'écrire quoi que ce soit sur le disque.
+    for (final e in analyse.fonds) {
+      if (!retenu(e)) continue;
+      if (!e.element.imageReconnue) {
+        throw FichierEchangeInvalideException(
+            'Le fond « ${e.nom} » n\'est pas une image reconnue '
+            '(PNG, JPEG, GIF ou WebP).');
+      }
+    }
+
+    //    Puis écriture hors transaction (I/O disque) ; les chemins sont ensuite
+    //    insérés en base dans la transaction. Le nom du fichier est un
+    //    identifiant contrôlé et l'extension une valeur autorisée (voir aussi
+    //    la garde de chemin de `MediaService`).
     final cheminsFonds = <String, String>{}; // uuid cible → imagePath
     for (final e in analyse.fonds) {
       if (!retenu(e)) continue;
@@ -267,7 +281,7 @@ class EchangeBilanRepository {
         e.element.imageBytes,
         subDir: AppConstants.bodyChartsDir,
         fileBaseName: cible,
-        ext: _ext(e.element.extension, defaut: '.png'),
+        ext: FondEchange.extensionImageSure(e.element.extension),
       );
       cheminsFonds[cible] = chemin;
     }

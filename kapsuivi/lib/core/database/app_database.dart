@@ -230,12 +230,11 @@ class AppDatabase extends _$AppDatabase {
 /// (Keystore Android / Keychain iOS) et appliquée à SQLCipher via le pragma
 /// `key` au moment de l'ouverture de chaque connexion.
 Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
-  final key = await GestionnaireCles(encryption).clePourBase(
-    baseExistante: await baseDeDonneesExiste(),
-  );
-  final hexKey = _toHex(key);
+  // La clé n'existe en mémoire qu'après la saisie du PIN (CleVerrouilleeException
+  // sinon). Aucune copie : on garde la référence de l'exemplaire unique.
+  final key = await GestionnaireCles(encryption).clePourBase();
 
-  return AppDatabase(
+  final db = AppDatabase(
     driftDatabase(
       name: AppConstants.dbName,
       native: DriftNativeOptions(
@@ -245,13 +244,43 @@ Future<AppDatabase> openAppDatabase(EncryptionService encryption) async {
         // Applique la clé SQLCipher dès l'ouverture, avant toute requête.
         // Format x'...' = clé brute hexadécimale (pas de dérivation KDF SQLCipher).
         setup: (rawDb) {
-          rawDb.execute("PRAGMA key = \"x'$hexKey'\";");
+          // La chaîne hexadécimale n'existe que le temps de cet appel (une
+          // chaîne Dart ne peut pas être effacée : limite assumée).
+          rawDb.execute("PRAGMA key = \"x'${_toHex(key)}'\";");
           // Force une lecture pour valider que la clé est correcte.
           rawDb.execute('PRAGMA user_version;');
         },
       ),
     ),
   );
+
+  // Drift n'ouvre la base qu'à la première requête : sans ce contrôle, une clé
+  // qui ne convient pas ou un fichier endommagé n'apparaîtraient que plus tard,
+  // écran par écran. On ouvre donc la base maintenant, sans rien modifier ni
+  // supprimer en cas d'échec.
+  try {
+    await db.customSelect('SELECT 1').get();
+  } catch (e) {
+    try {
+      await db.close();
+    } catch (_) {}
+    throw BaseIllisibleException('$e');
+  }
+  return db;
+}
+
+/// La base de données n'a pas pu être ouverte avec la clé de l'appareil :
+/// fichier endommagé, ou clé qui ne lui correspond pas (SQLCipher renvoie la même
+/// erreur dans les deux cas). Rien n'est supprimé ni remplacé : la récupération
+/// passe par la restauration d'une sauvegarde `.ksbak`.
+class BaseIllisibleException implements Exception {
+  const BaseIllisibleException(this.detail);
+
+  /// Message technique de l'erreur d'ouverture.
+  final String detail;
+
+  @override
+  String toString() => 'Base de données illisible : $detail';
 }
 
 /// Vrai si le fichier de la base existe déjà (dossier de support de l'app).
@@ -285,6 +314,14 @@ extension TraitementX on Traitement {
 
 // ── Provider ────────────────────────────────────────────────────────────────
 
+/// Base ouverte **après** le déverrouillage (la clé n'existe pas avant). `null`
+/// tant que le PIN n'a pas été saisi depuis le lancement.
+final baseOuverteProvider = StateProvider<AppDatabase?>((_) => null);
+
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  throw UnimplementedError('appDatabaseProvider must be overridden at startup');
+  final db = ref.watch(baseOuverteProvider);
+  if (db == null) {
+    throw StateError('La base de données ne s\'ouvre qu\'après le déverrouillage.');
+  }
+  return db;
 });

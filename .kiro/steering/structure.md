@@ -15,10 +15,15 @@ lib/
 │   ├── constants/app_constants.dart   # Constantes globales (PIN, sécurité, stockage)
 │   ├── database/
 │   │   ├── app_database.dart          # AppDatabase (Drift) + provider + extensions métier + vue suivi
+│   │   ├── ouverture_session.dart     # Ouvre la base après le PIN + migrations de médias (ouvrirBaseEtMigrer)
 │   │   └── app_database.g.dart        # Généré par build_runner (ne pas éditer)
 │   ├── router/app_router.dart         # GoRouter + guards auth
 │   ├── security/
-│   │   ├── encryption_service.dart    # AES-256-GCM + PBKDF2
+│   │   ├── encryption_service.dart    # Clé maître en mémoire, enveloppe, vérificateur à chaud, changement de PIN, AES-256-GCM des anciens .enc
+│   │   ├── enveloppe_cle.dart         # Enveloppe de la clé maître (format, plancher d'itérations, somme de contrôle)
+│   │   ├── derivation_pin.dart        # PBKDF2 : natif Android (canal), Dart pur en isolate ailleurs
+│   │   ├── format_enc.dart            # Format des médias chiffrés .enc (v2 ChaCha20-Poly1305, lecture v0/v1)
+│   │   ├── gestionnaire_cles.dart     # Point d'accès unique aux clés (clé maître, disponible après le PIN)
 │   │   └── auth_service.dart          # PIN + biométrie + session + verrouillage différé
 │   ├── theme/
 │   │   ├── app_colors.dart            # Palette de couleurs
@@ -27,7 +32,8 @@ lib/
 │   ├── utils/
 │   │   ├── ins_validator.dart         # Validation NIR (clé 97, Corse 2A/2B)
 │   │   ├── text_utils.dart            # Casse des noms + normalisation de recherche (casse/accents)
-│   │   └── media_service.dart         # Médias chiffrés (.enc) + copie NON chiffrée (fonds body chart)
+│   │   ├── media_service.dart         # Médias chiffrés (.enc) + copie NON chiffrée (fonds body chart)
+│   │   └── reinitialisation_donnees.dart # Suppression de toutes les données (écran « Données illisibles », Windows)
 │   └── widgets/
 │       ├── app_card.dart              # Carte cliquable (hover arrondi + curseur main)
 │       ├── app_form_modal.dart        # Point d'entrée unique des modaux (à utiliser au maximum, jamais showDialog direct)
@@ -98,7 +104,7 @@ lib/
 │   │   ├── data/{models/traitement.dart, repositories/{traitement_repository,tag_repository}.dart}
 │   │   └── presentation/{screens/traitement_detail_screen.dart, widgets/bilans_tab.dart}
 │   ├── sauvegarde/                    # Sauvegarde / restauration `.ksbak`
-│   │   ├── data/{pass_sauvegarde,pass_repository,recensement,export_service,restauration_service,marqueur,fiche_pass_pdf}.dart
+│   │   ├── data/{pass_sauvegarde,pass_repository,recensement,export_service,restauration_service,base_en_clair,marqueur,fiche_pass_pdf}.dart
 │   │   │   └── format/{flux_chiffre,format_ksbak,metadonnees_ksbak}.dart, models/pass_sauvegarde_table.dart (tables `pass_sauvegarde` et `instance`, singletons)
 │   │   └── presentation/{operation_sauvegarde,flux_sauvegarde,formulaires_pass,pin_revalidation,confirmation_restauration,resultat_restauration_tile,notificateur_progression}.dart
 │   ├── settings/

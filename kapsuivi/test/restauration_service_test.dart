@@ -135,6 +135,87 @@ void main() {
     expect((await service.marqueur.lireResultat())!.resultat, 'reussie');
   });
 
+  /// Restaure en relevant, à chaque morceau lu du fichier, les copies de base en
+  /// clair présentes sur le disque de B.
+  Future<List<String>> copiesPendantLaRestauration(
+      RestaurationService s) async {
+    final vues = <String>[];
+    var releves = 0;
+    await s.preparer(
+      ouvrir: ouvrirOctets(fichier),
+      pass: pass,
+      cleBase: b.cle,
+      cleMedias: b.cle,
+      // Appelée à chaque morceau décodé : on relève alors le disque.
+      progression: (_, _) {
+        releves++;
+        for (final e in b.dossier.listSync(recursive: true)) {
+          if (e is File && e.path.contains('clair')) vues.add(e.path);
+        }
+      },
+    );
+    expect(releves, greaterThan(0), reason: 'aucun relevé : test sans valeur');
+    return vues;
+  }
+
+  test('base en clair en mémoire : aucun fichier en clair pendant la restauration',
+      () async {
+    final vues = await copiesPendantLaRestauration(service);
+    expect(vues, isEmpty, reason: 'une base en clair est apparue sur le disque');
+    expect(existe('in_clair.sqlite.tmp'), isFalse);
+
+    await basculer();
+    final db = b.rouvrir();
+    addTearDown(db.close);
+    expect(await patients(db), ['p1']);
+    expect((await service.verifier(db)).compteurs, compteursA);
+    expect((await service.verifier(db)).saine, isTrue);
+  });
+
+  test('base au-delà du seuil : repli sur un fichier, supprimé, même résultat',
+      () async {
+    final petit = RestaurationService(
+      racineSupport: b.dossier,
+      chiffreur: b.enc,
+      schemaVersionCourant: b.db.schemaVersion,
+      seuilMemoire: 1024, // la base de test dépasse ce seuil
+    );
+    final vues = await copiesPendantLaRestauration(petit);
+    expect(vues, isNotEmpty, reason: 'le repli devrait passer par un fichier');
+    expect(existe('in_clair.sqlite.tmp'), isFalse, reason: 'fichier non supprimé');
+
+    await petit.basculer(fermerBase: () => b.db.close());
+    final db = b.rouvrir();
+    addTearDown(db.close);
+    expect(await patients(db), ['p1']);
+    expect((await petit.verifier(db)).compteurs, compteursA);
+  });
+
+  test('échec pendant la restauration : aucune base en clair ne subsiste',
+      () async {
+    // Flux interrompu après le début de la base (erreur de lecture).
+    Stream<List<int>> Function() coupe(Stream<List<int>> Function() src) =>
+        () async* {
+          var n = 0;
+          await for (final m in src()) {
+            if (++n == 6) throw const FileSystemException('lecture interrompue');
+            yield m;
+          }
+        };
+    await expectLater(
+      service.preparer(
+        ouvrir: coupe(ouvrirOctets(fichier, morceau: 512)),
+        pass: pass,
+        cleBase: b.cle,
+        cleMedias: b.cle,
+      ),
+      throwsA(anything),
+    );
+    expect(existe('in_clair.sqlite.tmp'), isFalse);
+    expect(existe('in_kapsuivi_db.sqlite'), isFalse);
+    expect(await patients(b.db), ['pB'], reason: 'production intacte');
+  });
+
   test('annulation : l\'état précédent de B revient intact', () async {
     await preparer();
     await basculer();

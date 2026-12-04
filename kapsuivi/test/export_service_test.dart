@@ -111,6 +111,76 @@ void main() {
     expect((await a.db.select(a.db.patients).get()), hasLength(1));
   });
 
+  /// Noms des fichiers de [racine] (récursif) qui ressemblent à une copie de la
+  /// base : instantané, annexe SQLite temporaire, ou toute base autre que la
+  /// production et ses annexes.
+  List<String> copiesDeBase(Directory racine) => [
+        for (final e in racine.listSync(recursive: true))
+          if (e is File &&
+              (e.path.contains('instantane') ||
+                  e.path.endsWith('.sqlite.tmp')))
+            e.path,
+      ];
+
+  test('instantané en mémoire : aucun fichier en clair pendant l\'export',
+      () async {
+    final vus = <String>[];
+    final b = BytesBuilder();
+    final r = await a.export(passes).exporter(
+          nomPraticien: 'DUPONT Jean',
+          nomAppareil: 'Test',
+          ecrire: (flux) async {
+            await for (final m in flux) {
+              b.add(m);
+              vus.addAll(copiesDeBase(a.dossier));
+            }
+          },
+        );
+
+    expect(vus, isEmpty, reason: 'une copie en clair est apparue sur le disque');
+    expect(copiesDeBase(a.dossier), isEmpty);
+    expect(r.compteurs.patients, 1);
+
+    // La sauvegarde est complète : la base exportée se relit sans clé.
+    final entrees = await lireTout(b.toBytes(), await passDe(passes));
+    final lecture = File('${a.dossier.path}/lecture_memoire.sqlite')
+      ..writeAsBytesSync(entrees['db/kapsuivi_db.sqlite']!);
+    final base = sql.sqlite3.open(lecture.path);
+    expect(base.select('SELECT nom FROM patients;').single['nom'], 'DUPONT');
+    expect(base.select('PRAGMA user_version;').single.values.single,
+        a.db.schemaVersion);
+    base.close();
+  });
+
+  test('deux exports de suite : pas de résidu entre eux', () async {
+    await exporterEnMemoire(a.export(passes));
+    final r = await exporterEnMemoire(a.export(passes));
+    expect(r.resultat.compteurs.patients, 1);
+    expect(copiesDeBase(a.dossier), isEmpty);
+  });
+
+  test('base au-delà du seuil : repli sur un fichier temporaire, supprimé',
+      () async {
+    final vus = <String>[];
+    final b = BytesBuilder();
+    final r = await a.export(passes, seuilMemoire: 0).exporter(
+          nomPraticien: 'X',
+          nomAppareil: 'Y',
+          ecrire: (flux) async {
+            await for (final m in flux) {
+              b.add(m);
+              vus.addAll(copiesDeBase(a.dossier));
+            }
+          },
+        );
+
+    expect(vus, isNotEmpty, reason: 'le repli devrait passer par un fichier');
+    expect(copiesDeBase(a.dossier), isEmpty, reason: 'fichier non supprimé');
+    expect(r.compteurs.patients, 1);
+    final entrees = await lireTout(b.toBytes(), await passDe(passes));
+    expect(entrees.containsKey('db/kapsuivi_db.sqlite'), isTrue);
+  });
+
   test('élagage sur la copie seulement : un fond masqué non référencé reste en production',
       () async {
     await a.db.customStatement(

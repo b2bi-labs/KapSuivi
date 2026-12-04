@@ -124,13 +124,15 @@ class OperationSauvegardeController extends StateNotifier<EtatOperation> {
     _demarrer(TypeOperation.export, 'Préparation de la copie de la base');
     try {
       final praticien = await _ref.read(praticienRepositoryProvider).get();
-      final tmp = Directory('${(await getTemporaryDirectory()).path}/exports');
+      final tmp = ExportService.dossierTemporaireParDefaut(
+        await getTemporaryDirectory(),
+      );
       final service = ExportService(
         racineSupport: racine,
         dossierTemporaire: tmp,
         passes: passes,
         chiffreur: enc,
-        cleBase: () => cles.clePourBase(baseExistante: true),
+        cleBase: () => cles.clePourBase(),
         clesMedias: cles.clesPourLectureMedias,
       );
       final nomPraticien = praticien?.nomPrenom ?? '';
@@ -214,7 +216,7 @@ class OperationSauvegardeController extends StateNotifier<EtatOperation> {
 
     _demarrer(TypeOperation.restauration, 'Préparation des données');
     try {
-      final cleBase = await cles.clePourBase(baseExistante: true);
+      final cleBase = await cles.clePourBase();
       final cleMedias = await cles.clePourMedias();
       await service.preparer(
         ouvrir: ouvrir,

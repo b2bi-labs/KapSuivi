@@ -7,11 +7,11 @@ class AppConstants {
   static const String packageName = 'fr.kapsuivi.app';
 
   // Sécurité
-  static const int pinLength = 6;
+  /// Longueur du PIN : 8 chiffres pour tous, pas d'option plus courte.
+  static const int pinLength = 8;
   static const int pinMaxAttempts = 5;
   static const int pinLockoutMinutes = 15;
   static const int sessionTimeoutMinutes = 15;
-  static const int pbkdf2Iterations = 100000;
   static const int aesKeyLength = 32; // 256 bits
 
   // Stockage
@@ -38,9 +38,10 @@ class AppConstants {
   static const int videoMaxSizeMb = 50;
 
   // Clés flutter_secure_storage
-  static const String keyDbEncryptionKey = 'db_encryption_key';
-  static const String keyPinHash = 'pin_hash';
-  static const String keyPinSalt = 'pin_salt';
+  /// Enveloppe de la clé maître (voir `EnveloppeCle`) : seule trace de la clé et
+  /// du PIN dans le coffre. `Suivante` n'existe que pendant un changement de PIN.
+  static const String keyCleEnveloppe = 'cle_enveloppe';
+  static const String keyCleEnveloppeSuivante = 'cle_enveloppe_suivante';
   static const String keyBiometricEnabled = 'biometric_enabled';
   static const String keyLastActivity = 'last_activity';
   static const String keyFailedPinAttempts = 'failed_pin_attempts';

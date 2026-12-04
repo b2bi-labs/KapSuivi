@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,8 +18,9 @@ class PinSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
-  String _pin = '';
-  String _confirmPin = '';
+  /// Codes ASCII des chiffres, effacés après usage (jamais dans une String).
+  final List<int> _pin = [];
+  final List<int> _confirmPin = [];
   bool _confirming = false;
   String? _errorMessage;
 
@@ -26,14 +29,14 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
       _errorMessage = null;
       if (!_confirming) {
         if (_pin.length < AppConstants.pinLength) {
-          _pin += key;
+          _pin.add(key.codeUnitAt(0));
           if (_pin.length == AppConstants.pinLength) {
             _confirming = true;
           }
         }
       } else {
         if (_confirmPin.length < AppConstants.pinLength) {
-          _confirmPin += key;
+          _confirmPin.add(key.codeUnitAt(0));
         }
       }
     });
@@ -47,28 +50,46 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     setState(() {
       _errorMessage = null;
       if (_confirming) {
-        if (_confirmPin.isNotEmpty) {
-          _confirmPin = _confirmPin.substring(0, _confirmPin.length - 1);
-        }
+        if (_confirmPin.isNotEmpty) _confirmPin.removeLast();
       } else {
-        if (_pin.isNotEmpty) {
-          _pin = _pin.substring(0, _pin.length - 1);
-        }
+        if (_pin.isNotEmpty) _pin.removeLast();
       }
     });
   }
 
+  void _effacer() {
+    _pin.fillRange(0, _pin.length, 0);
+    _pin.clear();
+    _confirmPin.fillRange(0, _confirmPin.length, 0);
+    _confirmPin.clear();
+  }
+
+  @override
+  void dispose() {
+    _effacer();
+    super.dispose();
+  }
+
   Future<void> _validatePin() async {
-    if (_pin != _confirmPin) {
+    var identiques = _pin.length == _confirmPin.length;
+    for (var i = 0; identiques && i < _pin.length; i++) {
+      identiques = _pin[i] == _confirmPin[i];
+    }
+    if (!identiques) {
       setState(() {
         _errorMessage = 'Les codes PIN ne correspondent pas. Recommencez.';
-        _pin = '';
-        _confirmPin = '';
+        _effacer();
         _confirming = false;
       });
       return;
     }
-    await ref.read(authNotifierProvider.notifier).setupPin(_pin);
+    final octets = Uint8List.fromList(_pin);
+    try {
+      await ref.read(authNotifierProvider.notifier).setupPin(octets);
+    } finally {
+      octets.fillRange(0, octets.length, 0);
+      _effacer();
+    }
     if (!mounted) return;
     // Le PIN existe désormais : invalide le cache du guard de navigation
     // (sinon le redirect continue de croire qu'aucun PIN n'est configuré).
@@ -111,6 +132,19 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   style: const TextStyle(color: Colors.white70, fontSize: 16),
                   textAlign: TextAlign.center,
                 ),
+                if (!_confirming) ...[
+                  const SizedBox(height: 8),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'Ce code protège vos données de santé : évitez une date '
+                      'de naissance (la vôtre ou celle d\'un proche) et le code '
+                      'PIN d\'une carte bancaire.',
+                      style: TextStyle(color: Colors.white54, fontSize: 13),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 40),
                 // Indicateurs PIN
                 Row(

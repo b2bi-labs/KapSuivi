@@ -11,6 +11,7 @@ import 'package:kapsuivi/core/security/encryption_service.dart';
 import 'package:kapsuivi/core/security/format_enc.dart';
 import 'package:kapsuivi/features/sauvegarde/data/export_service.dart';
 import 'package:kapsuivi/features/sauvegarde/data/pass_repository.dart';
+import 'helpers_pin.dart';
 
 final instantT = DateTime(2025, 3, 4);
 
@@ -41,7 +42,7 @@ class Appareil {
       File('${dossier.path}/${'kapsuivi_db'}.sqlite'),
       setup: (raw) => raw.execute(pragmaCle(cle)),
     ));
-    return Appareil._(dossier, cle, EncryptionService(), db);
+    return Appareil._(dossier, cle, serviceAvecCle(cle), db);
   }
 
   File fichierMedia(String rel) => File('${dossier.path}/media/$rel');
@@ -124,13 +125,19 @@ class Appareil {
     return passes;
   }
 
-  ExportService export(PassRepository passes, {Directory? temp}) => ExportService(
+  ExportService export(
+    PassRepository passes, {
+    Directory? temp,
+    int? seuilMemoire,
+  }) =>
+      ExportService(
         racineSupport: dossier,
         dossierTemporaire: temp ?? Directory('${dossier.path}/exports'),
         passes: passes,
         chiffreur: enc,
         cleBase: () async => cle,
         clesMedias: () async => [cle],
+        seuilMemoire: seuilMemoire ?? ExportService.seuilMemoireDefaut,
       );
 
   /// Ouvre la base en production avec la clé de cet appareil.

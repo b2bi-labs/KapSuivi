@@ -1,20 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/app_database.dart';
 import 'core/router/app_router.dart';
 import 'core/security/encryption_service.dart';
-import 'core/security/gestionnaire_cles.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'core/utils/media_service.dart';
-import 'core/utils/migration_chemins_medias.dart';
-import 'core/utils/migration_format_media.dart';
 import 'core/utils/touches_mortes_android.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/sauvegarde/data/export_service.dart';
 import 'features/sauvegarde/data/restauration_service.dart';
 import 'features/sauvegarde/presentation/confirmation_restauration.dart';
 import 'features/sauvegarde/presentation/operation_sauvegarde.dart';
@@ -30,6 +26,13 @@ void main() async {
 
   // Médias déchiffrés laissés en clair par un arrêt brutal (vidéo).
   await MediaService.nettoyerTemporairesDechiffres();
+
+  // Instantané en clair de la base laissé par un export interrompu.
+  try {
+    await ExportService.nettoyerInstantanes(
+      ExportService.dossierTemporaireParDefaut(await getTemporaryDirectory()),
+    );
+  } catch (_) {}
 
   final encryption = EncryptionService();
 
@@ -47,38 +50,29 @@ void main() async {
     ).reprendreAuLancement();
   } catch (_) {}
 
-  // Initialise la base de données avant de lancer l'app
-  final AppDatabase db;
+  // La base ne s'ouvre PAS ici : sa clé n'existe qu'après la saisie du PIN
+  // (enveloppe de la clé, spec securite-cles). Seul contrôle avant : une base
+  // chiffrée présente sans enveloppe de clé (ou un coffre en erreur) est
+  // illisible. On ne crée aucune clé et on ne touche à rien (une clé neuve
+  // rendrait la base définitivement illisible).
+  bool cleAbsente;
   try {
-    db = await openAppDatabase(encryption);
-  } on CleDonneesAbsenteException {
-    // Base présente mais clé introuvable : on ne crée aucune clé et on ne
-    // touche à rien (une clé neuve rendrait la base définitivement illisible).
-    runApp(const DonneesIllisiblesApp());
+    cleAbsente = await baseDeDonneesExiste() && !await encryption.hasEnveloppe();
+  } catch (_) {
+    cleAbsente = true;
+  }
+  if (cleAbsente) {
+    runApp(DonneesIllisiblesApp(dossierDonnees: await _dossierDonnees()));
     return;
   }
-
-  // Chemins de médias absolus (anciennes versions) → relatifs. Idempotent ;
-  // un échec ne doit pas empêcher l'ouverture (les chemins absolus restent
-  // lisibles).
-  try {
-    final support = await getApplicationSupportDirectory();
-    await MigrationCheminsMedias(db).executer(racineSupport: support.path);
-  } catch (_) {}
-
-  // Fichiers .enc de l'ancien format (sans octet de version) → format versionné.
-  // En arrière-plan, non destructif et reprenable ; refusé pendant une
-  // restauration (spec sauvegarde-restauration, R16.4 et R16.5).
-  unawaited(_migrerFormatMedias(encryption));
-
   // Thème enregistré, lu avant le premier affichage (évite un flash de thème).
   final themeInitial = await const ThemeModeStore().charger();
 
   runApp(
     ProviderScope(
       overrides: [
-        // Injecte la DB dans le provider global
-        appDatabaseProvider.overrideWithValue(db),
+        // Même instance que celle de main : elle garde la clé en mémoire.
+        encryptionServiceProvider.overrideWithValue(encryption),
         themeModeProvider.overrideWith((_) => ThemeModeNotifier(themeInitial)),
         // Restauration réussie en attente de décision : écran bloquant.
         restaurationEnAttenteProvider.overrideWith(
@@ -91,15 +85,11 @@ void main() async {
   );
 }
 
-Future<void> _migrerFormatMedias(EncryptionService encryption) async {
+Future<String?> _dossierDonnees() async {
   try {
-    final support = await getApplicationSupportDirectory();
-    await MigrationFormatMedias(
-      racineSupport: support,
-      cles: GestionnaireCles(encryption),
-    ).executer();
+    return (await getApplicationSupportDirectory()).path;
   } catch (_) {
-    // Reprise au prochain lancement ; les anciens fichiers restent lisibles.
+    return null;
   }
 }
 
@@ -108,6 +98,16 @@ class KapSuiviApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Clé inutilisable ou base illisible découverte au déverrouillage : écran
+    // de récupération (rien n'a été modifié ni supprimé).
+    final erreur = ref.watch(erreurDemarrageProvider);
+    if (erreur != null) {
+      return DonneesIllisiblesApp(
+        baseIllisible: erreur.baseIllisible,
+        detail: erreur.detail,
+        dossierDonnees: erreur.dossierDonnees,
+      );
+    }
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
 

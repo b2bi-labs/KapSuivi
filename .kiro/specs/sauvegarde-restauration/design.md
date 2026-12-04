@@ -164,7 +164,7 @@ Les compteurs sont calculés dans l'instantané à l'export, et sur la base rest
 
 1. Revalidation du PIN, avertissements, confirmation (Requirements 4 et 5).
 2. Vérification du pass : s'il n'existe pas, il est généré. S'il n'est pas vérifié, l'export est bloqué et l'écran de confirmation du pass est proposé (Requirement 3).
-3. Instantané : la base est copiée en clair dans un fichier temporaire, par `ATTACH` avec une clé vide puis `sqlcipher_export` (P1). La copie est faite dans une transaction de lecture pour être cohérente.
+3. Instantané : la base est copiée en clair par `ATTACH` avec une clé vide puis `sqlcipher_export` (P1). **Depuis décembre 2026, la copie vit uniquement en mémoire** (système de fichiers virtuel `InMemoryFileSystem` de `sqlite3`, désigné par une URI `vfs=` ; `PRAGMA temp_store = MEMORY`) : aucun fichier en clair n'est écrit sur le disque. Une base de plus de 256 Mio (`ExportService.seuilMemoireDefaut`) passe par un fichier temporaire (repli), nettoyé au lancement. Voir `.kiro/specs/securite-cles/tasks.md`, tâche 1.8.
 4. Sur l'instantané seulement : suppression des éléments hors périmètre (fonds masqués non référencés, lignes orphelines, éléments supprimés), et calcul de la liste des médias à exporter avec `Recensement`.
 5. Calcul des compteurs et de `tailleDonnees`.
 6. Écriture de l'en-tête, puis du premier message (métadonnées), puis des entrées : base de l'instantané, puis médias (chaque `.enc` est lu et déchiffré avec `GestionnaireCles.clePourMedias()`, y compris l'ancienne clé pendant une migration, §14.4, puis écrit dans le flux), puis fonds.
@@ -309,7 +309,7 @@ Décision : `pointycastle`. Un fichier de 200 Mo se traite en 5 à 6 s sur un po
 ## 13. Risques
 
 - **Périmètre du recensement.** Un média oublié dans le recensement est exclu à tort. Le test d'exhaustivité est la protection principale.
-- **Plaintext transitoire.** L'instantané de l'export et la base préparée existent en clair ou chiffrés selon l'étape. Les fichiers temporaires sont supprimés dans un `finally`. Une coupure brutale peut les laisser : le démarrage les supprime (Requirement 10.6).
+- **Plaintext transitoire.** L'instantané de l'export et la copie en clair reçue du flux à la restauration (`BaseEnClair`) sont désormais **en mémoire** (fichier temporaire — `instantane_*.sqlite.tmp` ou `in_clair.sqlite.tmp` — seulement pour une base de plus de 256 Mio, supprimé dans tous les cas et nettoyé au lancement). Voir `.kiro/specs/securite-cles/tasks.md`, tâches 1.8 et 1.9. Les fichiers temporaires sont supprimés dans un `finally`. Une coupure brutale peut les laisser : le démarrage les supprime (Requirement 10.6).
 - **Durabilité.** Une coupure d'alimentation peut interrompre des renommages non persistés. Le design repose sur la cohérence au lancement, pas sur une garantie de durabilité (P7).
 - **Espace.** Le pic est égal à l'espace des données actuelles (mis de côté) plus celui des médias restaurés (préparés). Le contrôle se fait avant toute modification.
 - **Pass.** Le secret est synchronisé vers tous les spokes. Un appareil révoqué garde les pass déjà reçus. La fiche imprimée contient le secret en clair.
@@ -317,23 +317,25 @@ Décision : `pointycastle`. Un fichier de 200 Mo se traite en 5 à 6 s sur un po
 - **Format maison.** Le format est simple mais nouveau. Une relecture externe est nécessaire avant mise en production.
 - **Migration de clés pendant une restauration en attente.** Voir §14.3 : `bak_kapsuivi_db.sqlite` reste chiffrée avec l'ancienne clé tant que la décision n'est pas prise.
 - **Fichier `.enc` à moitié migré.** Voir §14.4 : sans octet de version et lecture à double clé, un plantage rend l'export partiel.
-- **Clé absente.** Générer silencieusement une clé neuve sur une base existante la rend illisible (comportement actuel de `getOrCreateDbKey()`). Voir §14.5.
+- **Clé absente.** Générer silencieusement une clé neuve sur une base existante la rend illisible (comportement de l'ancien `getOrCreateDbKey()`, supprimé). Voir §14.5.
 
 ## 14. Clés de l'appareil, migrations et compatibilité
 
 Ce chapitre implémente le Requirement 16. Le fichier `.ksbak` ne contient aucune clé de l'appareil (§3.4) : seul le code qui lit et écrit les données de l'appareil dépend des clés.
 
+> **Mise à jour de décembre 2026 (implémentée ; reste le rituel de passage)** : le plan `.kiro/specs/securite-cles/tasks.md` retient une **clé maître unique** enveloppée par le PIN, et un passage à la nouvelle version **par restauration sur installation propre**, sans migration sur place. Conséquences pour ce chapitre : la séparation des clés base et médias par HKDF (§14.1) et la migration des médias vers une sous-clé (§14.4) sont **abandonnées** ; `GestionnaireCles` obtient la clé maître **après le déverrouillage** (`EncryptionService.cleMaitre`) (la base ne s'ouvre plus avant la saisie du PIN, voir §14.3) ; le code de lecture des `.enc` versions 0 et 1 et de migration (`MigrationFormatMedias`, `anciennesClesMedias`) sera retiré une fois le passage fait. Le reste du chapitre (ordre au lancement, clé absente, tests de compatibilité) reste valable.
+
 ### 14.1 `GestionnaireCles`
 
 | Méthode | Rôle |
 |---|---|
-| `clePourBase({baseExistante})` | clé SQLCipher courante (32 octets) ; lève `CleDonneesAbsenteException` si la base existe sans clé |
+| `clePourBase()` | clé SQLCipher courante (32 octets, même exemplaire que la mémoire, sans copie) ; lève `CleVerrouilleeException` tant que le PIN n'a pas été saisi |
 | `clePourMedias()` | clé AES-GCM courante des fichiers `.enc` (écriture) |
 | `clesPourLectureMedias()` | clé courante (rang 0) puis clés précédentes fournies par `anciennesClesMedias`, seulement pendant une migration |
 | `etat()` | à venir : `ok`, `absente` (base présente, clé absente), `migrationEnCours` |
 | `nouvelleCleEnAttente()` | clé neuve pour une restauration sur base illisible (§6.2) |
 
-Aujourd'hui `clePourBase()` et `clePourMedias()` renvoient la même clé (`EncryptionService.getOrCreateDbKey()`). Introduire l'interface avant d'écrire l'export permet de changer la dérivation plus tard (HKDF, enveloppement par le PIN) sans toucher à l'export ni à la restauration.
+Aujourd'hui `clePourBase()` et `clePourMedias()` renvoient la même clé maître (`EncryptionService.cleMaitre`). Introduire l'interface avant d'écrire l'export permet de changer la dérivation plus tard (HKDF, enveloppement par le PIN) sans toucher à l'export ni à la restauration.
 
 ### 14.2 Format `.enc`
 
@@ -346,7 +348,7 @@ Implémenté dans `lib/core/security/format_enc.dart` (`FormatEnc`).
 - La lecture accepte les trois versions, l'écriture produit toujours la version courante. Si le premier octet vaut 1 ou 2, la version correspondante est tentée d'abord, puis la version 0 : un ancien fichier dont l'IV commence par 1 ou 2 est relu correctement, au prix d'un déchiffrement raté.
 - `MediaService.saveEncrypted` écrit dans un fichier `.tmp` puis le renomme : un arrêt en cours d'écriture ne laisse pas un `.enc` tronqué.
 - Pour un fichier de la version courante, la taille du clair se déduit de celle du fichier (`FormatEnc.tailleClairCourante`, fichier moins 29 octets) sans déchiffrer.
-- La sous-clé média par HKDF (tâche S11) sera une **version 3**, sur le même principe ; `ResultatEnc.version` et `indexCle` disent à la migration ce qu'il reste à réécrire.
+- La sous-clé média par HKDF, abandonnée (voir la note au début de §14), aurait été une **version 3**, sur le même principe ; `ResultatEnc.version` et `indexCle` disent à la migration ce qu'il reste à réécrire.
 
 ### 14.3 Ordre au lancement
 
@@ -367,12 +369,12 @@ Implémenté dans `lib/core/utils/migration_format_media.dart` (`MigrationFormat
 - Un fichier illisible ou dont la réécriture échoue est laissé intact et signalé dans le rapport (`echecs`).
 - Interrompue, la migration reprend au lancement suivant ; un reste `.migr` est jeté (l'original est intact).
 - **Refus pendant une restauration** : si `restauration_en_cours.json` ou un `bak_*` existe dans Application Support, la passe ne fait rien (Requirement 16.4).
-- `RapportMigrationMedias.terminee` n'est vrai que si tous les fichiers sont à jour, sans échec ni fichier modifié en cours de passe. C'est la seule condition pour supprimer l'ancienne clé du secure storage (S11), après avoir vérifié que la base s'ouvre avec la nouvelle.
+- `RapportMigrationMedias.terminee` n'est vrai que si tous les fichiers sont à jour, sans échec ni fichier modifié en cours de passe. C'est la seule condition pour supprimer une ancienne clé du secure storage (cas abandonné, voir la note au début de §14), après avoir vérifié que la base s'ouvre avec la nouvelle.
 - Un export lancé pendant la migration lit chaque fichier avec les deux clés (`GestionnaireCles.clesPourLectureMedias()`, §5 étape 6).
 
 ### 14.5 Clé absente
 
-`getOrCreateDbKey()` crée aujourd'hui une clé neuve si la lecture renvoie `null`. Le nouveau comportement : si le fichier de base existe et que la clé est absente, `GestionnaireCles` renvoie l'état `absente`, ne crée rien, et l'application affiche « Données illisibles ». L'écran propose la restauration d'une sauvegarde ou la réessai de la lecture. Il ne supprime ni ne remplace jamais la base. Une clé n'est créée qu'à la première installation (aucun fichier de base).
+L'ancien `getOrCreateDbKey()` créait une clé neuve si la lecture renvoyait `null`. Comportement actuel : si le fichier de base existe et que l'enveloppe de la clé est absente (`main.dart`, avant tout PIN) ou inutilisable (au déverrouillage), rien n'est créé et l'application affiche « Données illisibles ». L'écran propose la restauration d'une sauvegarde ou la réessai de la lecture. Il ne supprime ni ne remplace jamais la base. Une clé n'est créée qu'à la première installation (aucun fichier de base).
 
 ### 14.6 Tests de compatibilité
 

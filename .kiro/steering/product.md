@@ -112,6 +112,10 @@ La Phase 2 est découpée en trois sous-étapes livrables dans l'ordre :
 - Prescription d'exercices au patient (association exercices → prescription).
 - Export PDF et partage de la prescription.
 
+**Sécurité des clés** _(code livré et testé, passage par rituel à faire : `.kiro/specs/securite-cles/tasks.md`)_
+- PIN de 8 chiffres, clé maître enveloppée par le PIN, PIN obligatoire à chaque démarrage à froid, base ouverte seulement après déverrouillage (écrit et testé ; une installation existante apparaît comme « Données illisibles » tant que le rituel n'est pas fait : exporter AVANT d'installer).
+- Passage à la nouvelle version par un rituel unique : sauvegarde `.ksbak`, installation propre, restauration. Aucune migration sur place.
+
 ## Prochaine étape recommandée
 
 → **Phase 2a** : #7 (réalisation) et le MVP de #9 (export PDF) sont faits ; restent 7.4b (vidéo, reportée), #8 (enrichissement d'un bilan par import de sections) et la finition du PDF (colonnes de tableau, suivi). Les gestes du dialogue d'annotation et le rendu du PDF restent à valider sur tablette (voir `.kiro/specs/bilan/tasks.md`).

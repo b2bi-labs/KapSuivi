@@ -6,14 +6,15 @@ import 'encryption_service.dart';
 /// `sauvegarde-restauration`, Requirement 16.2 et design §14.1).
 ///
 /// La base, `MediaService`, l'export et la restauration obtiennent leurs clés
-/// ici, jamais directement dans le secure storage. Aujourd'hui les deux clés
-/// sont identiques (la clé maître de l'appareil) ; la séparation par HKDF et
-/// l'enveloppement par le PIN (tâches S10 et S11 du plan sécurité) pourront
-/// changer la dérivation sans toucher aux appelants.
+/// ici, jamais directement dans le coffre. Il n'y a qu'**une** clé maître
+/// (pas de sous-clés : décision de décembre 2026), disponible **seulement après
+/// la saisie du PIN** (`EncryptionService.cleMaitre`). Les méthodes retournent
+/// le **même exemplaire** que celui de la mémoire, sans copie : ne pas le
+/// modifier ni le conserver.
 class GestionnaireCles {
   /// [anciennesClesMedias] fournit les clés précédentes pendant une migration
-  /// de clés (tâche S11) ; absent hors migration. Le déchiffrement les essaie
-  /// après la clé courante (Requirement 16.5).
+  /// de format ; absent hors migration. Le déchiffrement les essaie après la clé
+  /// courante (Requirement 16.5).
   GestionnaireCles(
     this._encryption, {
     Future<List<Uint8List>> Function()? anciennesClesMedias,
@@ -22,20 +23,12 @@ class GestionnaireCles {
   final EncryptionService _encryption;
   final Future<List<Uint8List>> Function()? _anciennes;
 
-  /// Clé SQLCipher (32 octets). Crée la clé seulement à la première
-  /// installation : si [baseExistante] est vrai et la clé absente, lève
-  /// [CleDonneesAbsenteException] sans rien écrire (design §14.5).
-  Future<Uint8List> clePourBase({required bool baseExistante}) async {
-    final cle = await _encryption.getOrCreateDbKey(baseExistante: baseExistante);
-    return Uint8List.fromList(cle);
-  }
+  /// Clé SQLCipher (32 octets). Lève [CleVerrouilleeException] avant la saisie
+  /// du PIN.
+  Future<Uint8List> clePourBase() async => _encryption.cleMaitre;
 
-  /// Clé AES-GCM des fichiers `.enc` (32 octets). Ne crée jamais de clé : elle
-  /// existe dès l'ouverture de la base.
-  Future<Uint8List> clePourMedias() async {
-    final cle = await _encryption.lireDbKeyExistante();
-    return Uint8List.fromList(cle);
-  }
+  /// Clé des fichiers `.enc` (32 octets), la même que celle de la base.
+  Future<Uint8List> clePourMedias() async => _encryption.cleMaitre;
 
   /// Clés à essayer pour **lire** un média : la courante en premier (rang 0),
   /// puis les précédentes pendant une migration. L'écriture n'utilise jamais

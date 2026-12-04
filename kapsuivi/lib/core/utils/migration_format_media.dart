@@ -41,7 +41,8 @@ class RapportMigrationMedias {
   final bool ignoreRestauration;
 
   /// Vrai quand tous les fichiers sont au format et à la clé courants : seul
-  /// moment où l'ancienne clé peut être supprimée (tâche S11).
+  /// moment où une ancienne clé pourrait être supprimée (migration de clés
+  /// abandonnée, voir `.kiro/specs/securite-cles/tasks.md`).
   bool get terminee =>
       !ignoreRestauration && echecs.isEmpty && modifiesPendantMigration == 0;
 }

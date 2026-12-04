@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
+import 'package:sqlite3/common.dart' show InMemoryFileSystem;
 import 'package:sqlite3/sqlite3.dart' as sql;
 import 'package:drift/native.dart';
 import 'package:pointycastle/export.dart' show SHA256Digest;
@@ -83,7 +84,17 @@ class ExportService {
     required this.cleBase,
     required this.clesMedias,
     this.appVersion = AppConstants.appVersion,
+    this.seuilMemoire = seuilMemoireDefaut,
   });
+
+  /// Taille de la base (en octets) jusqu'à laquelle l'instantané en clair vit
+  /// **uniquement en mémoire** : 256 Mio. Au-delà, il passe par un fichier
+  /// temporaire, supprimé dans tous les cas et nettoyé au lancement
+  /// ([nettoyerInstantanes]).
+  static const seuilMemoireDefaut = 256 << 20;
+
+  /// Seuil effectif (injectable pour les tests).
+  final int seuilMemoire;
 
   /// Application Support : contient `kapsuivi_db.sqlite`, `media/`, `body_charts/`.
   final Directory racineSupport;
@@ -102,6 +113,38 @@ class ExportService {
   File get _fichierBase =>
       File(p.join(racineSupport.path, '${AppConstants.dbName}.sqlite'));
 
+  /// Dossier des instantanés : `<dossier temporaire du système>/exports`.
+  static Directory dossierTemporaireParDefaut(Directory temporaire) =>
+      Directory(p.join(temporaire.path, AppConstants.exportDir));
+
+  static final _motifInstantane =
+      RegExp(r'^instantane_\d+\.sqlite\.tmp(-journal|-wal|-shm)?$');
+
+  /// Supprime les instantanés **en clair** de la base laissés dans [dossier] par
+  /// un arrêt brutal pendant un export. À appeler au lancement et avant chaque
+  /// export (une seule opération de sauvegarde à la fois). Retourne le nombre de
+  /// fichiers supprimés ; ne lève jamais d'exception.
+  static Future<int> nettoyerInstantanes(Directory dossier) async {
+    var supprimes = 0;
+    try {
+      if (!await dossier.exists()) return 0;
+      await for (final e in dossier.list(followLinks: false)) {
+        if (e is! File || !_motifInstantane.hasMatch(p.basename(e.path))) {
+          continue;
+        }
+        try {
+          await e.delete();
+          supprimes++;
+        } catch (_) {
+          // Fichier en cours d'utilisation : repris au prochain passage.
+        }
+      }
+    } catch (_) {
+      // Le nettoyage ne doit jamais empêcher le démarrage ni un export.
+    }
+    return supprimes;
+  }
+
   /// Écrit la sauvegarde par [ecrire], qui reçoit le flux d'octets du fichier.
   /// [progression] reçoit (octets écrits, majorant du total).
   ///
@@ -119,15 +162,12 @@ class ExportService {
     if (!await passes.estVerifie()) throw const PassNonVerifieException();
     final pass = PassSauvegarde.depuisSecret(ligne.secret);
 
-    await dossierTemporaire.create(recursive: true);
-    final instantane = File(p.join(
-      dossierTemporaire.path,
-      'instantane_${DateTime.now().microsecondsSinceEpoch}.sqlite.tmp',
-    ));
+    // Instantanés en clair laissés par un ancien export interrompu (repli
+    // fichier seulement : l'instantané en mémoire ne laisse rien sur le disque).
+    await nettoyerInstantanes(dossierTemporaire);
+    final instantane = await _creerInstantane(await cleBase());
     try {
-      await _instantane(instantane, await cleBase());
-
-      final base = AppDatabase(NativeDatabase(instantane));
+      final base = instantane.ouvrirBase();
       final ResultatRecensement recense;
       final int schema;
       try {
@@ -150,8 +190,8 @@ class ExportService {
       final entrees = <EntreeAEcrire>[
         EntreeAEcrire(
           chemin: CheminKsbak.base,
-          tailleMax: await instantane.length(),
-          contenu: _empreinter(CheminKsbak.base, instantane.openRead, empreintes),
+          tailleMax: instantane.taille(),
+          contenu: _empreinter(CheminKsbak.base, instantane.contenu, empreintes),
         ),
       ];
       for (final rel in recense.cheminsMedias) {
@@ -223,7 +263,7 @@ class ExportService {
         verifie: relire != null,
       );
     } finally {
-      await _supprimerInstantane(instantane);
+      await instantane.liberer();
     }
   }
 
@@ -341,6 +381,102 @@ class ExportService {
     }
   }
 
+  /// Crée l'instantané en clair de la base : **en mémoire** si la base ne
+  /// dépasse pas [seuilMemoire], sinon dans un fichier temporaire.
+  Future<_Instantane> _creerInstantane(Uint8List cle) async {
+    final taille = await _fichierBase.exists() ? await _fichierBase.length() : 0;
+    return taille <= seuilMemoire
+        ? _instantaneMemoire(cle)
+        : _instantaneFichier(cle);
+  }
+
+  /// Instantané **uniquement en mémoire** (spec securite-cles, tâche 1.8) : un
+  /// système de fichiers virtuel de `sqlite3` (`InMemoryFileSystem`, nom propre
+  /// à cet export) reçoit la copie en clair ; rien n'est écrit sur le disque, et
+  /// un plantage ne laisse donc aucune copie de la base. À la libération, le
+  /// contenu est écrasé de zéros puis le système de fichiers est retiré.
+  Future<_Instantane> _instantaneMemoire(Uint8List cle) async {
+    final nomVfs = 'ksbak-mem-${DateTime.now().microsecondsSinceEpoch}';
+    const fichier = '/instantane.sqlite';
+    final vfs = InMemoryFileSystem(name: nomVfs);
+    sql.sqlite3.registerVirtualFileSystem(vfs);
+
+    Future<void> liberer() async {
+      try {
+        sql.sqlite3.unregisterVirtualFileSystem(vfs);
+      } catch (_) {}
+      for (final tampon in vfs.fileData.values) {
+        tampon?.fillRange(0, tampon.length, 0);
+      }
+      vfs.fileData.clear();
+    }
+
+    try {
+      // `uri: true` : l'ATTACH ci-dessous désigne le système de fichiers en
+      // mémoire par une URI (`vfs=`). Un chemin ordinaire reste un chemin.
+      final src = sql.sqlite3.open(_fichierBase.path, uri: true);
+      try {
+        src.execute("PRAGMA key = \"x'${_hex(cle)}'\";");
+        src.execute('PRAGMA busy_timeout = 5000;');
+        // Fichiers temporaires de SQLite en mémoire : rien ne passe par le disque.
+        src.execute('PRAGMA temp_store = MEMORY;');
+        final version =
+            src.select('PRAGMA user_version;').single.values.single as int;
+        src.execute(
+            "ATTACH DATABASE 'file:$fichier?vfs=$nomVfs' AS plaintext KEY '';");
+        src.select("SELECT sqlcipher_export('plaintext');");
+        src.execute('PRAGMA plaintext.user_version = $version;');
+        src.execute('DETACH DATABASE plaintext;');
+      } finally {
+        src.close();
+      }
+    } catch (_) {
+      await liberer();
+      rethrow;
+    }
+
+    return _Instantane(
+      ouvrirBase: () => AppDatabase(NativeDatabase.opened(
+        sql.sqlite3.open(fichier, vfs: nomVfs),
+        setup: (raw) => raw.execute('PRAGMA temp_store = MEMORY;'),
+      )),
+      taille: () => vfs.fileData[fichier]?.length ?? 0,
+      contenu: () => _morceaux(vfs.fileData[fichier]),
+      liberer: liberer,
+    );
+  }
+
+  /// Repli pour une base volumineuse : instantané dans un fichier temporaire.
+  Future<_Instantane> _instantaneFichier(Uint8List cle) async {
+    await dossierTemporaire.create(recursive: true);
+    final fichier = File(p.join(
+      dossierTemporaire.path,
+      'instantane_${DateTime.now().microsecondsSinceEpoch}.sqlite.tmp',
+    ));
+    try {
+      await _instantane(fichier, cle);
+    } catch (_) {
+      await _supprimerInstantane(fichier);
+      rethrow;
+    }
+    return _Instantane(
+      ouvrirBase: () => AppDatabase(NativeDatabase(fichier)),
+      taille: fichier.lengthSync,
+      contenu: fichier.openRead,
+      liberer: () => _supprimerInstantane(fichier),
+    );
+  }
+
+  /// Le contenu d'un fichier en mémoire, par morceaux de 1 Mio.
+  static Stream<List<int>> _morceaux(List<int>? contenu) async* {
+    if (contenu == null) return;
+    const morceau = 1 << 20;
+    for (var i = 0; i < contenu.length; i += morceau) {
+      final fin = i + morceau < contenu.length ? i + morceau : contenu.length;
+      yield contenu.sublist(i, fin);
+    }
+  }
+
   /// Copie en clair de la base de production : `ATTACH` avec clé vide puis
   /// `sqlcipher_export` (prototype P1). La base de production est ouverte en
   /// lecture seule en pratique (aucune écriture sur elle), par une connexion
@@ -390,4 +526,29 @@ class ExportService {
       b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
 
   static String _sqlTexte(String s) => s.replaceAll("'", "''");
+}
+
+/// Instantané en clair de la base pendant un export : en mémoire (par défaut)
+/// ou dans un fichier temporaire (base volumineuse). Voir
+/// `ExportService._creerInstantane`.
+class _Instantane {
+  _Instantane({
+    required this.ouvrirBase,
+    required this.taille,
+    required this.contenu,
+    required this.liberer,
+  });
+
+  /// Ouvre une connexion sur l'instantané (élagage, recensement).
+  final AppDatabase Function() ouvrirBase;
+
+  /// Taille actuelle de la base instantanée, en octets (à lire après l'élagage).
+  final int Function() taille;
+
+  /// Contenu de la base instantanée, à relire à chaque appel.
+  final Stream<List<int>> Function() contenu;
+
+  /// Libère l'instantané (écrasement et retrait en mémoire, ou suppression du
+  /// fichier). À appeler dans tous les cas.
+  final Future<void> Function() liberer;
 }

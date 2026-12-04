@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -7,13 +8,32 @@ import 'encryption_service.dart';
 
 enum AuthState { unauthenticated, authenticated, locked }
 
+/// Issue d'une tentative de connexion par PIN.
+enum ResultatConnexion {
+  ok,
+
+  /// PIN erroné : compte comme un essai.
+  pinIncorrect,
+
+  /// Blocage temporaire en cours : le PIN n'est pas examiné.
+  bloque,
+
+  /// Clé introuvable ou abîmée : ne compte pas comme un essai (écran
+  /// « Données illisibles »).
+  cleInutilisable,
+}
+
 /// Authentification locale : PIN, biométrie, verrouillage persistant et session.
 class AuthService {
   AuthService(this._encryption);
 
   final EncryptionService _encryption;
   final _storage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    // resetOnError à false : voir EncryptionService.
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+      resetOnError: false,
+    ),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
   final _localAuth = LocalAuthentication();
@@ -30,7 +50,20 @@ class AuthService {
   AuthState get state => _state;
   bool get isAuthenticated => _state == AuthState.authenticated;
   int get failedAttempts => _failedAttempts;
-  bool get isLocked => _state == AuthState.locked;
+  /// Vrai tant que le blocage temporaire après trop d'échecs est en cours. Le
+  /// blocage prend fin de lui-même à l'échéance (sans attendre une nouvelle
+  /// tentative), pour que l'interface se débloque seule.
+  bool get isLocked =>
+      _state == AuthState.locked &&
+      (_lockoutUntil == null || blocageRestant != null);
+
+  /// Durée restante du blocage temporaire, ou `null` s'il n'y en a pas.
+  Duration? get blocageRestant {
+    final until = _lockoutUntil;
+    if (until == null) return null;
+    final reste = until.difference(DateTime.now());
+    return reste.isNegative || reste == Duration.zero ? null : reste;
+  }
 
   /// Charge l'état de sécurité persistant une seule fois par instance.
   Future<void> initialize() {
@@ -41,24 +74,43 @@ class AuthService {
 
   Future<bool> get hasPinConfigured => _encryption.hasPinSet();
 
-  Future<void> setupPin(String pin) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(pin)) {
-      throw const FormatException('Le PIN doit contenir 6 chiffres.');
+  /// Vrai quand la clé est en mémoire (PIN saisi depuis le lancement) : seul
+  /// cas où la biométrie est acceptée.
+  bool get cleEnMemoire => _encryption.deverrouille;
+
+  /// Crée la clé maître et son enveloppe avec [pin] (premier lancement). Le PIN
+  /// est passé en octets : l'appelant l'efface après l'appel.
+  Future<void> setupPin(Uint8List pin) async {
+    if (!pinValide(pin)) {
+      throw FormatException(
+          'Le PIN doit contenir ${AppConstants.pinLength} chiffres.');
     }
-    await _encryption.setPin(pin);
+    await _encryption.creerCle(pin);
     await _clearFailedAttempts();
   }
 
-  Future<bool> authenticateWithPin(String pin) async {
-    await initialize();
-    if (await _isLockoutActive()) return false;
+  /// Vrai si [pin] est composé d'exactement [AppConstants.pinLength] chiffres.
+  static bool pinValide(Uint8List pin) =>
+      pin.length == AppConstants.pinLength &&
+      pin.every((c) => c >= 0x30 && c <= 0x39);
 
-    final valid = await _encryption.verifyPin(pin);
-    if (valid) {
+  /// Vérifie le PIN. **Démarrage à froid** (clé pas encore en mémoire) :
+  /// dérivation complète et ouverture de l'enveloppe ; **ensuite** : vérificateur
+  /// éphémère, sans dérivation. Seul un PIN erroné compte comme un essai.
+  Future<ResultatConnexion> authenticateWithPin(Uint8List pin) async {
+    await initialize();
+    if (await _isLockoutActive()) return ResultatConnexion.bloque;
+
+    final resultat = await _verifier(pin);
+    if (resultat == ResultatDeverrouillage.cleInutilisable) {
+      // Pas un essai : le PIN n'est pas en cause.
+      return ResultatConnexion.cleInutilisable;
+    }
+    if (resultat == ResultatDeverrouillage.ok) {
       await _clearFailedAttempts();
       _state = AuthState.authenticated;
       await _updateLastActivity();
-      return true;
+      return ResultatConnexion.ok;
     }
 
     _failedAttempts++;
@@ -69,18 +121,82 @@ class AuthService {
       _state = AuthState.locked;
     }
     await _persistFailedAttempts();
-    return false;
+    return ResultatConnexion.pinIncorrect;
+  }
+
+  Future<ResultatDeverrouillage> _verifier(Uint8List pin) async {
+    if (_encryption.deverrouille) {
+      return _encryption.verifierPinAChaud(pin)
+          ? ResultatDeverrouillage.ok
+          : ResultatDeverrouillage.pinIncorrect;
+    }
+    return _encryption.deverrouiller(pin);
+  }
+
+  /// Change le PIN **sans changer la session**. L'ancien PIN compte dans le même
+  /// compteur d'échecs et le même blocage que la connexion. Le nouveau doit
+  /// avoir [AppConstants.pinLength] chiffres et différer de l'ancien
+  /// ([FormatException] sinon). Écriture atomique : voir
+  /// `EncryptionService.changerPin`.
+  Future<ResultatConnexion> changerPin({
+    required Uint8List ancien,
+    required Uint8List nouveau,
+  }) async {
+    if (!pinValide(nouveau)) {
+      throw FormatException(
+          'Le PIN doit contenir ${AppConstants.pinLength} chiffres.');
+    }
+    if (ancien.length == nouveau.length &&
+        List.generate(ancien.length, (i) => ancien[i] ^ nouveau[i])
+            .every((x) => x == 0)) {
+      throw const FormatException(
+          'Le nouveau PIN doit être différent de l\'ancien.');
+    }
+    await initialize();
+    final etatAvant = _state;
+    try {
+      if (await _isLockoutActive()) return ResultatConnexion.bloque;
+      // Vérification à chaud d'abord : un mauvais PIN est refusé sans dériver.
+      if (_encryption.deverrouille && !_encryption.verifierPinAChaud(ancien)) {
+        return await _compterEchec();
+      }
+      final r = await _encryption.changerPin(ancien: ancien, nouveau: nouveau);
+      switch (r) {
+        case ResultatDeverrouillage.ok:
+          await _clearFailedAttempts();
+          return ResultatConnexion.ok;
+        case ResultatDeverrouillage.cleInutilisable:
+          return ResultatConnexion.cleInutilisable;
+        case ResultatDeverrouillage.pinIncorrect:
+          return await _compterEchec();
+      }
+    } finally {
+      _state = etatAvant;
+    }
+  }
+
+  Future<ResultatConnexion> _compterEchec() async {
+    _failedAttempts++;
+    if (_failedAttempts >= AppConstants.pinMaxAttempts) {
+      _lockoutUntil = DateTime.now().add(
+        const Duration(minutes: AppConstants.pinLockoutMinutes),
+      );
+    }
+    await _persistFailedAttempts();
+    return ResultatConnexion.pinIncorrect;
   }
 
   /// Revalide le PIN pour une opération sensible (sauvegarde, restauration,
   /// clé de sauvegarde) **sans changer la session** : mêmes compteur d'échecs et
   /// même blocage que la connexion (Requirement 4.3 de la spec sauvegarde).
-  Future<bool> revaliderPin(String pin) async {
+  Future<bool> revaliderPin(Uint8List pin) async {
     await initialize();
     final etatAvant = _state;
     try {
       if (await _isLockoutActive()) return false;
-      if (await _encryption.verifyPin(pin)) {
+      final resultat = await _verifier(pin);
+      if (resultat == ResultatDeverrouillage.cleInutilisable) return false;
+      if (resultat == ResultatDeverrouillage.ok) {
         await _clearFailedAttempts();
         return true;
       }
@@ -128,8 +244,11 @@ class AuthService {
     );
   }
 
+  /// Biométrie acceptée **uniquement** quand la clé est déjà en mémoire (après
+  /// un PIN au démarrage à froid) : elle ne peut pas ouvrir l'enveloppe.
   Future<bool> authenticateWithBiometrics() async {
     await initialize();
+    if (!_encryption.deverrouille) return false;
     if (await _isLockoutActive()) return false;
     try {
       final success = await _localAuth.authenticate(

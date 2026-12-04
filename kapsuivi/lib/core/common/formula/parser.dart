@@ -229,5 +229,20 @@ class Parser {
   }
 }
 
-/// Parse une expression source en AST. Lève [FormulaException] (syntaxe).
-Expr parseFormula(String source) => Parser(Lexer(source).tokenize()).parse();
+/// Longueur maximale d'une formule, en caractères. Une formule peut venir d'un
+/// fichier d'échange `.ksmodele` (entrée non fiable) : la borner évite une
+/// récursion démesurée du parseur et de l'évaluateur. Largement supérieure à
+/// toute formule réelle de score.
+const int longueurMaxFormule = 1000;
+
+/// Parse une expression source en AST. Lève [FormulaException] (syntaxe), y
+/// compris pour une formule plus longue que [longueurMaxFormule].
+Expr parseFormula(String source) {
+  if (source.length > longueurMaxFormule) {
+    throw const FormulaException(FormulaError(
+      FormulaErrorKind.syntax,
+      'Formule trop longue ($longueurMaxFormule caractères au maximum)',
+    ));
+  }
+  return Parser(Lexer(source).tokenize()).parse();
+}

@@ -44,10 +44,19 @@ Future<void> ouvrirImportBilan(BuildContext context, WidgetRef ref) async {
 
   FichierEchangeBilan fichier;
   try {
+    // Fichier non fiable : taille contrôlée AVANT de le lire en mémoire.
+    if (await File(chemin).length() > FichierEchangeBilan.maxCaracteres) {
+      showAppSnackBar(messenger, 'Fichier trop volumineux.',
+          type: TypeMessage.erreur);
+      return;
+    }
     final contenu = await File(chemin).readAsString();
     fichier = FichierEchangeBilan.decode(contenu);
   } on VersionEchangeException catch (e) {
     showAppSnackBar(messenger, e.toString(), type: TypeMessage.erreur);
+    return;
+  } on FichierEchangeInvalideException catch (e) {
+    showAppSnackBar(messenger, 'Fichier refusé : $e', type: TypeMessage.erreur);
     return;
   } catch (_) {
     showAppSnackBar(messenger, 'Fichier d\'échange illisible ou corrompu.',

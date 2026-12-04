@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart' as sql;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -14,6 +13,7 @@ import '../../../core/security/encryption_service.dart';
 import '../../../core/security/format_enc.dart';
 import 'format/format_ksbak.dart';
 import 'format/metadonnees_ksbak.dart';
+import 'base_en_clair.dart';
 import 'marqueur.dart';
 import 'pass_sauvegarde.dart';
 import 'recensement.dart';
@@ -86,6 +86,7 @@ class RestaurationService {
     required this.chiffreur,
     required this.schemaVersionCourant,
     this.espaceLibre,
+    this.seuilMemoire = BaseEnClair.seuilMemoireDefaut,
   }) : marqueur = MarqueurOperation(racineSupport);
 
   final Directory racineSupport;
@@ -99,6 +100,11 @@ class RestaurationService {
   final Future<int?> Function()? espaceLibre;
 
   final MarqueurOperation marqueur;
+
+  /// Taille de la base (en octets) jusqu'à laquelle la copie **en clair** reçue
+  /// du flux reste uniquement en mémoire ; au-delà, elle passe par un fichier
+  /// temporaire (`in_clair.sqlite.tmp`), supprimé dans tous les cas.
+  final int seuilMemoire;
 
   /// Compteurs de la sauvegarde en cours de restauration (de preparer à
   /// asculer), écrits dans le marqueur pour l'écran de confirmation.
@@ -162,13 +168,15 @@ class RestaurationService {
 
     await _supprimerIn();
     await marqueur.ecrire(const Marqueur(etat: EtatMarqueur.preparation));
+    // Base en clair reçue du flux : en mémoire (repli fichier au-delà du seuil),
+    // libérée dans tous les cas (voir le `finally` plus bas).
+    BaseEnClair? base;
     try {
       final dossierMedia = Directory(_chemin('$_prefixeIn${AppConstants.mediaDir}'));
       final dossierFonds =
           Directory(_chemin('$_prefixeIn${AppConstants.bodyChartsDir}'));
       await dossierMedia.create(recursive: true);
       await dossierFonds.create(recursive: true);
-      final clair = File(_chemin('${_prefixeIn}clair.sqlite.tmp'));
       var aBase = false;
 
       IOSink? sortie; // base ou fond en cours
@@ -184,7 +192,11 @@ class RestaurationService {
             courant = chemin;
             if (chemin == CheminKsbak.base) {
               aBase = true;
-              sortie = clair.openWrite();
+              base = BaseEnClair(
+                fichierRepli: File(_chemin('${_prefixeIn}clair.sqlite.tmp')),
+                seuilMemoire: seuilMemoire,
+              );
+              await base.commencer();
             } else if (chemin.startsWith('media/')) {
               media = BytesBuilder(copy: false);
             } else {
@@ -197,6 +209,8 @@ class RestaurationService {
             progression?.call(traites, meta.tailleDonnees);
             if (media != null) {
               media.add(octets);
+            } else if (courant == CheminKsbak.base) {
+              await base!.ajouter(octets);
             } else {
               sortie!.add(octets);
             }
@@ -213,6 +227,8 @@ class RestaurationService {
                   cleMedias,
                 );
               }
+            } else if (courant == CheminKsbak.base) {
+              await base!.terminer();
             } else {
               await sortie!.close();
               sortie = null;
@@ -223,14 +239,18 @@ class RestaurationService {
         throw const KsbakInvalideException('la sauvegarde ne contient pas de base');
       }
 
-      await _chiffrerBase(clair, File(_chemin('$_prefixeIn$_nomBase')), cleBase);
+      await base!.chiffrerVers(File(_chemin('$_prefixeIn$_nomBase')), cleBase);
+      await base.liberer(); // la copie en clair disparaît avant la suite
       await _preparerBase(File(_chemin('$_prefixeIn$_nomBase')), cleBase);
       return meta;
     } catch (e) {
+      await base?.liberer();
       await _supprimerIn();
       await marqueur.supprimer();
       await marqueur.ecrireResultat('echec', '$e');
       rethrow;
+    } finally {
+      await base?.liberer();
     }
   }
 
@@ -411,30 +431,6 @@ class RestaurationService {
     await tmp.writeAsBytes(FormatEnc.chiffrer(chiffreur, clair, cle), flush: true);
     await tmp.rename(dest.path);
   }
-
-  /// Base en clair (extraite du fichier) → fichier chiffré avec la clé de cet
-  /// appareil (prototype P1), puis suppression du clair.
-  Future<void> _chiffrerBase(File clair, File dest, Uint8List cle) async {
-    final src = sql.sqlite3.open(clair.path);
-    final int versionBase;
-    try {
-      versionBase = src.select('PRAGMA user_version;').single.values.single as int;
-    } finally {
-      src.close();
-    }
-    final neuf = sql.sqlite3.open(dest.path);
-    try {
-      neuf.execute("PRAGMA key = \"x'${_hex(cle)}'\";");
-      neuf.execute("ATTACH DATABASE '${clair.path.replaceAll("'", "''")}' AS plaintext KEY '';");
-      neuf.select("SELECT sqlcipher_export('main', 'plaintext');");
-      neuf.execute('PRAGMA main.user_version = $versionBase;');
-      neuf.execute('DETACH DATABASE plaintext;');
-    } finally {
-      neuf.close();
-      await _supprimer(clair.path);
-    }
-  }
-
   /// Ouvre la base restaurée avec le code de production : Drift applique les
   /// migrations si le schéma est plus ancien (Requirement 8.5) ; puis nouvel
   /// `instance_id` (Requirement 8.11, jamais repris de la sauvegarde).

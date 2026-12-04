@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,14 +35,15 @@ class PinRevalidationForm extends ConsumerStatefulWidget {
 }
 
 class _PinRevalidationFormState extends ConsumerState<PinRevalidationForm> {
-  String _pin = '';
+  /// Codes ASCII des chiffres, effacés après usage (jamais dans une String).
+  final List<int> _pin = [];
   String? _erreur;
   bool _verification = false;
 
   void _chiffre(String c) {
     if (_verification || _pin.length >= AppConstants.pinLength) return;
     setState(() {
-      _pin += c;
+      _pin.add(c.codeUnitAt(0));
       _erreur = null;
     });
     if (_pin.length == AppConstants.pinLength) _valider();
@@ -48,25 +51,42 @@ class _PinRevalidationFormState extends ConsumerState<PinRevalidationForm> {
 
   void _effacer() {
     if (_verification || _pin.isEmpty) return;
-    setState(() => _pin = _pin.substring(0, _pin.length - 1));
+    setState(_pin.removeLast);
   }
 
   Future<void> _valider() async {
     setState(() => _verification = true);
     final auth = ref.read(authNotifierProvider);
-    final ok = await auth.revaliderPin(_pin);
+    final octets = Uint8List.fromList(_pin);
+    final bool ok;
+    try {
+      ok = await auth.revaliderPin(octets);
+    } finally {
+      octets.fillRange(0, octets.length, 0);
+      _effacerPin();
+    }
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
       return;
     }
     setState(() {
-      _pin = '';
       _verification = false;
       _erreur = auth.pinBloque
           ? 'Trop d\'échecs : réessayez dans ${AppConstants.pinLockoutMinutes} minutes.'
           : 'PIN incorrect. ${auth.tentativesRestantes} tentative(s) restante(s).';
     });
+  }
+
+  void _effacerPin() {
+    _pin.fillRange(0, _pin.length, 0);
+    _pin.clear();
+  }
+
+  @override
+  void dispose() {
+    _effacerPin();
+    super.dispose();
   }
 
   @override

@@ -9,7 +9,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/core/database/app_database.dart';
-import 'package:kapsuivi/core/security/encryption_service.dart';
+import 'helpers_pin.dart';
 import 'package:kapsuivi/core/utils/media_service.dart';
 import 'package:kapsuivi/core/utils/migration_chemins_medias.dart';
 // ignore: depend_on_referenced_packages
@@ -150,9 +150,7 @@ void main() {
       dossier = Directory.systemTemp.createTempSync('kapsuivi_chemins_');
       PathProviderPlatform.instance = _FauxChemins(dossier.path);
       FlutterSecureStorage.setMockInitialValues({});
-      final enc = EncryptionService();
-      await enc.getOrCreateDbKey(baseExistante: false);
-      media = MediaService(enc);
+      media = MediaService(serviceAvecCle(cleDeTest(11)));
     });
     tearDown(() => dossier.deleteSync(recursive: true));
 

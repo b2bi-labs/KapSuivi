@@ -8,6 +8,7 @@ import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/corps_sans_app_bar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/changer_pin_form.dart';
 
 /// Écran principal des paramètres de l'application.
 class SettingsScreen extends ConsumerWidget {
@@ -31,6 +32,20 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(),
           const _SectionHeader('Sécurité'),
+          ListTile(
+            leading: const Icon(Icons.pin_outlined),
+            title: const Text('Changer le code PIN'),
+            subtitle: const Text('Code à 8 chiffres demandé à chaque démarrage'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await changerPinModal(context);
+              if (ok) {
+                showAppSnackBar(messenger, 'Code PIN modifié.',
+                    type: TypeMessage.succes);
+              }
+            },
+          ),
           const _BiometrieTile(),
           const Divider(),
           const _SectionHeader('Apparence'),

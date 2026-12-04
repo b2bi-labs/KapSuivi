@@ -42,9 +42,9 @@
 ## Statut
 
 - [x] **T1. `GestionnaireCles`** — `lib/core/security/gestionnaire_cles.dart`.
-  `clePourBase({baseExistante})` et `clePourMedias()` ; la base et `MediaService`
+  `clePourBase()` (autrefois `clePourBase({baseExistante})`) et `clePourMedias()` ; la base et `MediaService`
   l'utilisent. Aujourd'hui les deux clés sont identiques ; la séparation par HKDF
-  (tâche S11) ne changera que cette classe.
+  (abandonnée en décembre 2026, voir `.kiro/specs/securite-cles/tasks.md`) aurait pu se faire dans cette seule classe.
 - [x] **T2. Schéma 6** — tables `PassSauvegardes` (`pass_sauvegarde`, singleton) et
   `Instances` (`instance`, singleton, `instanceId` = identité stable) dans
   `lib/features/sauvegarde/data/models/pass_sauvegarde_table.dart`. `schemaVersion`
@@ -89,7 +89,7 @@
   `bak_*` existe. Tests : `test/format_enc_test.dart`,
   `test/migration_format_media_test.dart`. **Limites** : mesures en JIT sur poste de
   bureau, non refaites sur tablette ; tant qu'une photo n'est pas migrée, sa lecture
-  reste lente (AES-GCM) ; la sous-clé HKDF de S11 sera une version 3.
+  reste lente (AES-GCM) ; la sous-clé HKDF, abandonnée (voir `.kiro/specs/securite-cles/tasks.md`), aurait été une version 3.
 - [x] **T7. Prototype P2 et décision** — décision : `pointycastle`. `FluxChiffre`
   (`lib/features/sauvegarde/data/format/flux_chiffre.dart`) : STREAM, ChaCha20-Poly1305,
   HKDF-SHA256 ; détecte altération, réordonnancement, duplication, troncature et

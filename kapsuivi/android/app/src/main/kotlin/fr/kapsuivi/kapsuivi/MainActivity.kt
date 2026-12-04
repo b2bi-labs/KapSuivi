@@ -41,6 +41,8 @@ class MainActivity : FlutterFragmentActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "fr.kapsuivi/clavier",
         )
+        // Dérivation PBKDF2 native (banc d'essai, puis enveloppe de la clé).
+        Pbkdf2Canal.installer(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     /**

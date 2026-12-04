@@ -1,7 +1,6 @@
 // OperationSauvegardeController (spec sauvegarde-restauration, Requirement 11 et
 // 13) : export et restauration de bout en bout par les providers, état publié,
 // notifications de progression génériques.
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,8 +10,8 @@ import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kapsuivi/core/constants/app_constants.dart';
 import 'package:kapsuivi/core/database/app_database.dart';
+import 'package:kapsuivi/core/security/encryption_service.dart';
 import 'package:kapsuivi/features/sauvegarde/data/format/format_ksbak.dart';
 import 'package:kapsuivi/features/sauvegarde/data/pass_repository.dart';
 import 'package:kapsuivi/features/sauvegarde/data/pass_sauvegarde.dart';
@@ -80,13 +79,13 @@ class _NotificateurEnregistreur implements NotificateurProgression {
 }
 
 ProviderContainer _conteneur(Appareil a, _NotificateurEnregistreur n) {
-  FlutterSecureStorage.setMockInitialValues({
-    AppConstants.keyDbEncryptionKey: base64Encode(a.cle),
-  });
+  FlutterSecureStorage.setMockInitialValues({});
   PathProviderPlatform.instance = _CheminsFaux(a.dossier.path);
   final c = ProviderContainer(overrides: [
     racineSupportProvider.overrideWith((_) async => a.dossier),
     appDatabaseProvider.overrideWithValue(a.db),
+    // Même service que l'appareil de test : sa clé est déjà en mémoire.
+    encryptionServiceProvider.overrideWithValue(a.enc),
     notificateurProvider.overrideWithValue(n),
   ]);
   addTearDown(c.dispose);

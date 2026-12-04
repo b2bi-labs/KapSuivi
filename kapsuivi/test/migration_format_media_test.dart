@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/core/constants/app_constants.dart';
 import 'package:kapsuivi/core/security/encryption_service.dart';
+import 'helpers_pin.dart';
 import 'package:kapsuivi/core/security/format_enc.dart';
 import 'package:kapsuivi/core/security/gestionnaire_cles.dart';
 import 'package:kapsuivi/core/utils/media_service.dart';
@@ -54,8 +55,8 @@ void main() {
     support = Directory.systemTemp.createTempSync('kapsuivi_migr_');
     PathProviderPlatform.instance = _FauxChemins(support.path);
     FlutterSecureStorage.setMockInitialValues({});
-    enc = EncryptionService();
-    cle = Uint8List.fromList(await enc.getOrCreateDbKey(baseExistante: false));
+    cle = _octets(32, 77);
+    enc = serviceAvecCle(cle);
     migration = MigrationFormatMedias(
       racineSupport: support,
       cles: GestionnaireCles(enc),

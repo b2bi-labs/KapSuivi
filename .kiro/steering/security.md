@@ -6,10 +6,9 @@ Principe directeur : **aucune donnée persistante en clair sur le disque**, pas 
 
 - **Base de données** chiffrée au repos via **SQLCipher** (AES-256), activé par
   `hooks: user_defines: sqlite3: source: sqlcipher`.
-- **Clé base** : 256 bits aléatoire stockée dans `flutter_secure_storage`
-  (Keystore Android / Secure Enclave iOS), appliquée via `PRAGMA key` à l'ouverture.
+- **Clé maître** : 256 bits aléatoire, **une seule** pour la base et les médias. Elle n'est jamais rangée en clair : `flutter_secure_storage` (Keystore Android / DPAPI Windows / Keychain iOS) ne garde que son **enveloppe**, chiffrée par une clé dérivée du PIN (voir « Authentification »). Appliquée à SQLCipher via `PRAGMA key` à l'ouverture, qui n'a lieu **qu'après la saisie du PIN**.
 - **Fichiers médias** (avatars, futures photos/vidéos de bilans) chiffrés
-  individuellement en **AES-256-GCM** (`.enc`), déchiffrés en mémoire (`MemoryImage`)
+  individuellement en **ChaCha20-Poly1305** (`.enc` version 2, `FormatEnc` ; les versions 0 et 1, en AES-256-GCM, restent lisibles), déchiffrés en mémoire (`MemoryImage`)
   ou via un fichier temporaire supprimé dans un `finally` après lecture vidéo.
 - **Export/backup** de données patient chiffré avec mot de passe + signature HMAC (phase 4, `.ksdata`).
 
@@ -22,9 +21,13 @@ Certains exports produisent volontairement des fichiers **non chiffrés** — à
 
 ## Authentification
 
-- **PIN 6 chiffres**, hashé via **PBKDF2-SHA256 + sel aléatoire 32 octets**.
-- **Biométrie** optionnelle (local_auth) en complément du PIN.
-- **Blocage après 5 tentatives** PIN incorrectes (lockout temporaire persistant).
+- **PIN de 8 chiffres** (`AppConstants.pinLength`), pas d'option plus courte. Le PIN n'est **pas stocké** (ni hash ni sel) : il sert à dériver une clé (PBKDF2-HMAC-SHA256, 250 000 itérations fixes, sel de 32 octets) qui déchiffre l'**enveloppe** de la clé maître (`EnveloppeCle`, ChaCha20-Poly1305, 98 octets : version, dérivation, itérations, sel, nonce, clé chiffrée + étiquette ; en-tête authentifié ; somme SHA-256 rangée avec elle). Vérifier le PIN = ouvrir l'enveloppe. Une enveloppe qui annonce moins de 250 000 itérations est **refusée** (pas de rétrogradation) ; au-delà de 2 000 000, aussi (valeur falsifiée).
+- **PIN obligatoire au démarrage à froid**, y compris avec la biométrie. **Biométrie** optionnelle (local_auth) **seulement à chaud** (clé déjà en mémoire) ; refusée sinon (`AuthService.authenticateWithBiometrics`). Pas de biométrie sous Windows.
+- **Déverrouillage à chaud et revalidation** (export, restauration, clé de sauvegarde) : **vérificateur éphémère** en mémoire (HMAC-SHA256 du PIN avec une clé aléatoire de session), jamais écrit ; la dérivation complète n'a lieu qu'à froid et au changement de PIN.
+- **Trois états d'échec** : PIN erroné (seul à compter comme un essai) ; clé inutilisable (coffre vide ou en erreur, enveloppe absente, tronquée, version inconnue, somme fausse, itérations sous le plancher : écran « Données illisibles », ne compte pas) ; base illisible (enveloppe ouverte mais SQLCipher refuse : écran « Base endommagée », ne compte pas). Aucun ne supprime ni ne remplace quoi que ce soit.
+- **Changement de PIN atomique** (`EncryptionService.changerPin`) : nouvelle enveloppe écrite à côté (`cle_enveloppe_suivante`), relue et ouverte avec le nouveau PIN, puis elle remplace l'ancienne, puis la copie est supprimée. Un arrêt à n'importe quelle étape laisse un PIN valable (l'ancien ou le nouveau), testé à chaque étape. Écran : Paramètres, Sécurité, « Changer le code PIN » (`ChangerPinForm`, modal en trois saisies ; l'ancien PIN est vérifié à la fin, ses échecs comptent dans le même compteur que le déverrouillage ; la session et la clé ne changent pas).
+- **Blocage après 5 tentatives** PIN incorrectes (lockout temporaire persistant). Il borne les essais en ligne ; contre une attaque hors ligne, seules la dérivation et la longueur du PIN protègent (PBKDF2 se calcule vite sur carte graphique : la couche matérielle du coffre reste la première protection).
+- **Hygiène mémoire** : un seul exemplaire de la clé maître (`EncryptionService.cleMaitre`, sans copie), PIN manipulé en octets effaçables (`List<int>` / `Uint8List`, vidés après vérification dans `LockScreen`, `PinSetupScreen`, `PinRevalidationForm`), sortie de dérivation et tampons effacés. Limites assumées : une `String` Dart ne s'efface pas (la chaîne hexadécimale de `PRAGMA key` n'existe que le temps de l'appel), la dérivation Dart pure et le canal natif copient le PIN, le verrouillage à chaud masque l'interface mais la clé reste en mémoire. Pas d'obfuscation de la clé.
 
 ## Session & verrouillage
 
@@ -45,6 +48,13 @@ Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 
 > Détail de conception et historique : voir `.kiro/specs/pin-camera-interruption/`.
 
+## Passage à la clé enveloppée (code livré, passage à faire)
+
+Plan et état : `.kiro/specs/securite-cles/tasks.md`. Le code de la clé enveloppée par le PIN est écrit et testé ; **il n'y a pas de migration sur place** : une installation existante (clé en clair dans le coffre, ancien PIN de 6 chiffres) est reconnue comme « Données illisibles » (base présente, aucune enveloppe). Le passage se fait **une fois**, par un rituel : sauvegarde `.ksbak`, installation propre, nouveau PIN de 8 chiffres, restauration.
+
+- Restent avant le passage : montée de version de `flutter_secure_storage` (et `file_picker`), dérivation native `BCrypt` sous Windows (aujourd'hui Dart pur, environ 1 s), essai sur la tablette.
+- Algorithmes symétriques conservés (suffisants face à un ordinateur quantique : 256 bits donnent environ 128 bits de sécurité effective).
+- Ordre au lancement : `main.dart` ne rouvre plus la base ; il vérifie seulement qu'une base n'existe pas sans enveloppe. La base s'ouvre après le PIN (`AuthNotifier` → `ouvrirBaseEtMigrer`, `baseOuverteProvider`), puis les migrations de médias. Conséquence pour la synchronisation (Phase 3) : un hub ne peut pas démarrer sans surveillance.
 ## Plateforme
 
 - Permissions iOS caméra, photothèque et Face ID déclarées dans `Info.plist`.
@@ -56,5 +66,5 @@ Deux mécanismes distincts et complémentaires, portés par `AuthService` :
 - Médias `.enc` en version 2 (ChaCha20-Poly1305) ; versions 0 et 1 (AES-GCM) toujours lisibles, migration en arrière-plan (isolate).
 - Export : relecture de contrôle (authentification de tous les messages, empreintes SHA-256) avant le renommage ; un fichier invalide n'est pas conservé.
 - Restauration : tout est préparé dans `in_*`, bascule atomique avec production conservée en `bak_*`, retour arrière automatique ; confirmation bloquante et **revalidation du PIN** (compteur de tentatives partagé avec le verrouillage).
-- Clé de base : `getOrCreateDbKey` échoue (fail-closed) si la base existe sans clé.
+- Clé de base : la clé maître n'existe qu'après le PIN (`CleVerrouilleeException` sinon) ; une base présente sans enveloppe de clé donne l'écran « Données illisibles » sans rien créer (fail-closed).
 - Android : `compileSdk` 37, permissions `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` et `FOREGROUND_SERVICE_DATA_SYNC`.

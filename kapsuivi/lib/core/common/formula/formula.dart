@@ -8,3 +8,4 @@ library;
 
 export 'formula_engine.dart';
 export 'formula_error.dart' show FormulaError, FormulaErrorKind;
+export 'parser.dart' show longueurMaxFormule;
