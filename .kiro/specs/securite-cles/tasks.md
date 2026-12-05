@@ -158,7 +158,7 @@ Clé maître de 256 bits (une seule) ──► base SQLCipher  +  médias chiffr
 
 ## Étape 3 — Nouvelle version des clés
 
-- [~] 3.1 **Enveloppe et stockage** *(code fait, reste la montée de version du plugin et le contournement `file_picker`)*
+- [ ] 3.1 **Enveloppe et stockage** *(code fait, reste la montée de version du plugin et le contournement `file_picker`)*
   - Clé maître de 256 bits générée aléatoirement, enveloppée par la clé dérivée du PIN (étape 2), chiffrée en ChaCha20-Poly1305.
   - Format versionné : `[version][identifiant de dérivation][itérations][sel 32 octets][nonce][clé chiffrée + tag]`, en-tête authentifié comme donnée associée, **somme de contrôle SHA-256 de l'enveloppe** gardée avec elle (hors partie chiffrée).
   - Le nombre d'itérations est **250 000** (fixe). Toute enveloppe qui en annonce **moins** est **refusée** à la lecture (pas de rétrogradation) ; une enveloppe qui en annonce plus est acceptée. Si une version future relève la valeur, l'enveloppe est réécrite au prochain démarrage à froid, une fois le PIN vérifié.

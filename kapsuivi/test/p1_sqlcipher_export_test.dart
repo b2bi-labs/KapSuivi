@@ -45,7 +45,7 @@ void main() {
     src.select("SELECT sqlcipher_export('plaintext');");
     src.execute('DETACH DATABASE plaintext;');
     src.close();
-    expect(versionSource, 6);
+    expect(versionSource, AppDatabase.versionSchema);
 
     // 3. La copie est lisible SANS clé, et réellement en clair sur le disque.
     final lecture = sql.sqlite3.open(clair.path);
@@ -97,7 +97,7 @@ void main() {
 
     final version =
         (await db.customSelect('PRAGMA user_version;').getSingle()).data.values.single;
-    expect(version, 6);
+    expect(version, AppDatabase.versionSchema);
 
     final vues = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'view';")

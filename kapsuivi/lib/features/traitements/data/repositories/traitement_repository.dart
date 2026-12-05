@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../bilan/data/repositories/bilan_repository.dart';
+import '../models/choix_export_pdf.dart';
 
 /// Un traitement avec ses tags résolus.
 class TraitementAvecTags {
@@ -101,10 +102,52 @@ class TraitementRepository {
   }
 
   Future<void> updateTraitement(Traitement t, {List<String>? tagUuids}) async {
-    await _db.update(_db.traitements).replace(
-          t.copyWith(dateMiseAJour: DateTime.now()),
-        );
+    // Écriture ciblée (pas de `replace`) : l'objet [t] peut être périmé et ne
+    // doit pas écraser les choix d'export PDF enregistrés entre-temps.
+    await (_db.update(_db.traitements)..where((x) => x.id.equals(t.id))).write(
+      TraitementsCompanion(
+        titre: Value(t.titre),
+        dateFin: Value(t.dateFin),
+        notesLibres: Value(t.notesLibres),
+        dateMiseAJour: Value(DateTime.now()),
+      ),
+    );
     if (tagUuids != null) await _setTags(t.uuid, tagUuids);
+  }
+
+  /// `uuid` du patient du traitement [traitementUuid] ; null s'il n'existe pas.
+  Future<String?> patientUuidDe(String traitementUuid) async {
+    final t = await (_db.select(_db.traitements)
+          ..where((x) => x.uuid.equals(traitementUuid)))
+        .getSingleOrNull();
+    return t?.patientUuid;
+  }
+
+  /// Dernier choix d'export PDF du traitement [traitementUuid] ; `null` si le
+  /// traitement n'existe pas.
+  Future<ChoixExportPdf?> lireChoixExportPdf(String traitementUuid) async {
+    final t = await (_db.select(_db.traitements)
+          ..where((x) => x.uuid.equals(traitementUuid)))
+        .getSingleOrNull();
+    if (t == null) return null;
+    return ChoixExportPdf(
+      texte: t.exportPdfNote ?? '',
+      annexesScores: t.exportPdfAnnexesScores,
+      ignorerChampsVides: t.exportPdfIgnorerVides,
+    );
+  }
+
+  /// Enregistre le choix d'export PDF du traitement (note vide = aucune).
+  Future<void> enregistrerChoixExportPdf(
+      String traitementUuid, ChoixExportPdf choix) {
+    return (_db.update(_db.traitements)
+          ..where((x) => x.uuid.equals(traitementUuid)))
+        .write(TraitementsCompanion(
+      exportPdfNote: Value(choix.texte.isEmpty ? null : choix.texte),
+      exportPdfAnnexesScores: Value(choix.annexesScores),
+      exportPdfIgnorerVides: Value(choix.ignorerChampsVides),
+      dateMiseAJour: Value(DateTime.now()),
+    ));
   }
 
   /// Clôture un traitement (date de fin = maintenant).

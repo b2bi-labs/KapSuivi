@@ -3,6 +3,8 @@ import '../../../sauvegarde/presentation/flux_sauvegarde.dart';
 import '../../../sauvegarde/presentation/resultat_restauration_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/orthographe/orthographe_provider.dart';
+import '../../../../core/orthographe/service_orthographe.dart';
 import '../../../../core/theme/theme_mode_provider.dart';
 import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -77,6 +79,20 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const Divider(),
+          if (ServiceOrthographe.disponible) ...[
+            const _SectionHeader('Saisie'),
+            SwitchListTile(
+              secondary: const Icon(Icons.spellcheck),
+              title: const Text('Correction orthographique'),
+              subtitle: const Text(
+                  'Souligne les mots inconnus dans les champs de texte libre. '
+                  'Calculée sur l\'appareil, rien n\'est envoyé.'),
+              value: ref.watch(orthographeActiveProvider),
+              onChanged: (v) =>
+                  ref.read(orthographeActiveProvider.notifier).definir(v),
+            ),
+            const Divider(),
+          ],
           const _SectionHeader('Tags'),
           ListTile(
             leading: const Icon(Icons.label_outline),

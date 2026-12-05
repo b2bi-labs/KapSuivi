@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/app_database.dart';
 import 'core/router/app_router.dart';
+import 'core/orthographe/orthographe_provider.dart';
 import 'core/security/encryption_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
@@ -15,6 +16,7 @@ import 'features/sauvegarde/data/restauration_service.dart';
 import 'features/sauvegarde/presentation/confirmation_restauration.dart';
 import 'features/sauvegarde/presentation/operation_sauvegarde.dart';
 import 'features/auth/presentation/screens/donnees_illisibles_app.dart';
+import 'core/widgets/contournement_axtree.dart';
 import 'core/widgets/mode_immersif_android.dart';
 import 'features/auth/presentation/widgets/verrouillage_superpose.dart';
 
@@ -65,6 +67,8 @@ void main() async {
   }
   // Thème enregistré, lu avant le premier affichage (évite un flash de thème).
   final themeInitial = await const ThemeModeStore().charger();
+  // Réglage de la correction orthographique, lu avant le premier champ de saisie.
+  final orthographeInitiale = await const OrthographeStore().charger();
 
   runApp(
     ProviderScope(
@@ -72,6 +76,8 @@ void main() async {
         // Même instance que celle de main : elle garde la clé en mémoire.
         encryptionServiceProvider.overrideWithValue(encryption),
         themeModeProvider.overrideWith((_) => ThemeModeNotifier(themeInitial)),
+        orthographeActiveProvider
+            .overrideWith((_) => OrthographeNotifier(orthographeInitiale)),
         // Restauration réussie en attente de décision : écran bloquant.
         restaurationEnAttenteProvider.overrideWith(
           (_) => lancement == LancementRestauration.confirmationRequise,
@@ -136,8 +142,10 @@ class KapSuiviApp extends ConsumerWidget {
       locale: const Locale('fr'),
       routerConfig: router,
       // Verrouillage affiché par-dessus l'écran courant (saisies conservées).
-      builder: (context, child) => VerrouillageSuperpose(
-        child: ConfirmationRestaurationSuperposee(child: child),
+      builder: (context, child) => ContournementAxTree(
+        child: VerrouillageSuperpose(
+          child: ConfirmationRestaurationSuperposee(child: child),
+        ),
       ),
       ),
     );

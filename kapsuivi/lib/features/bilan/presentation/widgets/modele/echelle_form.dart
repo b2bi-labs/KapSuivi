@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../data/models/echelle_definition.dart';
@@ -45,8 +46,8 @@ class _EchelleFormState extends State<EchelleForm> {
 
   /// Contrôleurs de libellé **persistants** (un par plage) : recréer un
   /// contrôleur à chaque build réinitialiserait la position du curseur.
-  late final List<TextEditingController> _libelleCtrls = [
-    for (final p in _plages) TextEditingController(text: p.libelle ?? ''),
+  late final List<ControleurOrthographe> _libelleCtrls = [
+    for (final p in _plages) ControleurOrthographe(text: p.libelle ?? ''),
   ];
 
   ErreurEchelle? _erreur;
@@ -181,7 +182,7 @@ class _EchelleFormState extends State<EchelleForm> {
       if (i < _libelleCtrls.length) {
         _libelleCtrls[i].text = _plages[i].libelle ?? '';
       } else {
-        _libelleCtrls.add(TextEditingController(text: _plages[i].libelle ?? ''));
+        _libelleCtrls.add(ControleurOrthographe(text: _plages[i].libelle ?? ''));
       }
     }
   }
@@ -282,15 +283,18 @@ class _EchelleFormState extends State<EchelleForm> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: TextField(
-              controller: _libelleCtrls[i],
-              decoration: const InputDecoration(
-                  labelText: 'Libellé (optionnel)', isDense: true),
-              // Pas de setState : le champ garde sa position de curseur.
-              onChanged: (v) {
-                _plages[i] = _plages[i].copyWith(libelle: v.trim());
-                _propagerSansRebuild();
-              },
+            child: ChampOrthographe(
+              child: TextField(
+                controller: _libelleCtrls[i],
+                contextMenuBuilder: menuContextuelOrthographe,
+                decoration: const InputDecoration(
+                    labelText: 'Libellé (optionnel)', isDense: true),
+                // Pas de setState : le champ garde sa position de curseur.
+                onChanged: (v) {
+                  _plages[i] = _plages[i].copyWith(libelle: v.trim());
+                  _propagerSansRebuild();
+                },
+              ),
             ),
           ),
           IconButton(

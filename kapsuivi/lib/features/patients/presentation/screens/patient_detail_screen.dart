@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/orthographe/champ_orthographe.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/instantanes_video.dart';
+import '../../../../core/widgets/recadrage_image.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../../core/utils/date_input_formatter.dart';
 import '../../../../core/utils/ins_validator.dart';
@@ -171,14 +174,28 @@ class _PatientDetailViewState extends ConsumerState<_PatientDetailView> {
       return;
     }
 
-    final source = result.action == MediaPickerAction.camera
-        ? ImageSource.camera
-        : ImageSource.gallery;
-    final path = await media.pickAndSaveAvatar(
-      patientUuid: patient.uuid,
-      source: source,
-    );
-    if (path != null && mounted) {
+    // Image d'avatar : caméra, galerie ou image extraite d'une vidéo.
+    Uint8List? octets;
+    if (result.action == MediaPickerAction.video) {
+      final images = await choisirInstantanesVideo(context, ref,
+          patientUuid: patient.uuid, max: 1, maxCote: 1024);
+      octets = images == null || images.isEmpty ? null : images.first.octets;
+    } else {
+      octets = await media.choisirImageAvatar(
+          result.action == MediaPickerAction.camera
+              ? ImageSource.camera
+              : ImageSource.gallery);
+    }
+    if (octets == null || !mounted) return;
+
+    // Recadrage carré (l'avatar s'affiche dans un rond).
+    final retenues = await recadrerSerie(
+        context, [(octets: octets, ext: 'jpg')],
+        ratio: 1);
+    if (retenues.isEmpty || !mounted) return;
+
+    final path = await media.saveAvatarBytes(patient.uuid, retenues.first.octets);
+    if (mounted) {
       await ref.read(patientRepositoryProvider).updateAvatar(patient.id, path);
     }
   }
@@ -186,6 +203,15 @@ class _PatientDetailViewState extends ConsumerState<_PatientDetailView> {
 
   String _age(DateTime dob) {
     final now = DateTime.now();
+    int mois = (now.year - dob.year) * 12 + now.month - dob.month;
+    if (now.day < dob.day) mois--;
+    if (mois < 24) {
+      if (mois >= 1) return '$mois mois';
+      final jours = DateTime(now.year, now.month, now.day)
+          .difference(DateTime(dob.year, dob.month, dob.day))
+          .inDays;
+      return jours <= 1 ? '$jours jour' : '$jours jours';
+    }
     int age = now.year - dob.year;
     if (now.month < dob.month ||
         (now.month == dob.month && now.day < dob.day)) {
@@ -1120,26 +1146,34 @@ Widget _patientField(
 }) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextFormField(
-      controller: ctrl,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        suffixIcon: suffixIcon,
-        hintText: hintText,
-        alignLabelWithHint: maxLines > 1,
+    // Correction orthographique seulement pour les blocs de texte libre.
+    child: ChampOrthographe(
+      child: TextFormField(
+        controller: ctrl,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon),
+          suffixIcon: suffixIcon,
+          hintText: hintText,
+          alignLabelWithHint: maxLines > 1,
+        ),
+        keyboardType: keyboard,
+        textCapitalization: capitalization,
+        maxLines: maxLines,
+        contextMenuBuilder: maxLines > 1
+            ? menuContextuelOrthographe
+            : (context, state) => AdaptiveTextSelectionToolbar.editableText(
+                  editableTextState: state,
+                ),
+        inputFormatters: inputFormatters,
+        onChanged: onChanged,
+        autovalidateMode: autovalidateMode,
+        validator: validator ??
+            (required
+                ? (v) =>
+                    v == null || v.trim().isEmpty ? 'Champ obligatoire' : null
+                : null),
       ),
-      keyboardType: keyboard,
-      textCapitalization: capitalization,
-      maxLines: maxLines,
-      inputFormatters: inputFormatters,
-      onChanged: onChanged,
-      autovalidateMode: autovalidateMode,
-      validator: validator ??
-          (required
-              ? (v) =>
-                  v == null || v.trim().isEmpty ? 'Champ obligatoire' : null
-              : null),
     ),
   );
 }
@@ -1328,9 +1362,9 @@ class _SanteForm extends ConsumerStatefulWidget {
 
 class _SanteFormState extends ConsumerState<_SanteForm> {
   late final TextEditingController _medecinCtrl;
-  late final TextEditingController _antecedentsCtrl;
-  late final TextEditingController _antecedentsFamCtrl;
-  late final TextEditingController _traitementsCtrl;
+  late final ControleurOrthographe _antecedentsCtrl;
+  late final ControleurOrthographe _antecedentsFamCtrl;
+  late final ControleurOrthographe _traitementsCtrl;
   bool _saving = false;
 
   @override
@@ -1338,11 +1372,11 @@ class _SanteFormState extends ConsumerState<_SanteForm> {
     super.initState();
     final p = widget.patient;
     _medecinCtrl = TextEditingController(text: p.medecinTraitant ?? '');
-    _antecedentsCtrl = TextEditingController(text: p.antecedents ?? '');
+    _antecedentsCtrl = ControleurOrthographe(text: p.antecedents ?? '');
     _antecedentsFamCtrl =
-        TextEditingController(text: p.antecedentsFamiliaux ?? '');
+        ControleurOrthographe(text: p.antecedentsFamiliaux ?? '');
     _traitementsCtrl =
-        TextEditingController(text: p.traitementsEnCours ?? '');
+        ControleurOrthographe(text: p.traitementsEnCours ?? '');
   }
 
   @override
@@ -1404,19 +1438,19 @@ class _ModeDeVieForm extends ConsumerStatefulWidget {
 }
 
 class _ModeDeVieFormState extends ConsumerState<_ModeDeVieForm> {
-  late final TextEditingController _activiteCtrl;
-  late final TextEditingController _loisirsCtrl;
-  late final TextEditingController _habitudesCtrl;
+  late final ControleurOrthographe _activiteCtrl;
+  late final ControleurOrthographe _loisirsCtrl;
+  late final ControleurOrthographe _habitudesCtrl;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     final p = widget.patient;
-    _activiteCtrl = TextEditingController(text: p.activiteProfession ?? '');
-    _loisirsCtrl = TextEditingController(text: p.loisirs ?? '');
+    _activiteCtrl = ControleurOrthographe(text: p.activiteProfession ?? '');
+    _loisirsCtrl = ControleurOrthographe(text: p.loisirs ?? '');
     _habitudesCtrl =
-        TextEditingController(text: p.habitudesConsommation ?? '');
+        ControleurOrthographe(text: p.habitudesConsommation ?? '');
   }
 
   @override

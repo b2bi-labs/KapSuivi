@@ -54,7 +54,12 @@ ResultatInstanciation instancier(
         elements: [for (final e in s.elements) i.element(e)],
       ),
   ];
-  return ResultatInstanciation(sections: out, definitions: i.definitions);
+  // Un texte lié à un champ, bloc ou tableau suit l'uuid d'agencement de sa
+  // cible ; sans cible parmi les sections instanciées, le lien est retiré.
+  final liee = AgencementBilan(sections: out)
+      .avecLiensRemplaces((modeleUuid) => i.uuidsAgencement[modeleUuid]);
+  return ResultatInstanciation(
+      sections: liee.sections, definitions: i.definitions);
 }
 
 class _Instancieur {
@@ -63,6 +68,14 @@ class _Instancieur {
   final GenerateurId genererId;
   final ResolveurScore? scoreDe;
   final List<DefinitionChamp> definitions = [];
+
+  /// `uuid` d'élément du modèle → `uuid` de l'élément d'agencement créé.
+  final Map<String, String> uuidsAgencement = {};
+
+  ElementBilan _note(ElementModele source, ElementBilan cree) {
+    uuidsAgencement[source.uuid] = cree.uuid;
+    return cree;
+  }
 
   /// Crée la lignée d'un champ et la mémorise.
   DefinitionChamp _definition(ChampModele c,
@@ -82,7 +95,9 @@ class _Instancieur {
     return d;
   }
 
-  ElementBilan element(ElementModele e) => switch (e) {
+  ElementBilan element(ElementModele e) => _note(e, _element(e));
+
+  ElementBilan _element(ElementModele e) => switch (e) {
         ChampModele c => ChampBilan(
             uuid: genererId(),
             ligneeUuid:
@@ -120,16 +135,24 @@ class _Instancieur {
           ),
       };
 
+  /// `lieA` porte provisoirement l'uuid du **modèle** : [instancier] le
+  /// remplace par l'uuid d'agencement de la cible une fois tout créé.
   TexteBilan _texte(TexteModele t) => TexteBilan(
         uuid: genererId(),
         contenu: t.contenu,
         gras: t.gras,
         italique: t.italique,
         invisiblePdf: t.invisiblePdf,
+        lieA: t.lieA,
       );
 
   /// Élément d'une case : champ sans libellé ni drapeaux propres, ou texte.
-  ElementBilan? _enCase(ElementModele e, bool memoTableau) => switch (e) {
+  ElementBilan? _enCase(ElementModele e, bool memoTableau) {
+    final cree = _enCaseBrut(e, memoTableau);
+    return cree == null ? null : _note(e, cree);
+  }
+
+  ElementBilan? _enCaseBrut(ElementModele e, bool memoTableau) => switch (e) {
         ChampModele c => ChampBilan(
             uuid: genererId(),
             ligneeUuid:

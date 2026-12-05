@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/score_definition.dart' show SousChampScore;
 import '../../../data/models/template_definition.dart';
 import '../../../data/repositories/fond_body_chart_repository.dart';
@@ -30,7 +31,7 @@ class ChampForm extends ConsumerStatefulWidget {
 class _ChampFormState extends ConsumerState<ChampForm> {
   final _formKey = GlobalKey<FormState>();
   late TypeChamp _type = widget.champ.type;
-  late final _libelleCtrl = TextEditingController(text: widget.champ.libelle);
+  late final _libelleCtrl = ControleurOrthographe(text: widget.champ.libelle);
   late final _uniteCtrl = TextEditingController(text: widget.champ.unite ?? '');
   late bool _compact = widget.champ.params['compact'] == true;
   late bool _precision = widget.champ.params['precision'] == true;
@@ -44,8 +45,8 @@ class _ChampFormState extends ConsumerState<ChampForm> {
   /// Référence courante (score / body chart) et nom de l'ancienne référence.
   late String? _scoreUuid = widget.champ.scoreUuid;
   late String? _fondUuid = widget.champ.fondUuid;
-  late final List<TextEditingController> _options = [
-    for (final o in widget.champ.options) TextEditingController(text: o.libelle),
+  late final List<ControleurOrthographe> _options = [
+    for (final o in widget.champ.options) ControleurOrthographe(text: o.libelle),
   ];
 
   bool get _estCompact => _type.compactable && _compact;
@@ -54,7 +55,7 @@ class _ChampFormState extends ConsumerState<ChampForm> {
   void initState() {
     super.initState();
     if (_type.estChoix && _options.isEmpty) {
-      _options.add(TextEditingController());
+      _options.add(ControleurOrthographe());
     }
   }
 
@@ -190,14 +191,18 @@ class _ChampFormState extends ConsumerState<ChampForm> {
             _selecteurType(),
             const SizedBox(height: 16),
           ],
-          TextFormField(
-            controller: _libelleCtrl,
-            autofocus: true,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Libellé'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Libellé obligatoire' : null,
+          ChampOrthographe(
+            child: TextFormField(
+              controller: _libelleCtrl,
+              autofocus: true,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              textCapitalization: TextCapitalization.sentences,
+              contextMenuBuilder: menuContextuelOrthographe,
+              decoration: const InputDecoration(labelText: 'Libellé'),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Libellé obligatoire'
+                  : null,
+            ),
           ),
           const SizedBox(height: 16),
           ..._specifique(),
@@ -311,22 +316,25 @@ class _ChampFormState extends ConsumerState<ChampForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextFormField(
-                  // La règle de validation dépend du mode compact.
-                  key: ValueKey('option-$i-$_estCompact'),
-                  controller: _options[i],
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: 'Option ${i + 1}'),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Libellé obligatoire';
-                    }
-                    if (_estCompact && !SousChampScore.estUnSeulMot(v)) {
-                      return 'Un seul mot en mode compact';
-                    }
-                    return null;
-                  },
+                child: ChampOrthographe(
+                  child: TextFormField(
+                    // La règle de validation dépend du mode compact.
+                    key: ValueKey('option-$i-$_estCompact'),
+                    controller: _options[i],
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    textCapitalization: TextCapitalization.sentences,
+                    contextMenuBuilder: menuContextuelOrthographe,
+                    decoration: InputDecoration(labelText: 'Option ${i + 1}'),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Libellé obligatoire';
+                      }
+                      if (_estCompact && !SousChampScore.estUnSeulMot(v)) {
+                        return 'Un seul mot en mode compact';
+                      }
+                      return null;
+                    },
+                  ),
                 ),
               ),
               IconButton(
@@ -343,7 +351,7 @@ class _ChampFormState extends ConsumerState<ChampForm> {
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () =>
-              setState(() => _options.add(TextEditingController())),
+              setState(() => _options.add(ControleurOrthographe())),
           icon: const Icon(Icons.add),
           label: const Text('Ajouter une option'),
         ),

@@ -11,9 +11,10 @@ import '../constants/app_constants.dart';
 import '../security/encryption_service.dart';
 import '../security/format_enc.dart';
 import '../security/gestionnaire_cles.dart';
+import 'video_android.dart';
 
 /// Action choisie dans le sélecteur de média.
-enum MediaPickerAction { camera, gallery, delete, cancelled }
+enum MediaPickerAction { camera, gallery, video, delete, cancelled }
 
 class MediaPickerResult {
   const MediaPickerResult(this.action);
@@ -332,6 +333,14 @@ class MediaService {
     required String patientUuid,
     required ImageSource source,
   }) async {
+    final bytes = await choisirImageAvatar(source);
+    if (bytes == null) return null;
+    return saveAvatarBytes(patientUuid, bytes);
+  }
+
+  /// Capture ou sélectionne l'image d'un avatar (512 px au plus) sans la
+  /// enregistrer, pour pouvoir la recadrer avant. Null si annulé.
+  Future<Uint8List?> choisirImageAvatar(ImageSource source) async {
     // Sur desktop, la caméra n'existe pas : on retombe toujours sur le
     // sélecteur de fichiers (galerie).
     final effectiveSource = isDesktop ? ImageSource.gallery : source;
@@ -342,10 +351,13 @@ class MediaService {
       imageQuality: 85,
     );
     if (picked == null) return null;
-
-    final bytes = await File(picked.path).readAsBytes();
-    return saveEncrypted(bytes, 'avatars/$patientUuid');
+    return File(picked.path).readAsBytes();
   }
+
+  /// Chiffre et enregistre [octets] comme avatar du patient. Retourne le
+  /// chemin du fichier chiffré.
+  Future<String> saveAvatarBytes(String patientUuid, Uint8List octets) =>
+      saveEncrypted(octets, 'avatars/$patientUuid');
 
   /// Charge et déchiffre l'avatar d'un patient pour affichage.
   Future<Uint8List?> loadAvatar(String? avatarPath) async {
@@ -391,7 +403,8 @@ class MediaService {
 
   // ── Sélecteur de source (UI) ─────────────────────────────────────────────
 
-  /// Affiche un bottom sheet pour choisir caméra, galerie ou suppression.
+  /// Affiche un bottom sheet pour choisir caméra, galerie, **vidéo** (Android
+  /// seulement : images extraites d'une vidéo de l'appareil) ou suppression.
   /// L'annulation et la suppression sont volontairement distinctes.
   static Future<MediaPickerResult> showSourcePicker(
       BuildContext context, {bool avecSuppression = true}) async {
@@ -438,6 +451,13 @@ class MediaService {
                     Navigator.pop(sheetContext, MediaPickerAction.gallery),
               ),
             ],
+            if (VideoAndroid.disponible)
+              ListTile(
+                leading: const Icon(Icons.movie_outlined),
+                title: const Text('Depuis une vidéo'),
+                onTap: () =>
+                    Navigator.pop(sheetContext, MediaPickerAction.video),
+              ),
             if (avecSuppression)
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),

@@ -156,7 +156,6 @@ void main() {
       'MARTIN', 'Paul', // en-tête praticien
       'MessageLibre',
       'DUPONT', 'Jean', // patient
-      'Lombalgie',
       'Export', 'Initial', // titre du bilan
       'Examen',
       'LibAlpha', 'ValAlpha',
@@ -171,6 +170,7 @@ void main() {
       'LibDelta', // vidéo
       'BlocCache', 'LibCache7', 'ValCache', // bloc invisible et son contenu
       'SectionVide', // section sans contenu exportable
+      'Lombalgie', 'Traitement', // le nom du traitement n'est pas repris
     ]) {
       expect(pdf, isNot(contains(exclu)), reason: exclu);
     }

@@ -76,19 +76,27 @@ class ChampEchelle extends StatelessWidget {
         ?.copyWith(fontWeight: FontWeight.w700, color: couleurTexte);
     return Row(
       children: [
-        GestureDetector(
-          onTap: _interactif ? () => _saisirClavier(context) : null,
-          child: Text(texte, style: style),
+        // Valeur (avec son unité) puis libellé de la plage : si la place
+        // manque (unité longue), le libellé passe à la ligne au lieu de
+        // déborder, et un texte trop long se replie lui-même.
+        Expanded(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              GestureDetector(
+                onTap: _interactif ? () => _saisirClavier(context) : null,
+                child: Text(texte, style: style),
+              ),
+              if (plage?.libelle != null)
+                Text(plage!.libelle!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: couleurTexte)),
+            ],
+          ),
         ),
-        if (plage?.libelle != null) ...[
-          const SizedBox(width: 8),
-          Text(plage!.libelle!,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: couleurTexte)),
-        ],
-        const Spacer(),
         if (_interactif && valeur != null)
           IconButton(
             tooltip: 'Effacer',
@@ -168,11 +176,23 @@ class ChampEchelle extends StatelessWidget {
         .bodySmall
         ?.copyWith(color: Colors.grey.shade600);
     final suffixe = unite != null ? ' $unite' : '';
+    // Unité longue : chaque borne se raccourcit (points de suspension) plutôt
+    // que de déborder.
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('${_format(min)}$suffixe', style: style),
-        Text('${_format(max)}$suffixe', style: style),
+        Flexible(
+          child: Text('${_format(min)}$suffixe',
+              style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text('${_format(max)}$suffixe',
+              style: style,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end),
+        ),
       ],
     );
   }

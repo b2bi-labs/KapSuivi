@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/template_definition.dart';
 
-/// Résultat d'un formulaire d'élément de modèle : l'élément à enregistrer, ou
-/// une demande de suppression.
+/// Résultat d'un formulaire d'élément de modèle : l'élément à enregistrer, une
+/// demande de suppression, ou l'élément à enregistrer puis la **sélection de
+/// la cible d'un lien** directement dans l'éditeur (texte fixe).
 class ElementFormResult {
   const ElementFormResult.enregistrer(ElementModele this.valeur)
-      : supprimer = false;
+      : supprimer = false,
+        choisirCible = false;
   const ElementFormResult.supprimer()
       : valeur = null,
-        supprimer = true;
+        supprimer = true,
+        choisirCible = false;
+  const ElementFormResult.choisirCible(ElementModele this.valeur)
+      : supprimer = false,
+        choisirCible = true;
 
   final ElementModele? valeur;
   final bool supprimer;
+
+  /// Après enregistrement de [valeur], l'éditeur passe en mode « cliquer sur
+  /// l'élément à lier ».
+  final bool choisirCible;
 }
 
 /// Ligne « libellé + description + interrupteur » compacte (switch réduit,
@@ -74,6 +84,16 @@ class LigneInterrupteur extends StatelessWidget {
   }
 }
 
+/// « Texte court - EVA » : type puis libellé de la cible d'un lien de texte
+/// (« Lié au champ … »).
+String descriptionCibleLien(String type, String libelle) =>
+    '$type - ${libelle.trim().isEmpty ? 'sans libellé' : libelle.trim()}';
+
+/// Infobulle du symbole « lien » d'un texte lié.
+const String aideTexteLie =
+    'Texte lié à un champ : il suit sa désactivation, sa non-impression ou '
+    'son absence d\'export (vide)';
+
 /// Présentation des 4 attributs dans l'en-tête des éléments (boutons
 /// bascule) : icône outline / pleine et infobulle explicative.
 extension PresentationAttribut on Attribut {
@@ -119,9 +139,13 @@ class IndicateursAttributs extends StatelessWidget {
   final List<Attribut> attributs;
   final bool bloc;
 
-  /// Indicateurs de [e], ou null si aucun attribut n'est activé.
-  static Widget? de(ElementModele e) => depuis(e.attributsActifs,
-      bloc: e is BlocModele || e is TableauModele);
+  /// Indicateurs de [e], ou null si aucun attribut n'est activé. Un texte lié
+  /// à un champ affiche le symbole « lien » à la place de ses attributs.
+  static Widget? de(ElementModele e) {
+    if (e is TexteModele && e.lieA != null) return const IndicateurLien();
+    return depuis(e.attributsActifs,
+        bloc: e is BlocModele || e is TableauModele);
+  }
 
   /// Indicateurs des [attributs] donnés, ou null s'il n'y en a aucun
   /// (réalisation d'un bilan, où les attributs viennent de l'agencement et de
@@ -146,6 +170,26 @@ class IndicateursAttributs extends StatelessWidget {
                 semanticLabel: a.aide(bloc: bloc)),
           ),
       ],
+    );
+  }
+}
+
+/// Symbole « lien » d'un texte lié à un champ (rappel discret, sans bouton) :
+/// même taille et même gris que [IndicateursAttributs].
+class IndicateurLien extends StatelessWidget {
+  const IndicateurLien({super.key, this.infobulle = aideTexteLie});
+
+  final String infobulle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Tooltip(
+        message: infobulle,
+        child: Icon(Icons.link,
+            size: 15, color: Colors.grey.shade500, semanticLabel: infobulle),
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/score_definition.dart';
 import 'couleur_picker.dart';
 
@@ -34,7 +35,7 @@ class _PlageFormState extends State<PlageForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _minCtrl;
   late final TextEditingController _maxCtrl;
-  late final TextEditingController _texteCtrl;
+  late final ControleurOrthographe _texteCtrl;
   int? _couleur;
 
   bool get _isEdit => widget.initial != null;
@@ -45,7 +46,7 @@ class _PlageFormState extends State<PlageForm> {
     final p = widget.initial;
     _minCtrl = TextEditingController(text: _fmt(p?.min ?? widget.minPropose));
     _maxCtrl = TextEditingController(text: _fmt(p?.max));
-    _texteCtrl = TextEditingController(text: p?.texte ?? '');
+    _texteCtrl = ControleurOrthographe(text: p?.texte ?? '');
     _couleur = p?.couleur;
   }
 
@@ -125,18 +126,21 @@ class _PlageFormState extends State<PlageForm> {
             ],
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _texteCtrl,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            textCapitalization: TextCapitalization.sentences,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            minLines: 1,
-            maxLines: 3,
-            decoration:
-                const InputDecoration(labelText: 'Texte d\'interprétation'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Texte obligatoire' : null,
+          ChampOrthographe(
+            child: TextFormField(
+              controller: _texteCtrl,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              textCapitalization: TextCapitalization.sentences,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 1,
+              maxLines: 3,
+              contextMenuBuilder: menuContextuelOrthographe,
+              decoration:
+                  const InputDecoration(labelText: 'Texte d\'interprétation'),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Texte obligatoire' : null,
+            ),
           ),
           const SizedBox(height: 20),
           CouleurPicker(

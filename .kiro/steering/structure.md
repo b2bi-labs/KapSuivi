@@ -28,6 +28,10 @@ lib/
 │   │   ├── app_colors.dart            # Palette de couleurs
 │   │   ├── app_theme.dart             # ThemeData light + dark (Material 3)
 │   │   └── theme_mode_provider.dart   # Thème choisi (clair / sombre / système), persisté en secure storage
+│   ├── orthographe/
+│   │   ├── service_orthographe.dart   # Moteur local (Hunspell, isolate) : dictionnaire recopié, vérification d'un texte
+│   │   ├── champ_orthographe.dart     # ControleurOrthographe (soulignement), ChampOrthographe + menuContextuelOrthographe (corrections)
+│   │   └── orthographe_provider.dart  # Réglage « correction orthographique » (secure storage, activé par défaut)
 │   ├── utils/
 │   │   ├── ins_validator.dart         # Validation NIR (clé 97, Corse 2A/2B)
 │   │   ├── text_utils.dart            # Casse des noms + normalisation de recherche (casse/accents)
@@ -96,6 +100,14 @@ lib/
 │   │               ├── formule_input.dart     # Saisie de formule vérifiée en direct
 │   │               ├── couleur_picker.dart    # Palette partagée (AppColors.palette)
 │   │               └── score_tester.dart      # Contenu du modal « Tester »
+│   ├── documents/                     # Module Documents (spec `.kiro/specs/documents/`)
+│   │   ├── data/
+│   │   │   ├── models/{type_document, filtre_documents, requete_document}.dart  # filtre = Dart pur (JSON v1), table `requetes_documents`
+│   │   │   └── repositories/{documents_repository, requete_document_repository}.dart
+│   │   └── presentation/
+│   │       ├── providers/filtre_documents_provider.dart  # filtre courant en mémoire + `documentsProvider`
+│   │       ├── screens/documents_screen.dart
+│   │       └── widgets/{carte_document, panneau_filtres, puces_filtre, puce_choix_filtre, menu_favoris, actions_requetes, requete_nom_form}.dart
 │   ├── patients/
 │   │   ├── data/{models/patient.dart, repositories/patient_repository.dart}
 │   │   └── presentation/screens/{patients_screen,patient_detail_screen}.dart
@@ -252,7 +264,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **6** (v6 : tables singletons `pass_sauvegarde` et `instance`, voir « Modèle — Sauvegarde » ; v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **8** (v8 : table `requetes_documents` (voir « Modèle — Requêtes de documents ») et index `idx_bilans_traitement`, `idx_traitements_patient`, `idx_bilan_tag_liens_tag`, `idx_traitement_tag_liens_tag` ; v7 : colonnes `export_pdf_note`, `export_pdf_annexes_scores`, `export_pdf_ignorer_vides` de `traitements`, derniers choix d'export PDF du traitement ; v6 : tables singletons `pass_sauvegarde` et `instance`, voir « Modèle — Sauvegarde » ; v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »
@@ -271,6 +283,16 @@ Deux tables **singletons** (une ligne, `id` = 1), sync-ready (`uuid`, `dateCreat
 | `instance` (`Instances`) | `instance_id` de l'appareil (UNIQUE) ; recréé à chaque restauration, jamais repris d'une sauvegarde ; utilisé par la synchronisation (Phase 3) |
 
 Les chemins de médias en base sont **relatifs et en `/`** (chiffrés : relatifs à `media/` ; non chiffrés : relatifs à Application Support). Format du fichier `.ksbak` et règles : `.kiro/specs/sauvegarde-restauration/design.md`.
+
+## Modèle — Requêtes de documents (`schemaVersion` 8)
+
+Table `requetes_documents` (`RequetesDocuments`, data class `RequeteDocument`), sync-ready, sans FK :
+`id`, `uuid`, `nom` (1 à 60 caractères, non unique en base), `filtre` (JSON `FiltreDocuments`, clé
+`version`, tri compris), `dateCreation`, `dateMiseAJour`. Le filtre (`features/documents/data/models/
+filtre_documents.dart`, Dart pur) cite les tags par `uuid`, lit tolérant (JSON illisible → filtre vide).
+Le filtre **courant** de l'écran n'est jamais persisté (mémoire de session).
+Lecture : `DocumentsRepository` (SQL pour tous les critères sauf le nom, filtré en Dart ; patients
+archivés exclus).
 
 ## Modèle — Définition d'un score (`ScoreDefinition`, JSON v2)
 

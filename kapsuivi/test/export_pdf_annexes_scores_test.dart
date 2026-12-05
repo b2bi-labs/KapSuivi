@@ -198,4 +198,9 @@ void main() {
     }
     expect(pdf, contains('InterpretationDetaillee')); // rendu du corps
   });
-}
+
+  test('chaque score du corps est dans un cadre arrondi gris clair', () async {
+    final pdf = await generer(annexes: false);
+    // Fond du cadre (0xFAFBFB) : un cadre par score, trois scores au bilan.
+    expect(RegExp(r'0\.980\d* 0\.984\d* 0\.984\d* rg').allMatches(pdf).length, 3);
+  });}

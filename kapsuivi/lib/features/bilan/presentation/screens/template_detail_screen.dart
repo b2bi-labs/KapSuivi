@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -78,6 +79,9 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   final _scroll = ScrollController();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  /// Focus clavier du mode « choisir la cible » (touche Échap).
+  final _focusCiblage = FocusNode(debugLabel: 'ciblage');
+
   /// Blocs titrés repliés dans l'éditeur (état d'affichage, non enregistré).
   final Set<String> _replies = {};
 
@@ -87,6 +91,10 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   /// Emplacement sélectionné (case de tableau ou colonne) pour l'insertion par
   /// clic depuis la palette (R2.39, R2.48), ou null.
   EmplacementSelectionne? _emplacement;
+
+  /// Texte fixe dont on choisit la cible du lien en cliquant dans l'éditeur
+  /// (mode « choisir la cible »), ou null.
+  String? _ciblageTexte;
 
   /// Élément existant en cours de déplacement (estompé), ou null.
   String? _enGlissement;
@@ -133,6 +141,7 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
     _rappel?.cancel();
     _autoScroll?.cancel();
     _scroll.dispose();
+    _focusCiblage.dispose();
     super.dispose();
   }
 
@@ -275,6 +284,35 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
       onSuivante: suivante == null ? null : () => _allerA(suivante.uuid),
     );
 
+    final enCiblage = _texteEnCiblage;
+    // Arbre **stable** : bandeau, raccourci et focus sont toujours présents (le
+    // bandeau est seulement vide hors mode). Ajouter / retirer ces niveaux au
+    // passage en mode « choisir la cible » démonterait et remonterait tout le
+    // contenu de la section, ce qui perturbe l'arbre d'accessibilité de
+    // Windows (« Failed to update ui::AXTree »).
+    return CallbackShortcuts(
+      bindings: {
+        if (enCiblage != null)
+          const SingleActivator(LogicalKeyboardKey.escape): _annulerCiblage,
+      },
+      child: Focus(
+        focusNode: _focusCiblage,
+        canRequestFocus: enCiblage != null,
+        skipTraversal: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            enCiblage != null
+                ? _bandeauCiblage(enCiblage)
+                : const SizedBox.shrink(),
+            Expanded(child: _contenuSection(section, pager)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _contenuSection(SectionModele section, Widget pager) {
     return LayoutBuilder(builder: (context, constraints) {
       final h = math.max(12.0, (constraints.maxWidth - _largeurMax) / 2);
       // Un clic hors des éléments retire le focus (les éléments, plus
@@ -486,11 +524,85 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         onBasculerRepli: (uuid) => setState(
             () => _replies.contains(uuid) ? _replies.remove(uuid) : _replies.add(uuid)),
         emplacement: _emplacement,
-        onSelectionnerEmplacement: (e) => setState(() {
-          _emplacement = e;
-          if (e != null) _selection = null;
-        }),
+        // Pendant le choix d'une cible, les cases et colonnes vides sont inertes.
+        onSelectionnerEmplacement: _texteEnCiblage == null
+            ? (e) => setState(() {
+                  _emplacement = e;
+                  if (e != null) _selection = null;
+                })
+            : (_) {},
+        ciblage: _ciblage,
       );
+
+  // ── Lien d'un texte fixe : choix de la cible dans l'éditeur ──────────────
+
+  /// Texte en cours de liaison, s'il existe encore dans le brouillon.
+  TexteModele? get _texteEnCiblage {
+    final uuid = _ciblageTexte;
+    if (uuid == null) return null;
+    final e = _def.trouver(uuid);
+    return e is TexteModele ? e : null;
+  }
+
+  CiblageLien? get _ciblage {
+    final t = _texteEnCiblage;
+    if (t == null) return null;
+    return CiblageLien(
+      eligibles: {for (final n in _def.ciblesDeLien(t.uuid)) n.element.uuid},
+      onChoisir: _lierA,
+    );
+  }
+
+  /// Un clic sur l'élément [cibleUuid] lie le texte en cours et sort du mode.
+  void _lierA(String cibleUuid) {
+    final texte = _texteEnCiblage;
+    if (texte == null) return;
+    final cible = CibleLien.pour(_def, texte.uuid)
+        .where((c) => c.uuid == cibleUuid)
+        .firstOrNull;
+    if (cible == null) return;
+    setState(() {
+      _def = _def.remplacer(texte.copyWith(lieA: cibleUuid));
+      _ciblageTexte = null;
+      _selection = texte.uuid;
+    });
+    showAppSnackBar(ScaffoldMessenger.of(context),
+        'Texte lié au champ ${cible.description}',
+        type: TypeMessage.succes);
+  }
+
+  void _annulerCiblage() {
+    if (_ciblageTexte != null) setState(() => _ciblageTexte = null);
+  }
+
+  /// Bandeau du mode « choisir la cible » : consigne et bouton Annuler.
+  Widget _bandeauCiblage(TexteModele texte) {
+    final apercu = texte.contenu.replaceAll('\n', ' ').trim();
+    final court = apercu.length > 40 ? '${apercu.substring(0, 40)}…' : apercu;
+    return Material(
+      color: AppColors.accent.withValues(alpha: 0.18),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: Row(
+          children: [
+            const Icon(Icons.ads_click, color: AppColors.primaryDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Cliquez sur le champ, le bloc ou le tableau à lier au texte '
+                '« $court » (cette section).',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton(
+              onPressed: _annulerCiblage,
+              child: const Text('Annuler'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   // ── Glisser-déposer (R2.17, R2.18) ───────────────────────────────────────
 
@@ -705,7 +817,11 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
           640.0,
           () => ChampForm(champ: c),
         ),
-      TexteModele t => ('Modifier le texte', 640.0, () => TexteForm(texte: t)),
+      TexteModele t => (
+          'Modifier le texte',
+          640.0,
+          () => TexteForm(texte: t, cibles: CibleLien.pour(_def, t.uuid)),
+        ),
       BlocModele() => ('Modifier le bloc', 520.0, () => BlocForm(bloc: e)),
       TableauModele t =>
         ('Modifier le tableau', 520.0, () => TableauForm(tableau: t)),
@@ -725,8 +841,21 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
         if (_selection == e.uuid) _selection = null;
       } else {
         _def = _def.remplacer(result.valeur!);
+        if (result.choisirCible) {
+          // Le texte est enregistré au brouillon ; on attend le clic sur sa
+          // cible (Annuler ou Échap pour renoncer).
+          _ciblageTexte = e.uuid;
+          _selection = null;
+          _emplacement = null;
+        }
       }
     });
+    if (result.choisirCible) {
+      // Le focus passe au conteneur du mode pour que Échap l'annule.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _ciblageTexte != null) _focusCiblage.requestFocus();
+      });
+    }
   }
 
   /// Duplique l'élément juste en dessous ; la copie prend le focus.
@@ -749,7 +878,11 @@ class _TemplateDetailScreenState extends ConsumerState<TemplateDetailScreen> {
   /// Change de section et ramène la vue en haut (R2.22).
   void _allerA(String uuid) {
     setState(() {
-      if (uuid != _sectionActive) _selection = null;
+      if (uuid != _sectionActive) {
+        _selection = null;
+        // Les cibles d'un lien sont celles de la section du texte.
+        _ciblageTexte = null;
+      }
       _sectionActive = uuid;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {

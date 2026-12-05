@@ -133,7 +133,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<String> generer() async {
+  Future<String> generer({bool ignorerChampsVides = false}) async {
     final charge = (await repo.charger(bilan))!;
     final traitement = await db.select(db.traitements).getSingle();
     final patient = await db.select(db.patients).getSingle();
@@ -142,6 +142,7 @@ void main() {
         patient: patient,
         traitement: traitement,
         charge: charge,
+        ignorerChampsVides: ignorerChampsVides,
         lireMedia: (_) async => null,
         aplatirBodyChart: (_, _) async => null,
       ),
@@ -149,6 +150,25 @@ void main() {
     );
     return latin1.decode(octets);
   }
+
+  test('ignorer les champs vides : champs sans valeur omis, le reste gardé',
+      () async {
+    final avec = await generer();
+    expect(avec, contains('LibCompactVide')); // exporté (« — ») par défaut
+
+    final sans = await generer(ignorerChampsVides: true);
+    expect(sans, isNot(contains('LibCompactVide')));
+    for (final present in [
+      'ChampVisible',
+      'ChampDansBloc',
+      'BlocAvecContenu',
+      'LibCompactUnique',
+      'LibChoixNormal',
+      'TexteDansCase', // texte fixe : toujours exporté
+    ]) {
+      expect(sans, contains(present), reason: present);
+    }
+  });
 
   test('blocs, tableaux et sections sans contenu exporté sont omis', () async {
     final pdf = await generer();

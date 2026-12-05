@@ -127,7 +127,9 @@ class TemplateDefinition {
   TemplateDefinition ajouterSections(List<SectionModele> nouvelles) =>
       nouvelles.isEmpty
           ? this
-          : copyWith(sections: [...sections, ...nouvelles]);
+          // Un lien vers un élément absent de la section importée est retiré.
+          : copyWith(sections: [...sections, ...nouvelles])
+              ._sansLiensInvalides();
 
   TemplateDefinition renommerSection(String uuid, String titre) {
     return copyWith(sections: [
@@ -312,7 +314,7 @@ class TemplateDefinition {
       ElementModele element, DestinationModele destination) {
     final refus = verifierInsertion(element, destination);
     if (refus != null) throw InsertionInvalideException(refus);
-    return _insererSansVerifier(element, destination);
+    return _insererSansVerifier(element, destination)._sansLiensInvalides();
   }
 
   /// Insertion par **simple clic** dans la palette : en dernier, au premier
@@ -361,12 +363,62 @@ class TemplateDefinition {
 
   /// Supprime l'élément [uuid] (et tout son contenu s'il s'agit d'un bloc).
   /// Un champ de case de tableau laisse la case **vide**.
+  ///
+  /// Les textes liés à l'élément supprimé (ou à un de ses descendants) perdent
+  /// leur lien.
   TemplateDefinition supprimer(String uuid) =>
+      _supprimerBrut(uuid)._sansLiensInvalides();
+
+  TemplateDefinition _supprimerBrut(String uuid) =>
       _transformer((e) => e.uuid == uuid ? null : e);
 
   /// Remplace l'élément de même uuid par [element] (édition via « Modifier »).
   TemplateDefinition remplacer(ElementModele element) =>
-      _transformer((e) => e.uuid == element.uuid ? element : e);
+      _transformer((e) => e.uuid == element.uuid ? element : e)
+          ._sansLiensInvalides();
+
+  /// Éléments auxquels le texte [texteUuid] peut se lier : champs, blocs titrés
+  /// et tableaux **de sa section** (pas de texte ni de bloc colonnes, qui n'a
+  /// aucun attribut), dans l'ordre du document.
+  List<NoeudModele> ciblesDeLien(String texteUuid) {
+    final source = noeud(texteUuid);
+    if (source == null) return const [];
+    return [
+      for (final n in noeuds)
+        if (n.sectionUuid == source.sectionUuid &&
+            (n.element is ChampModele ||
+                n.element is BlocModele ||
+                n.element is TableauModele))
+          n,
+    ];
+  }
+
+  /// Retire le lien de tout texte dont la cible n'est plus un champ, bloc
+  /// titré ou tableau **de la même section** (cible supprimée, déplacée dans
+  /// une autre section, section importée sans la cible…). Le texte reprend
+  /// alors son attribut propre.
+  TemplateDefinition _sansLiensInvalides() {
+    var change = false;
+    final out = <SectionModele>[];
+    for (final s in sections) {
+      final cibles = <String>{
+        for (final n in _parcourir(s.elements, s.uuid, s.uuid, 0))
+          if (n.element is ChampModele ||
+              n.element is BlocModele ||
+              n.element is TableauModele)
+            n.element.uuid,
+      };
+      final elements = _transformerListe(s.elements, (e) {
+        if (e is TexteModele && e.lieA != null && !cibles.contains(e.lieA)) {
+          change = true;
+          return e.copyWith(lieA: null);
+        }
+        return e;
+      });
+      out.add(s.copyWith(elements: elements));
+    }
+    return change ? copyWith(sections: out) : this;
+  }
 
   /// Déplace l'élément [uuid] vers [destination] (R2.18). Pour un déplacement
   /// dans le même conteneur, [DansConteneur.index] désigne la position
@@ -394,7 +446,12 @@ class TemplateDefinition {
             n.index < index) {
       dest = DansColonne(colonnesUuid, colonne: colonne, index: index - 1);
     }
-    return supprimer(uuid)._insererSansVerifier(n.element, dest);
+    // Retrait « brut » : les liens vers l'élément déplacé ne doivent pas être
+    // coupés pendant le déplacement. Ils ne le sont qu'à la fin, si l'élément
+    // a quitté la section de son texte.
+    return _supprimerBrut(uuid)
+        ._insererSansVerifier(n.element, dest)
+        ._sansLiensInvalides();
   }
 
   /// Duplique l'élément [uuid] (avec tout son contenu, nouveaux uuids) et
@@ -409,7 +466,9 @@ class TemplateDefinition {
       throw const InsertionInvalideException(
           RefusInsertion.destinationIntrouvable);
     }
-    final copie = n.element.copierAvecNouveauxIds(genererId);
+    // Un texte copié avec sa cible suit la copie ; copié seul, il reste lié à
+    // la cible d'origine (même section).
+    final copie = n.element.copierAvecLiens(genererId);
 
     // Case de tableau : copie placée après le tableau (R6.6a).
     if (n.caseTableau != null) {
@@ -419,19 +478,22 @@ class TemplateDefinition {
             RefusInsertion.destinationIntrouvable);
       }
       return _insererSansVerifier(copie,
-          DansConteneur(place.conteneurUuid, index: place.index + 1));
+              DansConteneur(place.conteneurUuid, index: place.index + 1))
+          ._sansLiensInvalides();
     }
 
     // Colonne : copie en dessous, dans la même colonne.
     if (n.colonne != null) {
       return _insererSansVerifier(
-          copie,
-          DansColonne(n.conteneurUuid,
-              colonne: n.colonne!, index: n.index + 1));
+              copie,
+              DansColonne(n.conteneurUuid,
+                  colonne: n.colonne!, index: n.index + 1))
+          ._sansLiensInvalides();
     }
 
     return _insererSansVerifier(
-        copie, DansConteneur(n.conteneurUuid, index: n.index + 1));
+            copie, DansConteneur(n.conteneurUuid, index: n.index + 1))
+        ._sansLiensInvalides();
   }
 
   /// Échange le contenu de deux cases d'un même tableau (R2.41). Lève
@@ -692,7 +754,8 @@ class SectionModele {
   SectionModele copierAvecNouveauxIds(GenerateurId genererId) => SectionModele(
         uuid: genererId(),
         titre: titre,
-        elements: [for (final e in elements) e.copierAvecNouveauxIds(genererId)],
+        // Les textes liés à un élément de la section suivent sa copie.
+        elements: _copierAvecLiens(elements, genererId),
       );
 }
 
@@ -841,8 +904,16 @@ sealed class ElementModele {
 
   Map<String, dynamic> toJson();
 
-  /// Copie profonde avec de nouveaux uuids (duplication).
+  /// Copie profonde avec de nouveaux uuids (duplication). Les liens des
+  /// textes ([TexteModele.lieA]) ne sont **pas** réécrits : voir
+  /// [copierAvecLiens].
   ElementModele copierAvecNouveauxIds(GenerateurId genererId);
+
+  /// Comme [copierAvecNouveauxIds], mais un texte lié à un élément **de la
+  /// copie** suit la copie de cet élément. Un lien vers un élément extérieur à
+  /// la copie est conservé tel quel.
+  ElementModele copierAvecLiens(GenerateurId genererId) =>
+      _copierAvecLiens([this], genererId).single;
 
   /// Valeurs par défaut des attributs de l'élément.
   AttributsModele get attributs;
@@ -860,7 +931,10 @@ sealed class ElementModele {
             Attribut.memo,
             if (c.type.suiviApplicable) Attribut.suivi,
           ],
-        TexteModele() => const [Attribut.invisiblePdf],
+        // Lié à un champ : la visibilité au PDF suit celle de la cible, plus
+        // aucun attribut ne se gère sur le texte.
+        TexteModele t =>
+          t.lieA != null ? const [] : const [Attribut.invisiblePdf],
         // Le mémo épingle une valeur : sans objet pour un bloc titré.
         BlocModele() => const [Attribut.desactive, Attribut.invisiblePdf],
         TableauModele() => const [
@@ -1075,6 +1149,7 @@ class TexteModele extends ElementModele {
     this.gras = false,
     this.italique = false,
     this.invisiblePdf = false,
+    this.lieA,
   });
 
   factory TexteModele.nouveau({GenerateurId genererId = _uuidV4}) =>
@@ -1086,6 +1161,12 @@ class TexteModele extends ElementModele {
   final bool gras;
   final bool italique;
   final bool invisiblePdf;
+
+  /// `uuid` de l'élément (champ, bloc titré ou tableau **de la même section**)
+  /// dont ce texte suit la visibilité au PDF : désactivé, invisible PDF ou non
+  /// exporté (vide). Lié, [invisiblePdf] est sans effet (conservé pour le cas où
+  /// le lien serait supprimé). Null = non lié.
+  final String? lieA;
 
   /// Attributs sous la forme commune (seul `invisiblePdf` peut être vrai).
   @override
@@ -1100,9 +1181,12 @@ class TexteModele extends ElementModele {
       gras: json['gras'] as bool? ?? false,
       italique: json['italique'] as bool? ?? false,
       invisiblePdf: attributs.invisiblePdf,
+      lieA: json['lieA'] as String?,
     );
   }
 
+  /// `lieA` n'est écrit que s'il est renseigné : un texte non lié garde le JSON
+  /// d'avant l'ajout du lien (comparaison « identique » à l'import).
   @override
   Map<String, dynamic> toJson() => {
         'kind': 'texte',
@@ -1111,13 +1195,17 @@ class TexteModele extends ElementModele {
         'gras': gras,
         'italique': italique,
         'attributs': {'invisiblePdf': invisiblePdf},
+        if (lieA != null) 'lieA': lieA,
       };
 
+  /// Copie modifiée, même uuid. [lieA] : omis = inchangé, `null` = supprime le
+  /// lien.
   TexteModele copyWith({
     String? contenu,
     bool? gras,
     bool? italique,
     bool? invisiblePdf,
+    Object? lieA = _inchange,
   }) =>
       TexteModele(
         uuid: uuid,
@@ -1125,6 +1213,7 @@ class TexteModele extends ElementModele {
         gras: gras ?? this.gras,
         italique: italique ?? this.italique,
         invisiblePdf: invisiblePdf ?? this.invisiblePdf,
+        lieA: identical(lieA, _inchange) ? this.lieA : lieA as String?,
       );
 
   @override
@@ -1134,6 +1223,7 @@ class TexteModele extends ElementModele {
         gras: gras,
         italique: italique,
         invisiblePdf: invisiblePdf,
+        lieA: lieA,
       );
 }
 
@@ -1466,6 +1556,34 @@ class ColonnesModele extends ElementModele {
 }
 
 // ── Utilitaires ─────────────────────────────────────────────────────────────
+
+/// Marqueur « paramètre omis » des `copyWith` qui acceptent null.
+const Object _inchange = Object();
+
+/// Copie [sources] à uuids neufs ; un texte lié à un élément **copié** est
+/// relié à sa copie. L'ordre de parcours (pré-ordre) est le même avant et
+/// après la copie, ce qui donne la correspondance ancien → nouvel uuid.
+List<ElementModele> _copierAvecLiens(
+    List<ElementModele> sources, GenerateurId genererId) {
+  final copies = [for (final e in sources) e.copierAvecNouveauxIds(genererId)];
+  final anciens = _uuidsEnOrdre(sources);
+  final nouveaux = _uuidsEnOrdre(copies);
+  final table = <String, String>{
+    for (var i = 0; i < anciens.length && i < nouveaux.length; i++)
+      anciens[i]: nouveaux[i],
+  };
+  return TemplateDefinition._transformerListe(
+    copies,
+    (e) => e is TexteModele && e.lieA != null && table.containsKey(e.lieA)
+        ? e.copyWith(lieA: table[e.lieA])
+        : e,
+  );
+}
+
+List<String> _uuidsEnOrdre(List<ElementModele> elements) => [
+      for (final n in TemplateDefinition._parcourir(elements, '', '', 0))
+        n.element.uuid,
+    ];
 
 Map<String, dynamic> _map(Object? v) => Map<String, dynamic>.from(v as Map);
 

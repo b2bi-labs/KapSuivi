@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,9 @@ import 'package:uuid/uuid.dart';
 import '../../../../../core/utils/media_service.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../../../core/widgets/app_snackbar.dart';
+import '../../../../../core/widgets/instantanes_video.dart';
+import '../../../../../core/widgets/recadrage_image.dart';
+import '../../../../traitements/data/repositories/traitement_repository.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/models/valeur_champ.dart';
 import '../../../data/repositories/bilan_repository.dart';
@@ -61,7 +65,7 @@ class PhotoSaisie extends ConsumerWidget {
               _Vignette(
                 key: ValueKey('photo-${medias[i].id}'),
                 media: medias[i],
-                onOuvrir: () => _ouvrir(context, medias, i),
+                onOuvrir: () => _ouvrir(context, ref, i),
                 onRetirer: () => _retirer(context, medias[i]),
               ),
             if (medias.length < maxPhotos)
@@ -80,17 +84,36 @@ class PhotoSaisie extends ConsumerWidget {
     final choix = await MediaService.showSourcePicker(context,
         avecSuppression: false);
     if (choix.action != MediaPickerAction.camera &&
-        choix.action != MediaPickerAction.gallery) {
+        choix.action != MediaPickerAction.gallery &&
+        choix.action != MediaPickerAction.video) {
       return;
     }
+    if (!context.mounted) return;
     final media = ref.read(mediaServiceProvider);
-    final source = choix.action == MediaPickerAction.camera
-        ? ImageSource.camera
-        : ImageSource.gallery;
     try {
       final places = maxPhotos - _courantes().length;
-      final choisies = await media.choisirImages(source, max: places);
-      if (choisies.images.isEmpty) return;
+      List<ImageChoisie> images;
+      var tronque = false;
+      if (choix.action == MediaPickerAction.video) {
+        // Images extraites d'une vidéo de l'appareil (jamais copiée), pour le
+        // patient de ce bilan.
+        final patient = await ref
+            .read(traitementRepositoryProvider)
+            .patientUuidDe(controleur.traitementUuid);
+        if (patient == null || !context.mounted) return;
+        images = await choisirInstantanesVideo(context, ref,
+                patientUuid: patient, max: places) ??
+            const [];
+      } else {
+        final source = choix.action == MediaPickerAction.camera
+            ? ImageSource.camera
+            : ImageSource.gallery;
+        final choisies = await media.choisirImages(source, max: places);
+        images = choisies.images;
+        tronque = choisies.tronque;
+      }
+      if (images.isEmpty || !context.mounted) return;
+      final choisies = (images: images, tronque: tronque);
       final nouvelles = <MediaRef>[];
       for (final image in choisies.images) {
         final id = const Uuid().v4();
@@ -137,7 +160,41 @@ class PhotoSaisie extends ConsumerWidget {
     await controleur.retirerMedias([m.id]);
   }
 
-  Future<void> _ouvrir(BuildContext context, List<MediaRef> medias, int index) {
+  /// Recadre une photo déjà enregistrée. Le fichier d'origine n'est jamais
+  /// modifié (une copie de bilan peut le partager) : le résultat est un
+  /// nouveau fichier qui remplace la référence, l'ancien n'est supprimé que
+  /// s'il n'est plus cité nulle part.
+  Future<void> _recadrer(
+      BuildContext context, WidgetRef ref, MediaRef m) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final media = ref.read(mediaServiceProvider);
+    try {
+      final octets =
+          await media.readRelative(BilanRepository.cheminMedia(m.id));
+      if (octets == null || !context.mounted) return;
+      final r = await recadrerImage(context, octets, retouche: true);
+      final recadree = r.octets;
+      if (r.action != ActionRecadrage.recadree || recadree == null) return;
+      final id = const Uuid().v4();
+      await media.saveEncrypted(recadree, BilanRepository.cheminMedia(id));
+      // Valeur relue après l'attente : elle a pu changer entre-temps.
+      final courantes = _courantes();
+      final i = courantes.indexWhere((x) => x.id == m.id);
+      if (i < 0) {
+        await controleur.retirerMedias([id]);
+        return;
+      }
+      final maj = [...courantes];
+      maj[i] = MediaRef(id, m.ext);
+      controleur.ecrire(champ.uuid, ValeurMedias(maj));
+      await controleur.retirerMedias([m.id]);
+    } catch (_) {
+      showAppSnackBar(messenger, 'Impossible de recadrer la photo.',
+          type: TypeMessage.erreur);
+    }
+  }
+
+  Future<void> _ouvrir(BuildContext context, WidgetRef ref, int index) {
     return showAppFormModal<void>(
       context: context,
       title: 'Photo',
@@ -146,7 +203,11 @@ class PhotoSaisie extends ConsumerWidget {
       scrollable: false,
       body: (_) => SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.7,
-        child: _Visionneuse(medias: medias, indexInitial: index),
+        child: _Visionneuse(
+          valeur: controleur.valeur(champ.uuid),
+          indexInitial: index,
+          onRecadrer: (m) => _recadrer(context, ref, m),
+        ),
       ),
     );
   }
@@ -266,10 +327,16 @@ class _Ajouter extends StatelessWidget {
 /// pincement pour zoomer. Le balayage est suspendu tant que la photo est
 /// zoomée (le glissement déplace alors l'image).
 class _Visionneuse extends StatefulWidget {
-  const _Visionneuse({required this.medias, required this.indexInitial});
+  const _Visionneuse({
+    required this.valeur,
+    required this.indexInitial,
+    required this.onRecadrer,
+  });
 
-  final List<MediaRef> medias;
+  /// Valeur du champ : la liste suit les retraits et les recadrages.
+  final ValueListenable<ValeurChamp?> valeur;
   final int indexInitial;
+  final Future<void> Function(MediaRef) onRecadrer;
 
   @override
   State<_Visionneuse> createState() => _VisionneuseState();
@@ -294,7 +361,17 @@ class _VisionneuseState extends State<_Visionneuse> {
 
   @override
   Widget build(BuildContext context) {
-    final n = widget.medias.length;
+    return ValueListenableBuilder<ValeurChamp?>(
+      valueListenable: widget.valeur,
+      builder: (context, v, _) =>
+          _contenu(context, v is ValeurMedias ? v.medias : const []),
+    );
+  }
+
+  Widget _contenu(BuildContext context, List<MediaRef> medias) {
+    final n = medias.length;
+    if (n == 0) return const Center(child: Text('Aucune photo.'));
+    final index = _index.clamp(0, n - 1);
     return Column(
       children: [
         Expanded(
@@ -323,10 +400,10 @@ class _VisionneuseState extends State<_Visionneuse> {
                     _zoomee = false;
                   }),
                   itemBuilder: (_, i) => _PagePhoto(
-                    key: ValueKey(widget.medias[i].id),
-                    media: widget.medias[i],
+                    key: ValueKey(medias[i].id),
+                    media: medias[i],
                     onZoom: (z) {
-                      if (z != _zoomee && i == _index) {
+                      if (z != _zoomee && i == index) {
                         setState(() => _zoomee = z);
                       }
                     },
@@ -339,7 +416,7 @@ class _VisionneuseState extends State<_Visionneuse> {
                   child: _FlecheNavigation(
                     icone: Icons.chevron_left,
                     tooltip: 'Photo précédente',
-                    onPressed: _index > 0 ? () => _aller(_index - 1) : null,
+                    onPressed: index > 0 ? () => _aller(index - 1) : null,
                   ),
                 ),
                 Align(
@@ -348,19 +425,31 @@ class _VisionneuseState extends State<_Visionneuse> {
                     icone: Icons.chevron_right,
                     tooltip: 'Photo suivante',
                     onPressed:
-                        _index < n - 1 ? () => _aller(_index + 1) : null,
+                        index < n - 1 ? () => _aller(index + 1) : null,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        if (n > 1)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('${_index + 1} / $n',
-                style: TextStyle(color: Colors.grey.shade600)),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            children: [
+              if (n > 1)
+                Text('${index + 1} / $n',
+                    style: TextStyle(color: Colors.grey.shade600)),
+              OutlinedButton.icon(
+                onPressed: () => widget.onRecadrer(medias[index]),
+                icon: const Icon(Icons.crop),
+                label: const Text('Recadrer'),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }

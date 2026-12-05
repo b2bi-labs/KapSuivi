@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/template_definition.dart';
 import 'element_form_commun.dart';
 
@@ -15,7 +16,7 @@ class ColonnesForm extends StatefulWidget {
 }
 
 class _ColonnesFormState extends State<ColonnesForm> {
-  late final _titreCtrl = TextEditingController(text: widget.colonnes.titre);
+  late final _titreCtrl = ControleurOrthographe(text: widget.colonnes.titre);
   late int _nb = widget.colonnes.nbColonnes;
 
   @override
@@ -30,11 +31,14 @@ class _ColonnesFormState extends State<ColonnesForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          controller: _titreCtrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Titre (optionnel)'),
+        ChampOrthographe(
+          child: TextFormField(
+            controller: _titreCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            contextMenuBuilder: menuContextuelOrthographe,
+            decoration: const InputDecoration(labelText: 'Titre (optionnel)'),
+          ),
         ),
         const SizedBox(height: 16),
         Text('Nombre de colonnes', style: Theme.of(context).textTheme.titleSmall),

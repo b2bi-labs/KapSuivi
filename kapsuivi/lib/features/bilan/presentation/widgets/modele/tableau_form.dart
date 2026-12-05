@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/template_definition.dart';
 import 'element_form_commun.dart';
 
@@ -16,7 +17,7 @@ class TableauForm extends StatefulWidget {
 }
 
 class _TableauFormState extends State<TableauForm> {
-  late final _titreCtrl = TextEditingController(text: widget.tableau.titre);
+  late final _titreCtrl = ControleurOrthographe(text: widget.tableau.titre);
   // Dimensions actuelles, **sans plafonner** au maximum : un tableau
   // enregistré avec plus de colonnes (limite antérieure : 6) ne perd rien à
   // l'ouverture du formulaire ; le compteur peut le réduire, pas l'augmenter
@@ -65,11 +66,14 @@ class _TableauFormState extends State<TableauForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          controller: _titreCtrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Titre (optionnel)'),
+        ChampOrthographe(
+          child: TextFormField(
+            controller: _titreCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            contextMenuBuilder: menuContextuelOrthographe,
+            decoration: const InputDecoration(labelText: 'Titre (optionnel)'),
+          ),
         ),
         const SizedBox(height: 16),
         Row(

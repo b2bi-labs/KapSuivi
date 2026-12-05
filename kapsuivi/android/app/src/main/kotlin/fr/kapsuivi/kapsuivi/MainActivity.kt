@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +15,21 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
 
     private var canalClavier: MethodChannel? = null
+
+    /** Réponse en attente du sélecteur de vidéos (une seule à la fois). */
+    private var reponseVideo: MethodChannel.Result? = null
+
+    /**
+     * Sélecteur de vidéos du système (sans permission) : renvoie un URI
+     * `content://` en lecture, jamais une copie. Enregistré à la création de
+     * l'activité, avant qu'elle soit démarrée.
+     */
+    private val selecteurVideo = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        reponseVideo?.success(uri?.toString())
+        reponseVideo = null
+    }
     private val composeur = ComposeurTouchesMortes()
 
     /** Touches dont l'appui a été consommé : leur relâchement l'est aussi. */
@@ -43,6 +60,22 @@ class MainActivity : FlutterFragmentActivity() {
         )
         // Dérivation PBKDF2 native (banc d'essai, puis enveloppe de la clé).
         Pbkdf2Canal.installer(flutterEngine.dartExecutor.binaryMessenger)
+        // Images extraites d'une vidéo de l'appareil (photos d'un bilan, avatar).
+        VideoCanal.installer(
+            flutterEngine.dartExecutor.binaryMessenger,
+            applicationContext,
+        ) { resultat ->
+            if (reponseVideo != null) {
+                resultat.error("OCCUPE", "Un choix de vidéo est déjà en cours.", null)
+            } else {
+                reponseVideo = resultat
+                selecteurVideo.launch(
+                    PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.VideoOnly,
+                    ),
+                )
+            }
+        }
     }
 
     /**

@@ -145,7 +145,7 @@ Points à traiter avec la dette :
   mécanisme de référence (un média est supprimé quand plus aucune ligne vivante ne le cite).
 
 **Statut** : dette, non traitée. Aucune table du projet n'a encore de tombstone. Les suppressions
-restent donc des `DELETE` (D1 à D11, D13). La création des tombstones est une dette à solder avant
+restent donc des `DELETE` (D1 à D11, D13, D14). La création des tombstones est une dette à solder avant
 la Phase 3.
 
 ## D13 : notes du Suivi (`suivi_notes`)
@@ -154,6 +154,13 @@ La spec `suivi` supprime les notes par `DELETE` (choix du 2 décembre 2026, faut
 le projet). Ce choix est explicitement en dette : à remplacer par un tombstone (`supprimee`,
 champs vidés) quand la synchronisation sera implémentée. La table `traitement_memo_patient` ne
 supprime jamais de ligne (désactivation par `actif = 0`), donc elle n'est pas concernée.
+
+## D14 : requêtes favorites du module Documents (`requetes_documents`)
+
+Table ajoutée en `schemaVersion` 8, sync-ready (`uuid`, `dateCreation`, `dateMiseAJour`, aucune FK :
+les tags du filtre sont cités par `uuid` dans le JSON). `RequeteDocumentRepository.supprimer` fait un
+`DELETE` physique. Dette à solder avec les autres : tombstone (`supprimee`, filtre vidé) avant la
+Phase 3. Le nom n'est pas unique en base (deux appareils peuvent créer le même nom).
 
 ## Drapeau « déjà partagé » (D12, à implémenter avant la suppression physique)
 

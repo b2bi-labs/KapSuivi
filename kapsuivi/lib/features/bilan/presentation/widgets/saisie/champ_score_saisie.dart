@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/app_form_modal.dart';
 import '../../../data/models/definition_champ.dart';
@@ -313,8 +314,8 @@ class _FormInterpretation extends StatefulWidget {
 }
 
 class _FormInterpretationState extends State<_FormInterpretation> {
-  late final TextEditingController _texte =
-      TextEditingController(text: widget.initial);
+  late final ControleurOrthographe _texte =
+      ControleurOrthographe(text: widget.initial);
 
   @override
   void dispose() {
@@ -327,14 +328,17 @@ class _FormInterpretationState extends State<_FormInterpretation> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _texte,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 5,
-          keyboardType: TextInputType.multiline,
-          textInputAction: TextInputAction.newline,
-          decoration: const InputDecoration(labelText: 'Interprétation'),
+        ChampOrthographe(
+          child: TextField(
+            controller: _texte,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            contextMenuBuilder: menuContextuelOrthographe,
+            decoration: const InputDecoration(labelText: 'Interprétation'),
+          ),
         ),
         const SizedBox(height: 16),
         FilledButton(

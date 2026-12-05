@@ -59,6 +59,7 @@ class BilanPdfService {
     String bilanUuid, {
     String texteLibre = '',
     bool annexesScores = false,
+    bool ignorerChampsVides = false,
   }) async {
     final charge = await _bilans.charger(bilanUuid);
     if (charge == null) throw StateError('Bilan introuvable.');
@@ -83,6 +84,7 @@ class BilanPdfService {
         signature: signature,
         texteLibre: texteLibre,
         annexesScores: annexesScores,
+        ignorerChampsVides: ignorerChampsVides,
         lireMedia: (id) => _media.readRelative(BilanRepository.cheminMedia(id)),
         aplatirBodyChart: _aplatir,
       ),

@@ -22,6 +22,7 @@ class ActionsElement {
     required this.glisser,
     this.emplacement,
     this.onSelectionnerEmplacement,
+    this.ciblage,
   });
 
   /// Actions **neutres** pour un rendu en **lecture seule** d'un élément
@@ -71,6 +72,22 @@ class ActionsElement {
 
   /// Sélectionne / désélectionne un emplacement (case vide ou colonne).
   final ValueChanged<EmplacementSelectionne?>? onSelectionnerEmplacement;
+
+  /// Non null : l'éditeur est en mode « cliquer sur l'élément à lier à un
+  /// texte fixe » (voir [CiblageLien]).
+  final CiblageLien? ciblage;
+}
+
+/// Mode **sélection de la cible d'un lien** : les éléments [eligibles] sont
+/// mis en évidence et un clic sur l'un d'eux appelle [onChoisir] ; le focus,
+/// l'en-tête d'actions et le glisser sont suspendus, et les autres éléments
+/// restent inertes (les textes sont estompés).
+class CiblageLien {
+  const CiblageLien({required this.eligibles, required this.onChoisir});
+
+  /// `uuid` des champs, blocs titrés et tableaux de la section du texte.
+  final Set<String> eligibles;
+  final ValueChanged<String> onChoisir;
 }
 
 /// Emplacement d'insertion sélectionné : une case de tableau, ou une colonne.
@@ -191,28 +208,44 @@ class _ElementCardState extends State<ElementCard> {
   Widget build(BuildContext context) {
     final e = widget.element;
     final actions = widget.actions;
-    final focus = actions.selection == e.uuid;
+    final ciblage = actions.ciblage;
+    // Mode « choisir la cible d'un lien » : plus de focus ni d'en-tête.
+    final focus = ciblage == null && actions.selection == e.uuid;
+    final eligible = ciblage?.eligibles.contains(e.uuid) ?? false;
     final desactive = e.attributs.desactive;
     final deplace = actions.glisser.enGlissement == e.uuid;
 
-    final couleurBord = focus
-        ? AppColors.primary
-        : _survol
-            ? Colors.grey.shade300
-            : Colors.transparent;
+    final couleurBord = ciblage != null
+        ? (eligible
+            ? (_survol ? AppColors.accent : AppColors.accent.withValues(alpha: 0.55))
+            : Colors.transparent)
+        : focus
+            ? AppColors.primary
+            : _survol
+                ? Colors.grey.shade300
+                : Colors.transparent;
+
+    // Un texte (jamais cible) est estompé pendant le choix de la cible.
+    final estompe = ciblage != null && !eligible && e is TexteModele;
 
     final element = MouseRegion(
+      cursor: eligible ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _survol = true),
       onExit: (_) => setState(() => _survol = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => actions.onSelectionner(e.uuid),
+        onTap: ciblage != null
+            ? (eligible ? () => ciblage.onChoisir(e.uuid) : null)
+            : () => actions.onSelectionner(e.uuid),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           margin: const EdgeInsets.symmetric(vertical: 3),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
+            color: eligible && _survol
+                ? AppColors.accent.withValues(alpha: 0.12)
+                : null,
             // Bordure toujours présente (transparente) : pas de saut de
             // mise en page au focus / survol.
             border: Border.all(color: couleurBord, width: 1.5),
@@ -223,7 +256,7 @@ class _ElementCardState extends State<ElementCard> {
               if (focus) _EnTete(element: e, actions: actions, enCase: widget.enCase),
               // Désactivé par défaut : aperçu grisé, comme à la réalisation.
               Opacity(
-                opacity: desactive ? 0.45 : 1,
+                opacity: desactive || estompe ? 0.45 : 1,
                 child: _contenu(e),
               ),
             ],
@@ -369,6 +402,9 @@ class _EnTete extends StatelessWidget {
 
     final attributs = e.attributsApplicables;
     final bloc = e is BlocModele || e is TableauModele;
+    // Texte lié à un champ : le symbole « lien » remplace le bouton
+    // « invisible PDF » (qui ne se gère plus sur le texte).
+    final lie = e is TexteModele && e.lieA != null;
 
     // Largeur nécessaire à la version complète : tous les boutons ont une
     // largeur fixe (_tailleBouton), donc le seuil est exact. Si elle manque,
@@ -377,7 +413,7 @@ class _EnTete extends StatelessWidget {
     final largeurComplete = _largeurPoignee +
         _largeurIconeType +
         _largeurTypeMin +
-        _tailleBouton * (attributs.length + 2) +
+        _tailleBouton * (attributs.length + (lie ? 1 : 0) + 2) +
         _largeurFilet +
         _margeDroite;
 
@@ -412,6 +448,18 @@ class _EnTete extends StatelessWidget {
             if (replie)
               _MenuActions(element: e, actions: actions, bloc: bloc)
             else ...[
+              if (lie)
+                const SizedBox(
+                  width: _tailleBouton,
+                  height: _tailleBouton,
+                  child: Center(
+                    child: Tooltip(
+                      message: aideTexteLie,
+                      child: Icon(Icons.link,
+                          size: 20, color: AppColors.primaryDark),
+                    ),
+                  ),
+                ),
               for (final a in attributs)
                 BoutonBasculeAttribut(
                   attribut: a,
@@ -487,6 +535,7 @@ class _MenuActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = element;
     final attributs = e.attributsApplicables;
+    final lie = e is TexteModele && e.lieA != null;
     return PopupMenuButton<Object>(
       tooltip: 'Actions',
       style: _styleBouton,
@@ -521,7 +570,17 @@ class _MenuActions extends StatelessWidget {
             title: Text('Dupliquer'),
           ),
         ),
-        if (attributs.isNotEmpty) const PopupMenuDivider(),
+        if (attributs.isNotEmpty || lie) const PopupMenuDivider(),
+        if (lie)
+          const PopupMenuItem<Object>(
+            enabled: false,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.link),
+              title: Text('Lié à un champ'),
+            ),
+          ),
         for (final a in attributs)
           CheckedPopupMenuItem<Object>(
             value: a,

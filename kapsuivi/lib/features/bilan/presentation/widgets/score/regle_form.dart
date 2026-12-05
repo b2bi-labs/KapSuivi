@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/score_definition.dart';
 import 'couleur_picker.dart';
 import 'formule_input.dart';
@@ -35,8 +36,8 @@ class _RegleFormState extends State<RegleForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _conditionCtrl =
       TextEditingController(text: widget.initial?.condition ?? '');
-  late final TextEditingController _texteCtrl =
-      TextEditingController(text: widget.initial?.texte ?? '');
+  late final ControleurOrthographe _texteCtrl =
+      ControleurOrthographe(text: widget.initial?.texte ?? '');
   late int? _couleur = widget.initial?.couleur;
 
   @override
@@ -80,18 +81,21 @@ class _RegleFormState extends State<RegleForm> {
             verifier: def.verifierCondition,
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _texteCtrl,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            textCapitalization: TextCapitalization.sentences,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-            minLines: 1,
-            maxLines: 3,
-            decoration:
-                const InputDecoration(labelText: 'Texte d\'interprétation'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Texte obligatoire' : null,
+          ChampOrthographe(
+            child: TextFormField(
+              controller: _texteCtrl,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              textCapitalization: TextCapitalization.sentences,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 1,
+              maxLines: 3,
+              contextMenuBuilder: menuContextuelOrthographe,
+              decoration:
+                  const InputDecoration(labelText: 'Texte d\'interprétation'),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Texte obligatoire' : null,
+            ),
           ),
           const SizedBox(height: 20),
           CouleurPicker(

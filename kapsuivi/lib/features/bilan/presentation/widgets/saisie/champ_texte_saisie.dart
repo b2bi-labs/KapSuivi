@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/models/valeur_champ.dart';
 import 'controleur_bilan.dart';
@@ -37,8 +38,8 @@ class ZoneTexteLiee extends StatefulWidget {
 }
 
 class _ZoneTexteLieeState extends State<ZoneTexteLiee> {
-  late final TextEditingController _texte =
-      TextEditingController(text: widget.valeur);
+  late final ControleurOrthographe _texte =
+      ControleurOrthographe(text: widget.valeur);
   final FocusNode _focus = FocusNode();
 
   @override
@@ -72,18 +73,21 @@ class _ZoneTexteLieeState extends State<ZoneTexteLiee> {
   @override
   Widget build(BuildContext context) {
     final multiligne = widget.maxLignes > 1;
-    return TextField(
-      controller: _texte,
-      focusNode: _focus,
-      enabled: widget.actif,
-      style: widget.style,
-      minLines: widget.minLignes,
-      maxLines: widget.maxLignes,
-      // Multiligne : Entrée insère un saut de ligne (règle design.md).
-      keyboardType: multiligne ? TextInputType.multiline : null,
-      textInputAction: multiligne ? TextInputAction.newline : null,
-      decoration: widget.decoration,
-      onChanged: widget.onChanged,
+    return ChampOrthographe(
+      child: TextField(
+        controller: _texte,
+        focusNode: _focus,
+        enabled: widget.actif,
+        style: widget.style,
+        minLines: widget.minLignes,
+        maxLines: widget.maxLignes,
+        // Multiligne : Entrée insère un saut de ligne (règle design.md).
+        keyboardType: multiligne ? TextInputType.multiline : null,
+        textInputAction: multiligne ? TextInputAction.newline : null,
+        decoration: widget.decoration,
+        contextMenuBuilder: menuContextuelOrthographe,
+        onChanged: widget.onChanged,
+      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:io' show File;
+﻿import 'dart:io' show File;
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -11,6 +11,7 @@ import '../../features/bilan/data/models/fond_body_chart.dart';
 import '../../features/bilan/data/models/score.dart';
 import '../../features/bilan/data/models/session_suivi.dart';
 import '../../features/bilan/data/models/template.dart';
+import '../../features/documents/data/models/requete_document.dart';
 import '../../features/patients/data/models/patient.dart';
 import '../../features/settings/data/models/praticien.dart';
 import '../../features/traitements/data/models/traitement.dart';
@@ -78,6 +79,8 @@ const String _sqlMaintenant = "CAST(strftime('%s', 'now') AS INTEGER)";
     // ── Sauvegarde et restauration ────────────────────────────────────────
     PassSauvegardes,
     Instances,
+    // ── Documents ─────────────────────────────────────────────────────────
+    RequetesDocuments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -85,7 +88,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version du schéma, accessible sans instance (contrôle d'une sauvegarde
   /// avant d'ouvrir la base).
-  static const int versionSchema = 6;
+  static const int versionSchema = 8;
 
   @override
   int get schemaVersion => versionSchema;
@@ -101,11 +104,29 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Index de la liste des documents (jointures et filtres par tag). Les FK
+  /// par `uuid` n'ont pas d'index automatique. Idempotent.
+  Future<void> _creerIndexDocuments() async {
+    for (final sql in const [
+      'CREATE INDEX IF NOT EXISTS idx_bilans_traitement '
+          'ON bilans (traitement_uuid)',
+      'CREATE INDEX IF NOT EXISTS idx_traitements_patient '
+          'ON traitements (patient_uuid)',
+      'CREATE INDEX IF NOT EXISTS idx_bilan_tag_liens_tag '
+          'ON bilan_tag_liens (tag_uuid)',
+      'CREATE INDEX IF NOT EXISTS idx_traitement_tag_liens_tag '
+          'ON traitement_tag_liens (tag_uuid)',
+    ]) {
+      await customStatement(sql);
+    }
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await customStatement(_createVValeursIndicateur);
+          await _creerIndexDocuments();
           await _creerInstance();
         },
         // Les migrations des schémas 1 à 5 ont été retirées (décembre 2026) : toutes
@@ -117,6 +138,20 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 6) {
             throw SchemaTropAncienException(from);
+          }
+          if (from < 7) {
+            // v7 : choix d'export PDF mémorisés par traitement. Lignes
+            // existantes : note absente, annexes de scores à faux, champs non
+            // remplis omis (`exportPdfIgnorerVides` à vrai, défaut de la colonne).
+            await m.addColumn(traitements, traitements.exportPdfNote);
+            await m.addColumn(traitements, traitements.exportPdfAnnexesScores);
+            await m.addColumn(traitements, traitements.exportPdfIgnorerVides);
+          }
+          if (from < 8) {
+            // v8 : requêtes favorites du module Documents (table vide) et index
+            // de lecture de la liste des documents (additifs).
+            await m.createTable(requetesDocuments);
+            await _creerIndexDocuments();
           }
         },
         beforeOpen: (details) async {

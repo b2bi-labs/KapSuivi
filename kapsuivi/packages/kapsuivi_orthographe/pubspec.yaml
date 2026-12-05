@@ -1,0 +1,14 @@
+name: kapsuivi_orthographe
+description: "Correcteur orthographique local (Hunspell compilé, hors ligne) pour KapSuivi."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.7
+
+# Versions alignées sur celles de sqlite3 (déjà résolues dans le projet).
+dependencies:
+  code_assets: '>=1.0.0 <3.0.0'
+  ffi: ^2.1.0
+  hooks: ^2.2.0
+  native_toolchain_c: '>=0.17.5 <0.20.0'

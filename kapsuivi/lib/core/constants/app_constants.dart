@@ -60,4 +60,7 @@ class AppConstants {
 
   /// Thème choisi (`system` / `light` / `dark`) — réglage propre à l'appareil.
   static const String keyThemeMode = 'theme_mode';
+
+  /// Correction orthographique activée (`1` / `0`) — réglage propre à l'appareil.
+  static const String keyOrthographe = 'orthographe_active';
 }

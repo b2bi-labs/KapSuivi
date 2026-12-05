@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/template_definition.dart';
 import 'element_form_commun.dart';
 
@@ -18,7 +19,7 @@ class BlocForm extends StatefulWidget {
 class _BlocFormState extends State<BlocForm> {
   final _formKey = GlobalKey<FormState>();
 
-  late final _titreCtrl = TextEditingController(text: switch (widget.bloc) {
+  late final _titreCtrl = ControleurOrthographe(text: switch (widget.bloc) {
     BlocModele b => b.titre,
     TableauModele t => t.titre,
     _ => '',
@@ -59,15 +60,18 @@ class _BlocFormState extends State<BlocForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(
-            controller: _titreCtrl,
-            autofocus: true,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-                labelText: _tableau ? 'Titre du tableau' : 'Titre du bloc'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Titre obligatoire' : null,
+          ChampOrthographe(
+            child: TextFormField(
+              controller: _titreCtrl,
+              autofocus: true,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              textCapitalization: TextCapitalization.sentences,
+              contextMenuBuilder: menuContextuelOrthographe,
+              decoration: InputDecoration(
+                  labelText: _tableau ? 'Titre du tableau' : 'Titre du bloc'),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Titre obligatoire' : null,
+            ),
           ),
           const SizedBox(height: 24),
           BoutonsFormulaire(

@@ -1,0 +1,287 @@
+# Termes d'appoint du correcteur orthographique (kinésithérapie).
+#
+# Complète le dictionnaire français Dicollecte avec le vocabulaire qu'il ne
+# connaît pas. Chargé au démarrage du correcteur, en mémoire seulement.
+#
+# Format : un terme par ligne, `terme` ou `terme<TAB>exemple`.
+#   - `exemple` est un mot déjà connu de Dicollecte dont le terme copie les
+#     règles de flexion (pluriel, féminin) :
+#       épaule (nom féminin), muscle (nom masculin), huméral (adj. en -al),
+#       articulaire (adj. en -aire), musicien (adj. en -ien / -ienne),
+#       chronique (adj. invariable en genre), douloureux (adj. en -eux),
+#       actif (adj. en -if), fatigué (adj. en -é).
+#   - sans exemple, seule la forme écrite est ajoutée (noms propres, mots
+#     latins, mots invariables).
+# Les lignes vides et celles qui commencent par # sont ignorées.
+#
+# Pour enrichir la liste : ajouter une ligne, puis lancer
+#   tool/banc_orthographe/verifier_appoint.py
+# qui signale les doublons avec Dicollecte et les exemples inconnus.
+# Les mots entièrement en majuscules (EVA, GMFCS) ne sont jamais soulignés.
+
+# Préfixes combinants : un mot composé « préfixe-préfixe-mot » est accepté si tous
+# les éléments sauf le dernier figurent ici et si le dernier est un mot correct
+# (ilio-lombaire, thoraco-lombaire, tibio-péronier). Les préfixes inconnus restent
+# soulignés : cela évite de laisser passer une faute dans le premier élément.
+# Plusieurs lignes @combinantes possibles ; séparer par des espaces.
+@combinantes ilio sacro coraco acromio gléno huméro scapulo sterno claviculo costo chondro
+@combinantes temporo occipito atloïdo calcanéo astragalo scapho trapézo pubo ischio patello
+@combinantes fémoro tibio péronéo fibulo cubito radio carpo métacarpo métatarso tarso médio
+@combinantes coxo cervico dorso lombo thoraco vertébro spino musculo tendino myo neuro ostéo
+@combinantes arthro capsulo ligamento fascio aponévro cutanéo vasculo névro radiculo méningo
+@combinantes cranio céphalo rachi pelvi ventro antéro postéro latéro proximo disto caudo
+@combinantes supéro inféro mésio bucco maxillo mandibulo oculo naso fronto pariéto
+@combinantes cléido stylo mastoïdo omo abdomino
+# --- Muscles ---
+brachio-radial	huméral
+ischio-jambier	muscle
+ischiocrural	huméral
+sartorius
+ilio-psoas
+gastrocnémien	musicien
+fibulaire	articulaire
+multifide	muscle
+coracobrachial	huméral
+lata
+intertransversaire	articulaire
+iliocostal	huméral
+splénius
+platysma
+mylohyoïdien	musicien
+quadratus
+longissimus
+
+# --- Os ---
+patella	épaule
+calcanéus
+lunatum
+capitatum
+hamatum
+triquetrum
+acétabulum
+sésamoïdien	musicien
+glénoïdien	musicien
+huméro-radial	huméral
+huméro-ulnaire	articulaire
+olécrânien	musicien
+calcanéen	musicien
+sacro-coccygien	musicien
+
+# --- Articulations et ligaments ---
+gléno-huméral	huméral
+acromio-claviculaire	articulaire
+sterno-claviculaire	articulaire
+sterno-costal	huméral
+chondro-costal	huméral
+scapulo-thoracique	chronique
+fémoro-patellaire	articulaire
+fémoro-tibial	huméral
+tibio-fibulaire	articulaire
+médio-tarsien	musicien
+sous-talien	musicien
+sacro-iliaque	chronique
+temporo-mandibulaire	articulaire
+costo-vertébral	huméral
+costo-transversaire	articulaire
+interphalangien	musicien
+métacarpo-phalangien	musicien
+métatarso-phalangien	musicien
+atloïdo-axoïdien	musicien
+occipito-atloïdien	musicien
+uncovertébral	huméral
+zygapophysaire	articulaire
+interapophysaire	articulaire
+labrum
+labral	huméral
+entésopathie	épaule
+bursopathie	épaule
+syndesmose	épaule
+capsulo-ligamentaire	articulaire
+ligamentoplastie	épaule
+
+# --- Nerfs et vaisseaux ---
+musculo-cutané	cutané
+ilio-hypogastrique	chronique
+ilio-inguinal	huméral
+génito-fémoral	huméral
+polyneuropathie	épaule
+mononeuropathie	épaule
+plexopathie	épaule
+neurapraxie	épaule
+axonotmésis
+neurotmésis
+
+# --- Pathologies ---
+tendinopathie	épaule
+lombosciatalgie	épaule
+radiculopathie	épaule
+tendinose	épaule
+épitrochléite	épaule
+fasciite	épaule
+aponévrosite	épaule
+coccygodynie	épaule
+sacro-iliite	épaule
+spondylodiscite	épaule
+spondylolyse	épaule
+omarthrose	épaule
+uncarthrose	épaule
+ostéochondrose	épaule
+chondromalacie	épaule
+chondropathie	épaule
+ténodèse	épaule
+capsulotomie	épaule
+synovectomie	épaule
+méniscectomie	épaule
+discectomie	épaule
+arthro-scanner	muscle
+lymphoedème	muscle
+hallux
+genu
+valgum
+varum
+recurvatum
+flessum
+spondylolisthésique	chronique
+sciatalgique	chronique
+tendino-musculaire	articulaire
+myo-aponévrotique	chronique
+ostéo-ligamentaire	articulaire
+musculo-tendineux	douloureux
+neuro-méningé	cutané
+cervico-brachial	huméral
+cervico-brachialgie	épaule
+lombo-pelvien	musicien
+pelvi-trochantérien	musicien
+
+# --- Neurologie ---
+monoparésie	épaule
+tétraparésie	épaule
+héminégligence	épaule
+adiadococinésie	épaule
+
+# --- Examen clinique ---
+hypermobilité	épaule
+hypomobilité	épaule
+posturologie	épaule
+ostéotendineux	douloureux
+achilléen	musicien
+tricipital	huméral
+trophicité	épaule
+paravertébral	huméral
+ipsilatéral	huméral
+crânial	huméral
+unipodal	huméral
+bipodal	huméral
+monopodal	huméral
+graphesthésie	épaule
+pallesthésie	épaule
+antéflexion	épaule
+latéroflexion	épaule
+rétropulsion	épaule
+plantiflexion	épaule
+dorsiflexion	épaule
+décoaptation	épaule
+hyperextension	épaule
+hyperflexion	épaule
+protraction	épaule
+varisation	épaule
+valgisation	épaule
+stépage	muscle
+périmalléolaire	articulaire
+paraspinal	huméral
+postéro-latéral	huméral
+antéro-latéral	huméral
+antéro-médial	huméral
+postéro-médial	huméral
+médio-latéral	huméral
+proximo-distal	huméral
+cranio-caudal	huméral
+ténosynovial	huméral
+
+# --- Soins et exercices ---
+pliométrie	épaule
+plyométrie	épaule
+strapping	muscle
+iontophorèse	épaule
+phonophorèse	épaule
+magnétothérapie	épaule
+électroanalgésie	épaule
+kinésiothérapie	épaule
+kettlebell	muscle
+bosu
+swiss-ball	muscle
+gym-ball	muscle
+ostéo
+ortho
+rhumato
+neuro
+
+# --- Noms propres : tests, signes, syndromes (une seule forme, capitalisée) ---
+Lasègue
+Babinski
+Lachman
+Tinel
+Phalen
+Neer
+Hawkins
+Jobe
+Yergason
+Trendelenburg
+Ober
+Adson
+Spurling
+Schober
+McMurray
+Apley
+Dupuytren
+Osgood-Schlatter
+Scheuermann
+Cyriax
+Maitland
+McKenzie
+Mulligan
+Kaltenborn
+Wartenberg
+Jendrassik
+Mingazzini
+Lhermitte
+Brudzinski
+Kernig
+Finkelstein
+Bunnell
+Gaenslen
+Ortolani
+Galeazzi
+Hohmann
+Homans
+Sever
+Perthes
+Köhler
+Freiberg
+Kienböck
+Sinding-Larsen
+Blount
+Legg-Calvé-Perthes
+Sudeck
+Charcot
+Marie-Strümpell
+Bechterew
+Marfan
+Guillain-Barré
+Raynaud
+Volkmann
+Haglund
+Hoffa
+Baker
+Pellegrini-Stieda
+Segond
+Gerdy
+Lisfranc
+Chopart
+Pouteau-Colles
+Monteggia
+Bennett
+Maisonneuve
+Danis-Weber
+Salter-Harris
+Pauwels

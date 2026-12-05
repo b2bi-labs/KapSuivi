@@ -1201,6 +1201,47 @@ class $TraitementsTable extends Traitements
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _exportPdfNoteMeta = const VerificationMeta(
+    'exportPdfNote',
+  );
+  @override
+  late final GeneratedColumn<String> exportPdfNote = GeneratedColumn<String>(
+    'export_pdf_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exportPdfAnnexesScoresMeta =
+      const VerificationMeta('exportPdfAnnexesScores');
+  @override
+  late final GeneratedColumn<bool> exportPdfAnnexesScores =
+      GeneratedColumn<bool>(
+        'export_pdf_annexes_scores',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("export_pdf_annexes_scores" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _exportPdfIgnorerVidesMeta =
+      const VerificationMeta('exportPdfIgnorerVides');
+  @override
+  late final GeneratedColumn<bool> exportPdfIgnorerVides =
+      GeneratedColumn<bool>(
+        'export_pdf_ignorer_vides',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("export_pdf_ignorer_vides" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
   static const VerificationMeta _dateCreationMeta = const VerificationMeta(
     'dateCreation',
   );
@@ -1233,6 +1274,9 @@ class $TraitementsTable extends Traitements
     dateDebut,
     dateFin,
     notesLibres,
+    exportPdfNote,
+    exportPdfAnnexesScores,
+    exportPdfIgnorerVides,
     dateCreation,
     dateMiseAJour,
   ];
@@ -1301,6 +1345,33 @@ class $TraitementsTable extends Traitements
         ),
       );
     }
+    if (data.containsKey('export_pdf_note')) {
+      context.handle(
+        _exportPdfNoteMeta,
+        exportPdfNote.isAcceptableOrUnknown(
+          data['export_pdf_note']!,
+          _exportPdfNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('export_pdf_annexes_scores')) {
+      context.handle(
+        _exportPdfAnnexesScoresMeta,
+        exportPdfAnnexesScores.isAcceptableOrUnknown(
+          data['export_pdf_annexes_scores']!,
+          _exportPdfAnnexesScoresMeta,
+        ),
+      );
+    }
+    if (data.containsKey('export_pdf_ignorer_vides')) {
+      context.handle(
+        _exportPdfIgnorerVidesMeta,
+        exportPdfIgnorerVides.isAcceptableOrUnknown(
+          data['export_pdf_ignorer_vides']!,
+          _exportPdfIgnorerVidesMeta,
+        ),
+      );
+    }
     if (data.containsKey('date_creation')) {
       context.handle(
         _dateCreationMeta,
@@ -1360,6 +1431,18 @@ class $TraitementsTable extends Traitements
         DriftSqlType.string,
         data['${effectivePrefix}notes_libres'],
       ),
+      exportPdfNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}export_pdf_note'],
+      ),
+      exportPdfAnnexesScores: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}export_pdf_annexes_scores'],
+      )!,
+      exportPdfIgnorerVides: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}export_pdf_ignorer_vides'],
+      )!,
       dateCreation: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date_creation'],
@@ -1390,6 +1473,13 @@ class Traitement extends DataClass implements Insertable<Traitement> {
   /// Null = traitement actif ; renseignée = traitement clôturé.
   final DateTime? dateFin;
   final String? notesLibres;
+
+  /// Dernier choix d'export PDF d'un bilan du traitement, repris à l'export
+  /// suivant : texte libre, détail des scores en annexe, omission des champs
+  /// non remplis. Ajoutées en `schemaVersion` 7.
+  final String? exportPdfNote;
+  final bool exportPdfAnnexesScores;
+  final bool exportPdfIgnorerVides;
   final DateTime dateCreation;
   final DateTime dateMiseAJour;
   const Traitement({
@@ -1400,6 +1490,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     required this.dateDebut,
     this.dateFin,
     this.notesLibres,
+    this.exportPdfNote,
+    required this.exportPdfAnnexesScores,
+    required this.exportPdfIgnorerVides,
     required this.dateCreation,
     required this.dateMiseAJour,
   });
@@ -1417,6 +1510,11 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     if (!nullToAbsent || notesLibres != null) {
       map['notes_libres'] = Variable<String>(notesLibres);
     }
+    if (!nullToAbsent || exportPdfNote != null) {
+      map['export_pdf_note'] = Variable<String>(exportPdfNote);
+    }
+    map['export_pdf_annexes_scores'] = Variable<bool>(exportPdfAnnexesScores);
+    map['export_pdf_ignorer_vides'] = Variable<bool>(exportPdfIgnorerVides);
     map['date_creation'] = Variable<DateTime>(dateCreation);
     map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
     return map;
@@ -1435,6 +1533,11 @@ class Traitement extends DataClass implements Insertable<Traitement> {
       notesLibres: notesLibres == null && nullToAbsent
           ? const Value.absent()
           : Value(notesLibres),
+      exportPdfNote: exportPdfNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exportPdfNote),
+      exportPdfAnnexesScores: Value(exportPdfAnnexesScores),
+      exportPdfIgnorerVides: Value(exportPdfIgnorerVides),
       dateCreation: Value(dateCreation),
       dateMiseAJour: Value(dateMiseAJour),
     );
@@ -1453,6 +1556,13 @@ class Traitement extends DataClass implements Insertable<Traitement> {
       dateDebut: serializer.fromJson<DateTime>(json['dateDebut']),
       dateFin: serializer.fromJson<DateTime?>(json['dateFin']),
       notesLibres: serializer.fromJson<String?>(json['notesLibres']),
+      exportPdfNote: serializer.fromJson<String?>(json['exportPdfNote']),
+      exportPdfAnnexesScores: serializer.fromJson<bool>(
+        json['exportPdfAnnexesScores'],
+      ),
+      exportPdfIgnorerVides: serializer.fromJson<bool>(
+        json['exportPdfIgnorerVides'],
+      ),
       dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
       dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
     );
@@ -1468,6 +1578,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
       'dateDebut': serializer.toJson<DateTime>(dateDebut),
       'dateFin': serializer.toJson<DateTime?>(dateFin),
       'notesLibres': serializer.toJson<String?>(notesLibres),
+      'exportPdfNote': serializer.toJson<String?>(exportPdfNote),
+      'exportPdfAnnexesScores': serializer.toJson<bool>(exportPdfAnnexesScores),
+      'exportPdfIgnorerVides': serializer.toJson<bool>(exportPdfIgnorerVides),
       'dateCreation': serializer.toJson<DateTime>(dateCreation),
       'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
     };
@@ -1481,6 +1594,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     DateTime? dateDebut,
     Value<DateTime?> dateFin = const Value.absent(),
     Value<String?> notesLibres = const Value.absent(),
+    Value<String?> exportPdfNote = const Value.absent(),
+    bool? exportPdfAnnexesScores,
+    bool? exportPdfIgnorerVides,
     DateTime? dateCreation,
     DateTime? dateMiseAJour,
   }) => Traitement(
@@ -1491,6 +1607,12 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     dateDebut: dateDebut ?? this.dateDebut,
     dateFin: dateFin.present ? dateFin.value : this.dateFin,
     notesLibres: notesLibres.present ? notesLibres.value : this.notesLibres,
+    exportPdfNote: exportPdfNote.present
+        ? exportPdfNote.value
+        : this.exportPdfNote,
+    exportPdfAnnexesScores:
+        exportPdfAnnexesScores ?? this.exportPdfAnnexesScores,
+    exportPdfIgnorerVides: exportPdfIgnorerVides ?? this.exportPdfIgnorerVides,
     dateCreation: dateCreation ?? this.dateCreation,
     dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
   );
@@ -1507,6 +1629,15 @@ class Traitement extends DataClass implements Insertable<Traitement> {
       notesLibres: data.notesLibres.present
           ? data.notesLibres.value
           : this.notesLibres,
+      exportPdfNote: data.exportPdfNote.present
+          ? data.exportPdfNote.value
+          : this.exportPdfNote,
+      exportPdfAnnexesScores: data.exportPdfAnnexesScores.present
+          ? data.exportPdfAnnexesScores.value
+          : this.exportPdfAnnexesScores,
+      exportPdfIgnorerVides: data.exportPdfIgnorerVides.present
+          ? data.exportPdfIgnorerVides.value
+          : this.exportPdfIgnorerVides,
       dateCreation: data.dateCreation.present
           ? data.dateCreation.value
           : this.dateCreation,
@@ -1526,6 +1657,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
           ..write('dateDebut: $dateDebut, ')
           ..write('dateFin: $dateFin, ')
           ..write('notesLibres: $notesLibres, ')
+          ..write('exportPdfNote: $exportPdfNote, ')
+          ..write('exportPdfAnnexesScores: $exportPdfAnnexesScores, ')
+          ..write('exportPdfIgnorerVides: $exportPdfIgnorerVides, ')
           ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
           ..write(')'))
@@ -1541,6 +1675,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
     dateDebut,
     dateFin,
     notesLibres,
+    exportPdfNote,
+    exportPdfAnnexesScores,
+    exportPdfIgnorerVides,
     dateCreation,
     dateMiseAJour,
   );
@@ -1555,6 +1692,9 @@ class Traitement extends DataClass implements Insertable<Traitement> {
           other.dateDebut == this.dateDebut &&
           other.dateFin == this.dateFin &&
           other.notesLibres == this.notesLibres &&
+          other.exportPdfNote == this.exportPdfNote &&
+          other.exportPdfAnnexesScores == this.exportPdfAnnexesScores &&
+          other.exportPdfIgnorerVides == this.exportPdfIgnorerVides &&
           other.dateCreation == this.dateCreation &&
           other.dateMiseAJour == this.dateMiseAJour);
 }
@@ -1567,6 +1707,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
   final Value<DateTime> dateDebut;
   final Value<DateTime?> dateFin;
   final Value<String?> notesLibres;
+  final Value<String?> exportPdfNote;
+  final Value<bool> exportPdfAnnexesScores;
+  final Value<bool> exportPdfIgnorerVides;
   final Value<DateTime> dateCreation;
   final Value<DateTime> dateMiseAJour;
   const TraitementsCompanion({
@@ -1577,6 +1720,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     this.dateDebut = const Value.absent(),
     this.dateFin = const Value.absent(),
     this.notesLibres = const Value.absent(),
+    this.exportPdfNote = const Value.absent(),
+    this.exportPdfAnnexesScores = const Value.absent(),
+    this.exportPdfIgnorerVides = const Value.absent(),
     this.dateCreation = const Value.absent(),
     this.dateMiseAJour = const Value.absent(),
   });
@@ -1588,6 +1734,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     required DateTime dateDebut,
     this.dateFin = const Value.absent(),
     this.notesLibres = const Value.absent(),
+    this.exportPdfNote = const Value.absent(),
+    this.exportPdfAnnexesScores = const Value.absent(),
+    this.exportPdfIgnorerVides = const Value.absent(),
     required DateTime dateCreation,
     required DateTime dateMiseAJour,
   }) : uuid = Value(uuid),
@@ -1604,6 +1753,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     Expression<DateTime>? dateDebut,
     Expression<DateTime>? dateFin,
     Expression<String>? notesLibres,
+    Expression<String>? exportPdfNote,
+    Expression<bool>? exportPdfAnnexesScores,
+    Expression<bool>? exportPdfIgnorerVides,
     Expression<DateTime>? dateCreation,
     Expression<DateTime>? dateMiseAJour,
   }) {
@@ -1615,6 +1767,11 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
       if (dateDebut != null) 'date_debut': dateDebut,
       if (dateFin != null) 'date_fin': dateFin,
       if (notesLibres != null) 'notes_libres': notesLibres,
+      if (exportPdfNote != null) 'export_pdf_note': exportPdfNote,
+      if (exportPdfAnnexesScores != null)
+        'export_pdf_annexes_scores': exportPdfAnnexesScores,
+      if (exportPdfIgnorerVides != null)
+        'export_pdf_ignorer_vides': exportPdfIgnorerVides,
       if (dateCreation != null) 'date_creation': dateCreation,
       if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
     });
@@ -1628,6 +1785,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     Value<DateTime>? dateDebut,
     Value<DateTime?>? dateFin,
     Value<String?>? notesLibres,
+    Value<String?>? exportPdfNote,
+    Value<bool>? exportPdfAnnexesScores,
+    Value<bool>? exportPdfIgnorerVides,
     Value<DateTime>? dateCreation,
     Value<DateTime>? dateMiseAJour,
   }) {
@@ -1639,6 +1799,11 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
       dateDebut: dateDebut ?? this.dateDebut,
       dateFin: dateFin ?? this.dateFin,
       notesLibres: notesLibres ?? this.notesLibres,
+      exportPdfNote: exportPdfNote ?? this.exportPdfNote,
+      exportPdfAnnexesScores:
+          exportPdfAnnexesScores ?? this.exportPdfAnnexesScores,
+      exportPdfIgnorerVides:
+          exportPdfIgnorerVides ?? this.exportPdfIgnorerVides,
       dateCreation: dateCreation ?? this.dateCreation,
       dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
     );
@@ -1668,6 +1833,19 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
     if (notesLibres.present) {
       map['notes_libres'] = Variable<String>(notesLibres.value);
     }
+    if (exportPdfNote.present) {
+      map['export_pdf_note'] = Variable<String>(exportPdfNote.value);
+    }
+    if (exportPdfAnnexesScores.present) {
+      map['export_pdf_annexes_scores'] = Variable<bool>(
+        exportPdfAnnexesScores.value,
+      );
+    }
+    if (exportPdfIgnorerVides.present) {
+      map['export_pdf_ignorer_vides'] = Variable<bool>(
+        exportPdfIgnorerVides.value,
+      );
+    }
     if (dateCreation.present) {
       map['date_creation'] = Variable<DateTime>(dateCreation.value);
     }
@@ -1687,6 +1865,9 @@ class TraitementsCompanion extends UpdateCompanion<Traitement> {
           ..write('dateDebut: $dateDebut, ')
           ..write('dateFin: $dateFin, ')
           ..write('notesLibres: $notesLibres, ')
+          ..write('exportPdfNote: $exportPdfNote, ')
+          ..write('exportPdfAnnexesScores: $exportPdfAnnexesScores, ')
+          ..write('exportPdfIgnorerVides: $exportPdfIgnorerVides, ')
           ..write('dateCreation: $dateCreation, ')
           ..write('dateMiseAJour: $dateMiseAJour')
           ..write(')'))
@@ -9144,6 +9325,414 @@ class InstancesCompanion extends UpdateCompanion<InstanceLigne> {
   }
 }
 
+class $RequetesDocumentsTable extends RequetesDocuments
+    with TableInfo<$RequetesDocumentsTable, RequeteDocument> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RequetesDocumentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _nomMeta = const VerificationMeta('nom');
+  @override
+  late final GeneratedColumn<String> nom = GeneratedColumn<String>(
+    'nom',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _filtreMeta = const VerificationMeta('filtre');
+  @override
+  late final GeneratedColumn<String> filtre = GeneratedColumn<String>(
+    'filtre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    nom,
+    filtre,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'requetes_documents';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RequeteDocument> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('nom')) {
+      context.handle(
+        _nomMeta,
+        nom.isAcceptableOrUnknown(data['nom']!, _nomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomMeta);
+    }
+    if (data.containsKey('filtre')) {
+      context.handle(
+        _filtreMeta,
+        filtre.isAcceptableOrUnknown(data['filtre']!, _filtreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_filtreMeta);
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RequeteDocument map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RequeteDocument(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      nom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nom'],
+      )!,
+      filtre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}filtre'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $RequetesDocumentsTable createAlias(String alias) {
+    return $RequetesDocumentsTable(attachedDatabase, alias);
+  }
+}
+
+class RequeteDocument extends DataClass implements Insertable<RequeteDocument> {
+  final int id;
+  final String uuid;
+  final String nom;
+
+  /// `FiltreDocuments` encodé en JSON (versionné), tri compris.
+  final String filtre;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const RequeteDocument({
+    required this.id,
+    required this.uuid,
+    required this.nom,
+    required this.filtre,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['nom'] = Variable<String>(nom);
+    map['filtre'] = Variable<String>(filtre);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  RequetesDocumentsCompanion toCompanion(bool nullToAbsent) {
+    return RequetesDocumentsCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      nom: Value(nom),
+      filtre: Value(filtre),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory RequeteDocument.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RequeteDocument(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      nom: serializer.fromJson<String>(json['nom']),
+      filtre: serializer.fromJson<String>(json['filtre']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'nom': serializer.toJson<String>(nom),
+      'filtre': serializer.toJson<String>(filtre),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  RequeteDocument copyWith({
+    int? id,
+    String? uuid,
+    String? nom,
+    String? filtre,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => RequeteDocument(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    nom: nom ?? this.nom,
+    filtre: filtre ?? this.filtre,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  RequeteDocument copyWithCompanion(RequetesDocumentsCompanion data) {
+    return RequeteDocument(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      nom: data.nom.present ? data.nom.value : this.nom,
+      filtre: data.filtre.present ? data.filtre.value : this.filtre,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RequeteDocument(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('filtre: $filtre, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, uuid, nom, filtre, dateCreation, dateMiseAJour);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RequeteDocument &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.nom == this.nom &&
+          other.filtre == this.filtre &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class RequetesDocumentsCompanion extends UpdateCompanion<RequeteDocument> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> nom;
+  final Value<String> filtre;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const RequetesDocumentsCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.nom = const Value.absent(),
+    this.filtre = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  RequetesDocumentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String nom,
+    required String filtre,
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       nom = Value(nom),
+       filtre = Value(filtre),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<RequeteDocument> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? nom,
+    Expression<String>? filtre,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (nom != null) 'nom': nom,
+      if (filtre != null) 'filtre': filtre,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  RequetesDocumentsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? nom,
+    Value<String>? filtre,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return RequetesDocumentsCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      nom: nom ?? this.nom,
+      filtre: filtre ?? this.filtre,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (nom.present) {
+      map['nom'] = Variable<String>(nom.value);
+    }
+    if (filtre.present) {
+      map['filtre'] = Variable<String>(filtre.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RequetesDocumentsCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('nom: $nom, ')
+          ..write('filtre: $filtre, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9168,6 +9757,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $InstancesTable instances = $InstancesTable(this);
+  late final $RequetesDocumentsTable requetesDocuments =
+      $RequetesDocumentsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9190,6 +9781,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bilanTagLiens,
     passSauvegardes,
     instances,
+    requetesDocuments,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9856,6 +10448,9 @@ typedef $$TraitementsTableCreateCompanionBuilder =
       required DateTime dateDebut,
       Value<DateTime?> dateFin,
       Value<String?> notesLibres,
+      Value<String?> exportPdfNote,
+      Value<bool> exportPdfAnnexesScores,
+      Value<bool> exportPdfIgnorerVides,
       required DateTime dateCreation,
       required DateTime dateMiseAJour,
     });
@@ -9868,6 +10463,9 @@ typedef $$TraitementsTableUpdateCompanionBuilder =
       Value<DateTime> dateDebut,
       Value<DateTime?> dateFin,
       Value<String?> notesLibres,
+      Value<String?> exportPdfNote,
+      Value<bool> exportPdfAnnexesScores,
+      Value<bool> exportPdfIgnorerVides,
       Value<DateTime> dateCreation,
       Value<DateTime> dateMiseAJour,
     });
@@ -10019,6 +10617,21 @@ class $$TraitementsTableFilterComposer
 
   ColumnFilters<String> get notesLibres => $composableBuilder(
     column: $table.notesLibres,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exportPdfNote => $composableBuilder(
+    column: $table.exportPdfNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get exportPdfAnnexesScores => $composableBuilder(
+    column: $table.exportPdfAnnexesScores,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get exportPdfIgnorerVides => $composableBuilder(
+    column: $table.exportPdfIgnorerVides,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10196,6 +10809,21 @@ class $$TraitementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get exportPdfNote => $composableBuilder(
+    column: $table.exportPdfNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get exportPdfAnnexesScores => $composableBuilder(
+    column: $table.exportPdfAnnexesScores,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get exportPdfIgnorerVides => $composableBuilder(
+    column: $table.exportPdfIgnorerVides,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
     column: $table.dateCreation,
     builder: (column) => ColumnOrderings(column),
@@ -10256,6 +10884,21 @@ class $$TraitementsTableAnnotationComposer
 
   GeneratedColumn<String> get notesLibres => $composableBuilder(
     column: $table.notesLibres,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exportPdfNote => $composableBuilder(
+    column: $table.exportPdfNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get exportPdfAnnexesScores => $composableBuilder(
+    column: $table.exportPdfAnnexesScores,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get exportPdfIgnorerVides => $composableBuilder(
+    column: $table.exportPdfIgnorerVides,
     builder: (column) => column,
   );
 
@@ -10436,6 +11079,9 @@ class $$TraitementsTableTableManager
                 Value<DateTime> dateDebut = const Value.absent(),
                 Value<DateTime?> dateFin = const Value.absent(),
                 Value<String?> notesLibres = const Value.absent(),
+                Value<String?> exportPdfNote = const Value.absent(),
+                Value<bool> exportPdfAnnexesScores = const Value.absent(),
+                Value<bool> exportPdfIgnorerVides = const Value.absent(),
                 Value<DateTime> dateCreation = const Value.absent(),
                 Value<DateTime> dateMiseAJour = const Value.absent(),
               }) => TraitementsCompanion(
@@ -10446,6 +11092,9 @@ class $$TraitementsTableTableManager
                 dateDebut: dateDebut,
                 dateFin: dateFin,
                 notesLibres: notesLibres,
+                exportPdfNote: exportPdfNote,
+                exportPdfAnnexesScores: exportPdfAnnexesScores,
+                exportPdfIgnorerVides: exportPdfIgnorerVides,
                 dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,
               ),
@@ -10458,6 +11107,9 @@ class $$TraitementsTableTableManager
                 required DateTime dateDebut,
                 Value<DateTime?> dateFin = const Value.absent(),
                 Value<String?> notesLibres = const Value.absent(),
+                Value<String?> exportPdfNote = const Value.absent(),
+                Value<bool> exportPdfAnnexesScores = const Value.absent(),
+                Value<bool> exportPdfIgnorerVides = const Value.absent(),
                 required DateTime dateCreation,
                 required DateTime dateMiseAJour,
               }) => TraitementsCompanion.insert(
@@ -10468,6 +11120,9 @@ class $$TraitementsTableTableManager
                 dateDebut: dateDebut,
                 dateFin: dateFin,
                 notesLibres: notesLibres,
+                exportPdfNote: exportPdfNote,
+                exportPdfAnnexesScores: exportPdfAnnexesScores,
+                exportPdfIgnorerVides: exportPdfIgnorerVides,
                 dateCreation: dateCreation,
                 dateMiseAJour: dateMiseAJour,
               ),
@@ -15903,6 +16558,241 @@ typedef $$InstancesTableProcessedTableManager =
       InstanceLigne,
       PrefetchHooks Function()
     >;
+typedef $$RequetesDocumentsTableCreateCompanionBuilder =
+    RequetesDocumentsCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String nom,
+      required String filtre,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$RequetesDocumentsTableUpdateCompanionBuilder =
+    RequetesDocumentsCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> nom,
+      Value<String> filtre,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+class $$RequetesDocumentsTableFilterComposer
+    extends Composer<_$AppDatabase, $RequetesDocumentsTable> {
+  $$RequetesDocumentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filtre => $composableBuilder(
+    column: $table.filtre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RequetesDocumentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RequetesDocumentsTable> {
+  $$RequetesDocumentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nom => $composableBuilder(
+    column: $table.nom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filtre => $composableBuilder(
+    column: $table.filtre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RequetesDocumentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RequetesDocumentsTable> {
+  $$RequetesDocumentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get nom =>
+      $composableBuilder(column: $table.nom, builder: (column) => column);
+
+  GeneratedColumn<String> get filtre =>
+      $composableBuilder(column: $table.filtre, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+}
+
+class $$RequetesDocumentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RequetesDocumentsTable,
+          RequeteDocument,
+          $$RequetesDocumentsTableFilterComposer,
+          $$RequetesDocumentsTableOrderingComposer,
+          $$RequetesDocumentsTableAnnotationComposer,
+          $$RequetesDocumentsTableCreateCompanionBuilder,
+          $$RequetesDocumentsTableUpdateCompanionBuilder,
+          (
+            RequeteDocument,
+            BaseReferences<
+              _$AppDatabase,
+              $RequetesDocumentsTable,
+              RequeteDocument
+            >,
+          ),
+          RequeteDocument,
+          PrefetchHooks Function()
+        > {
+  $$RequetesDocumentsTableTableManager(
+    _$AppDatabase db,
+    $RequetesDocumentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RequetesDocumentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RequetesDocumentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RequetesDocumentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> nom = const Value.absent(),
+                Value<String> filtre = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => RequetesDocumentsCompanion(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                filtre: filtre,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String nom,
+                required String filtre,
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => RequetesDocumentsCompanion.insert(
+                id: id,
+                uuid: uuid,
+                nom: nom,
+                filtre: filtre,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RequetesDocumentsTable, RequeteDocument>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RequetesDocumentsTable,
+                    RequeteDocument
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RequetesDocumentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RequetesDocumentsTable,
+      RequeteDocument,
+      $$RequetesDocumentsTableFilterComposer,
+      $$RequetesDocumentsTableOrderingComposer,
+      $$RequetesDocumentsTableAnnotationComposer,
+      $$RequetesDocumentsTableCreateCompanionBuilder,
+      $$RequetesDocumentsTableUpdateCompanionBuilder,
+      (
+        RequeteDocument,
+        BaseReferences<_$AppDatabase, $RequetesDocumentsTable, RequeteDocument>,
+      ),
+      RequeteDocument,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15941,4 +16831,6 @@ class $AppDatabaseManager {
       $$PassSauvegardesTableTableManager(_db, _db.passSauvegardes);
   $$InstancesTableTableManager get instances =>
       $$InstancesTableTableManager(_db, _db.instances);
+  $$RequetesDocumentsTableTableManager get requetesDocuments =>
+      $$RequetesDocumentsTableTableManager(_db, _db.requetesDocuments);
 }

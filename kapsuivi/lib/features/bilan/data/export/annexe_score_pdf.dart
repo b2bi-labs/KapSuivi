@@ -22,6 +22,7 @@ List<pw.Widget> construireAnnexeScore({
   required String titre,
   required ScoreDefinition score,
   required ValeurScore valeur,
+  bool garder = true,
 }) {
   final saisie = saisieDepuisJson(score, valeur.saisie);
   final widgets = <pw.Widget>[
@@ -35,25 +36,43 @@ List<pw.Widget> construireAnnexeScore({
     pw.SizedBox(height: 6),
     pw.Divider(color: PdfColors.grey400, height: 1),
     pw.SizedBox(height: 6),
-    ..._elements(score, saisie, valeur),
+    ..._elements(score, saisie, valeur, garder),
   ];
 
   final interpretation = _interpretation(score, valeur);
   if (interpretation != null) {
     widgets
       ..add(pw.SizedBox(height: 10))
-      ..add(interpretation);
+      // Le cadre ne se coupe jamais entre deux pages.
+      ..add(_entier(interpretation, garder));
   }
-  if (valeur.commentaire.trim().isNotEmpty) {
+  final commentaire = valeur.commentaire.trim();
+  if (commentaire.isNotEmpty) {
     widgets
       ..add(pw.SizedBox(height: 8))
-      ..add(pw.Text('Commentaire',
-          style: const pw.TextStyle(fontSize: 9, color: _gris)))
-      ..add(pw.Text(valeur.commentaire.trim(),
-          style: pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic)));
+      // Titre et texte ensemble (un commentaire très long peut se couper).
+      ..add(_entier(
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              pw.Text('Commentaire',
+                  style: const pw.TextStyle(fontSize: 9, color: _gris)),
+              pw.Text(commentaire,
+                  style: pw.TextStyle(
+                      fontSize: 10, fontStyle: pw.FontStyle.italic)),
+            ],
+          ),
+          garder && commentaire.length <= 1200));
   }
   return widgets;
 }
+
+/// Garde [w] sur une seule page (déplacé en entier sur la page suivante s'il
+/// ne tient pas) ; sans effet si [garder] est faux. Un décor (cadre) autour
+/// d'une colonne se couperait sinon entre deux pages, cadre vide en bas.
+pw.Widget _entier(pw.Widget w, bool garder) =>
+    garder ? pw.Inseparable(child: w) : w;
 
 // ── Éléments ────────────────────────────────────────────────────────────────
 
@@ -63,14 +82,14 @@ bool _estTitre(SousChampScore s) =>
 /// Un titre ouvre un groupe qui couvre les éléments suivants jusqu'au titre
 /// suivant (sans fond ni bordure) ; avant le premier titre et pour un titre sans
 /// contenu, les éléments sont à plat (comme `ScoreFormulaire`).
-List<pw.Widget> _elements(
-    ScoreDefinition score, Map<String, Object?> saisie, ValeurScore valeur) {
+List<pw.Widget> _elements(ScoreDefinition score, Map<String, Object?> saisie,
+    ValeurScore valeur, bool garder) {
   final champs = score.sousChamps;
   final widgets = <pw.Widget>[];
   var i = 0;
   while (i < champs.length) {
     if (!_estTitre(champs[i])) {
-      widgets.add(_ligne(champs[i], score, saisie, valeur));
+      widgets.add(_ligne(champs[i], score, saisie, valeur, garder));
       i++;
       continue;
     }
@@ -79,23 +98,34 @@ List<pw.Widget> _elements(
       fin++;
     }
     if (fin == i + 1) {
-      widgets.add(_ligne(champs[i], score, saisie, valeur)); // titre seul
+      widgets.add(_ligne(champs[i], score, saisie, valeur, garder)); // titre seul
     } else {
       // Le groupe est une colonne simple, sans fond ni bordure : MultiPage ne
       // coupe entre deux pages que les colonnes, tableaux… ; un bloc encadré
       // plus haut qu'une page lèverait PdfTooBigPageException. Les éléments
       // sont seulement légèrement décalés sous leur titre.
+      // Le titre est gardé avec le premier élément (jamais de titre seul en
+      // bas de page) ; chaque question reste entière.
+      pw.Widget item(int k) => pw.Padding(
+            padding: const pw.EdgeInsets.only(left: 8),
+            child: _ligne(champs[k], score, saisie, valeur, garder),
+          );
       widgets.add(pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          pw.SizedBox(height: 6),
-          _titreGroupe(champs[i]),
-          pw.SizedBox(height: 3),
-          for (var k = i + 1; k < fin; k++)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(left: 8),
-              child: _ligne(champs[k], score, saisie, valeur),
-            ),
+          _entier(
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                mainAxisSize: pw.MainAxisSize.min,
+                children: [
+                  pw.SizedBox(height: 6),
+                  _titreGroupe(champs[i]),
+                  pw.SizedBox(height: 3),
+                  item(i + 1),
+                ],
+              ),
+              garder),
+          for (var k = i + 2; k < fin; k++) item(k),
           pw.SizedBox(height: 4),
         ],
       ));
@@ -112,7 +142,7 @@ pw.Widget _titreGroupe(SousChampScore s) => pw.Text(
     );
 
 pw.Widget _ligne(SousChampScore s, ScoreDefinition score,
-    Map<String, Object?> saisie, ValeurScore valeur) {
+    Map<String, Object?> saisie, ValeurScore valeur, bool garder) {
   final contenu = switch (s.type) {
     TypeSousChamp.texte => _texte(s),
     TypeSousChamp.mesure => _mesure(s, saisie[s.id]),
@@ -122,7 +152,8 @@ pw.Widget _ligne(SousChampScore s, ScoreDefinition score,
   };
   return pw.Padding(
     padding: const pw.EdgeInsets.symmetric(vertical: 4),
-    child: contenu,
+    // Une question (libellé + options) ne se coupe pas entre deux pages.
+    child: _entier(contenu, garder),
   );
 }
 

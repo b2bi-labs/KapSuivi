@@ -59,6 +59,13 @@ dependencies:
   barcode: ^2.2.9
   mobile_scanner: ^7.5.0
   flutter_local_notifications: ^23.0.4
+  video_player: ^2.14.1
+  crop_your_image: ^2.0.1
+
+  # Correction orthographique locale : Hunspell compilé par un hook de build
+  # (aucune donnée ne quitte l'appareil). Voir packages/kapsuivi_orthographe.
+  kapsuivi_orthographe:
+    path: packages/kapsuivi_orthographe
 
 dev_dependencies:
   flutter_test:
@@ -89,3 +96,5 @@ flutter:
     - assets/icons/icon-kapsuivi.png
     # Polices embarquÃ©es dans les PDF (Roboto, licence Apache 2.0)
     - assets/fonts/
+    # Dictionnaire français Dicollecte (MPL 2.0) + termes d'appoint de kinésithérapie
+    - assets/orthographe/

@@ -21,7 +21,8 @@ List<Attribut> attributsApplicables(ElementBilan e, DefinitionChamp? d) =>
           if (d != null) Attribut.memo,
           if (d != null && d.type.suiviApplicable) Attribut.suivi,
         ],
-      TexteBilan() => const [Attribut.invisiblePdf],
+      // Lié à un champ : plus d'attribut à gérer sur le texte.
+      TexteBilan t => t.lieA != null ? const [] : const [Attribut.invisiblePdf],
       BlocBilan() => const [Attribut.desactive, Attribut.invisiblePdf],
       TableauBilan() => const [
           Attribut.desactive,
@@ -40,6 +41,19 @@ String _infobulle(Attribut a, {required bool bloc}) => switch (a) {
           '(tous les bilans de ce traitement)',
       _ => a.aide(bloc: bloc),
     };
+
+/// « Type - libellé » de la cible d'un texte lié, ou null si introuvable.
+String? _descriptionCible(ControleurBilan c, String elementUuid) {
+  return switch (c.agencement.element(elementUuid)) {
+    ChampBilan e => switch (c.definition(e.ligneeUuid)) {
+        final d? => descriptionCibleLien(d.type.libelle, d.libelle),
+        null => null,
+      },
+    BlocBilan b => descriptionCibleLien('Bloc titré', b.titre),
+    TableauBilan t => descriptionCibleLien('Tableau', t.titre),
+    _ => null,
+  };
+}
 
 /// Attributs d'un élément à la réalisation (R7.14–R7.18).
 ///
@@ -69,6 +83,20 @@ class BarreAttributs extends StatelessWidget {
     final e = element;
     final bloc = e is BlocBilan || e is TableauBilan;
     final definition = e is ChampBilan ? c.definition(e.ligneeUuid) : null;
+    // Texte lié à un champ : le symbole « lien » remplace les attributs.
+    if (e is TexteBilan && e.lieA != null) {
+      final cible = _descriptionCible(c, e.lieA!);
+      return SizedBox(
+        height: hauteurEnteteElement,
+        child: Center(
+          child: IndicateurLien(
+            infobulle: cible == null
+                ? aideTexteLie
+                : 'Lié au champ $cible : $aideTexteLie',
+          ),
+        ),
+      );
+    }
     final attributs = e.desactive
         ? const [Attribut.desactive]
         : attributsApplicables(e, definition);

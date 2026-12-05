@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/common/formula/formula.dart';
+import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/score_definition.dart';
 import 'formule_input.dart';
@@ -45,10 +46,10 @@ class SousChampForm extends StatefulWidget {
 
 class _OptionCtrls {
   _OptionCtrls({String libelle = '', String valeur = ''})
-      : libelle = TextEditingController(text: libelle),
+      : libelle = ControleurOrthographe(text: libelle),
         valeur = TextEditingController(text: valeur);
 
-  final TextEditingController libelle;
+  final ControleurOrthographe libelle;
   final TextEditingController valeur;
 
   void dispose() {
@@ -61,7 +62,7 @@ class _SousChampFormState extends State<SousChampForm> {
   final _formKey = GlobalKey<FormState>();
   late TypeSousChamp _type;
   late final TextEditingController _idCtrl;
-  late final TextEditingController _libelleCtrl;
+  late final ControleurOrthographe _libelleCtrl;
   late final TextEditingController _uniteCtrl;
   late final TextEditingController _minCtrl;
   late final TextEditingController _maxCtrl;
@@ -97,7 +98,7 @@ class _SousChampFormState extends State<SousChampForm> {
         ? def.prochainIdentifiantResultat()
         : def.prochainIdentifiantQuestion();
     _idCtrl = TextEditingController(text: s?.id ?? idPropose);
-    _libelleCtrl = TextEditingController(text: s?.libelle ?? '');
+    _libelleCtrl = ControleurOrthographe(text: s?.libelle ?? '');
     _uniteCtrl = TextEditingController(text: s?.unite ?? '');
     _minCtrl = TextEditingController(text: _fmt(s?.min));
     _maxCtrl = TextEditingController(text: _fmt(s?.max));
@@ -281,34 +282,38 @@ class _SousChampFormState extends State<SousChampForm> {
               ],
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _libelleCtrl,
-              // Aperçu immédiat de la mise en forme dans la saisie.
-              style: TextStyle(
-                fontWeight: _gras
-                    ? FontWeight.w700
-                    : (_styleTexte == StyleTexte.titre
-                        ? FontWeight.w600
-                        : FontWeight.normal),
-                fontStyle: _italique ? FontStyle.italic : FontStyle.normal,
-                fontSize: _styleTexte == StyleTexte.titre ? 16 : null,
-                color: _styleTexte == StyleTexte.titre ? AppColors.primary : null,
+            ChampOrthographe(
+              child: TextFormField(
+                controller: _libelleCtrl,
+                // Aperçu immédiat de la mise en forme dans la saisie.
+                style: TextStyle(
+                  fontWeight: _gras
+                      ? FontWeight.w700
+                      : (_styleTexte == StyleTexte.titre
+                          ? FontWeight.w600
+                          : FontWeight.normal),
+                  fontStyle: _italique ? FontStyle.italic : FontStyle.normal,
+                  fontSize: _styleTexte == StyleTexte.titre ? 16 : null,
+                  color:
+                      _styleTexte == StyleTexte.titre ? AppColors.primary : null,
+                ),
+                autofocus: !_isEdit,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                textCapitalization: TextCapitalization.sentences,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                minLines: 3,
+                maxLines: 10,
+                contextMenuBuilder: menuContextuelOrthographe,
+                decoration: const InputDecoration(
+                  labelText: 'Texte',
+                  hintText: 'Consigne, titre de partie, information…',
+                  alignLabelWithHint: true,
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Texte obligatoire'
+                    : null,
               ),
-              autofocus: !_isEdit,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              textCapitalization: TextCapitalization.sentences,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              minLines: 3,
-              maxLines: 10,
-              decoration: const InputDecoration(
-                labelText: 'Texte',
-                hintText: 'Consigne, titre de partie, information…',
-                alignLabelWithHint: true,
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Texte obligatoire'
-                  : null,
             ),
           ] else ...[
             if (!_estResultat) ...[
@@ -393,14 +398,18 @@ class _SousChampFormState extends State<SousChampForm> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: TextFormField(
-            controller: _libelleCtrl,
-            autofocus: !_isEdit,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Libellé'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Libellé obligatoire' : null,
+          child: ChampOrthographe(
+            child: TextFormField(
+              controller: _libelleCtrl,
+              autofocus: !_isEdit,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              textCapitalization: TextCapitalization.sentences,
+              contextMenuBuilder: menuContextuelOrthographe,
+              decoration: const InputDecoration(labelText: 'Libellé'),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Libellé obligatoire'
+                  : null,
+            ),
           ),
         ),
       ],
@@ -543,20 +552,23 @@ class _SousChampFormState extends State<SousChampForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextFormField(
-                  controller: _options[i].libelle,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: 'Option ${i + 1}'),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Libellé obligatoire';
-                    }
-                    if (_compact && !SousChampScore.estUnSeulMot(v)) {
-                      return 'Un seul mot en mode compact';
-                    }
-                    return null;
-                  },
+                child: ChampOrthographe(
+                  child: TextFormField(
+                    controller: _options[i].libelle,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    textCapitalization: TextCapitalization.sentences,
+                    contextMenuBuilder: menuContextuelOrthographe,
+                    decoration: InputDecoration(labelText: 'Option ${i + 1}'),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Libellé obligatoire';
+                      }
+                      if (_compact && !SousChampScore.estUnSeulMot(v)) {
+                        return 'Un seul mot en mode compact';
+                      }
+                      return null;
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

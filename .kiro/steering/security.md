@@ -57,6 +57,12 @@ Plan et état : `.kiro/specs/securite-cles/tasks.md`. Le rituel de passage a ét
 - Restent : montée de version de `flutter_secure_storage` (et `file_picker`), dérivation native `BCrypt` sous Windows (aujourd'hui Dart pur, environ 1 s), mesure de la durée réelle de la dérivation sur la tablette.
 - Algorithmes symétriques conservés (suffisants face à un ordinateur quantique : 256 bits donnent environ 128 bits de sécurité effective).
 - Ordre au lancement : `main.dart` ne rouvre plus la base ; il vérifie seulement qu'une base n'existe pas sans enveloppe. La base s'ouvre après le PIN (`AuthNotifier` → `openAppDatabase`, `baseOuverteProvider`). Plus aucune migration de médias ni de schéma 1 à 5 : une base d'un schéma antérieur à 6 est refusée (`SchemaTropAncienException`), seule une sauvegarde récente est restaurable. Conséquence pour la synchronisation (Phase 3) : un hub ne peut pas démarrer sans surveillance.
+## Correction orthographique
+
+- **Locale et sans réseau** : Hunspell est compilé dans l'application (`packages/kapsuivi_orthographe`). Le texte saisi n'est envoyé ni au correcteur du système (Gboard, Google), ni à un service en ligne. Ne **jamais** brancher le correcteur par défaut de Flutter (`DefaultSpellCheckService`) : il passe par le service du système, hors de notre contrôle.
+- Le dictionnaire (Dicollecte) et la liste d'appoint ne contiennent aucune donnée patient. Ils sont recopiés en clair dans `Application Support/orthographe/<version>/` (Hunspell lit des fichiers). Les suggestions sont gardées en mémoire (cache de 500 mots) et jamais écrites.
+- Pas de « dictionnaire personnel » persistant pour l'instant : s'il en est ajouté un, ses mots peuvent révéler des noms de patients et doivent être chiffrés comme les autres données.
+
 ## Plateforme
 
 - Permissions iOS caméra, photothèque et Face ID déclarées dans `Info.plist`.

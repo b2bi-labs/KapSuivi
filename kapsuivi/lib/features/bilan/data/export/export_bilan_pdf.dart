@@ -29,6 +29,7 @@ class ContexteExportPdf {
     this.signature,
     this.texteLibre = '',
     this.annexesScores = false,
+    this.ignorerChampsVides = false,
   });
 
   final Patient patient;
@@ -46,6 +47,10 @@ class ContexteExportPdf {
   /// corps, le score garde son rendu habituel suivi de « Score complet en
   /// annexe N ». Les annexes sont numérotées dans l'ordre du document.
   final bool annexesScores;
+
+  /// Omet les champs sans valeur (au lieu de « — »). Un bloc, un tableau ou
+  /// une section qui n'a plus aucun contenu est omis à son tour.
+  final bool ignorerChampsVides;
 
   /// Octets déchiffrés d'une photo de bilan, par `id` ; null si introuvable.
   final Future<Uint8List?> Function(String mediaId) lireMedia;
@@ -73,9 +78,30 @@ Future<Uint8List> genererBilanPdf(
   ContexteExportPdf ctx, {
   pw.ThemeData? theme,
   bool compresser = true,
+  bool garderTitres = true,
+}) async {
+  // Les titres sont gardés avec l'élément qui les suit (jamais de saut de page
+  // juste après un titre). Un groupe plus haut qu'une page ne peut pas être
+  // placé : dans ce cas rare, on regénère sans regroupement plutôt que
+  // d'échouer. [garderTitres] faux : pas de regroupement (tests).
+  if (!garderTitres) {
+    return _assembler(ctx, theme, compresser, garderTitres: false);
+  }
+  try {
+    return await _assembler(ctx, theme, compresser, garderTitres: true);
+  } catch (_) {
+    return _assembler(ctx, theme, compresser, garderTitres: false);
+  }
+}
+
+Future<Uint8List> _assembler(
+  ContexteExportPdf ctx,
+  pw.ThemeData? theme,
+  bool compresser, {
+  required bool garderTitres,
 }) async {
   final rendu = _RenduPdf(ctx);
-  final contenu = await rendu.construire();
+  final contenu = await rendu.construire(garderTitres: garderTitres);
   final doc = pw.Document(compress: compresser, theme: theme);
   doc.addPage(
     pw.MultiPage(
@@ -103,11 +129,22 @@ Future<Uint8List> genererBilanPdf(
 const _primaire = PdfColor.fromInt(0xFF005F73);
 const _gris = PdfColors.grey600;
 
+/// Léger retrait à gauche des champs (hors textes fixes et blocs).
+const double _retraitChamp = 8;
+
 class _RenduPdf {
   _RenduPdf(this.ctx);
 
   final ContexteExportPdf ctx;
   final List<pw.Widget> _sortie = [];
+
+  /// Indices de [_sortie] qui sont des **titres** (bilan, section, bloc…) : ils
+  /// sont gardés avec l'élément qui les suit.
+  final Set<int> _titres = {};
+
+  /// Indices d'éléments trop volumineux pour être regroupés avec le titre qui
+  /// les précède (un groupe doit tenir sur une page).
+  final Set<int> _volumineux = {};
 
   /// Annexes de score, ajoutées après toutes les sections.
   final List<pw.Widget> _annexes = [];
@@ -115,30 +152,77 @@ class _RenduPdf {
 
   ChargementBilan get _charge => ctx.charge;
 
-  Future<List<pw.Widget>> construire() async {
+  /// Garde titres et éléments entiers sur une page (voir [_groupes]).
+  bool _garder = true;
+
+  Future<List<pw.Widget>> construire({bool garderTitres = true}) async {
+    _garder = garderTitres;
     _entete();
     for (final section in _charge.agencement.sections) {
       final visibles = section.elements.where(_exportable).toList();
       if (visibles.isEmpty) continue; // section sans contenu exportable
-      _sortie.add(pw.SizedBox(height: 10));
-      _sortie.add(pw.Container(
-        width: double.infinity,
-        padding: const pw.EdgeInsets.only(bottom: 3),
-        decoration: const pw.BoxDecoration(
-          border: pw.Border(bottom: pw.BorderSide(color: _primaire, width: 1)),
+      _ajouterBrut(pw.SizedBox(height: 10), titre: true);
+      _ajouterBrut(
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          decoration: const pw.BoxDecoration(
+            border:
+                pw.Border(bottom: pw.BorderSide(color: _primaire, width: 1)),
+          ),
+          child: pw.Text(
+            section.titre.isEmpty ? 'Sans titre' : section.titre,
+            style: pw.TextStyle(
+                fontSize: 14, fontWeight: pw.FontWeight.bold, color: _primaire),
+          ),
         ),
-        child: pw.Text(
-          section.titre.isEmpty ? 'Sans titre' : section.titre,
-          style: pw.TextStyle(
-              fontSize: 14, fontWeight: pw.FontWeight.bold, color: _primaire),
-        ),
-      ));
+        titre: true,
+      );
       for (final e in visibles) {
         await _element(e, niveau: 0);
       }
     }
-    _sortie.addAll(_annexes);
-    return _sortie;
+    return [
+      if (garderTitres) ..._groupes() else ..._sortie,
+      ..._annexes,
+    ];
+  }
+
+  void _ajouterBrut(pw.Widget w,
+      {bool titre = false, bool volumineux = false}) {
+    if (titre) _titres.add(_sortie.length);
+    if (volumineux) _volumineux.add(_sortie.length);
+    _sortie.add(w);
+  }
+
+  /// Regroupe chaque suite de titres avec l'élément qui la suit, en un bloc
+  /// insécable : la page ne change jamais entre un titre et son contenu.
+  List<pw.Widget> _groupes() {
+    final out = <pw.Widget>[];
+    var i = 0;
+    while (i < _sortie.length) {
+      if (!_titres.contains(i)) {
+        out.add(_sortie[i++]);
+        continue;
+      }
+      final groupe = <pw.Widget>[];
+      while (i < _sortie.length && _titres.contains(i)) {
+        groupe.add(_sortie[i++]);
+      }
+      if (i < _sortie.length && !_volumineux.contains(i)) {
+        groupe.add(_sortie[i++]);
+      }
+      out.add(groupe.length == 1
+          ? groupe.first
+          : pw.Inseparable(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                mainAxisSize: pw.MainAxisSize.min,
+                children: groupe,
+              ),
+            ));
+    }
+    return out;
   }
 
   // ── En-tête ───────────────────────────────────────────────────────────────
@@ -207,16 +291,19 @@ class _RenduPdf {
     _sortie.add(pw.Divider(color: PdfColors.grey400, height: 1));
     _sortie.add(pw.SizedBox(height: 8));
 
-    // Traitement et bilan.
-    _sortie.add(pw.Text('Traitement : ${ctx.traitement.titre}',
-        style: const pw.TextStyle(fontSize: 10)));
-    _sortie.add(pw.SizedBox(height: 10));
-    _sortie.add(pw.Text(_charge.bilan.titre,
-        style: pw.TextStyle(
-            fontSize: 18, fontWeight: pw.FontWeight.bold, color: _primaire)));
-    _sortie.add(pw.Text(
-        'Bilan du ${DateFormat('dd/MM/yyyy').format(_charge.bilan.date)}',
-        style: const pw.TextStyle(fontSize: 10, color: _gris)));
+    // Bilan : titre et sous-titre (le nom du traitement n'est pas repris).
+    _ajouterBrut(
+        pw.Text(_charge.bilan.titre,
+            style: pw.TextStyle(
+                fontSize: 18,
+                fontWeight: pw.FontWeight.bold,
+                color: _primaire)),
+        titre: true);
+    _ajouterBrut(
+        pw.Text(
+            'Bilan du ${DateFormat('dd/MM/yyyy').format(_charge.bilan.date)}',
+            style: const pw.TextStyle(fontSize: 10, color: _gris)),
+        titre: true);
   }
 
   static bool _rempli(String? s) => s != null && s.trim().isNotEmpty;
@@ -249,15 +336,92 @@ class _RenduPdf {
   /// vides), un tableau ou des colonnes sans aucune case exportée. Une section
   /// n'est affichée que si l'un de ses éléments l'est. Un champ sans valeur
   /// reste exporté (« — ») : il n'est pas vide au sens de l'export.
-  bool _exportable(ElementBilan e) {
+  ///
+  /// [pourCible] : évaluation du contenu d'un bloc ou tableau **cible d'un
+  /// lien** ([_cibleExportee]) ; les textes liés n'y comptent pas comme contenu
+  /// (ils suivent une autre cible : cela évite toute boucle de liens).
+  bool _exportable(ElementBilan e, {bool pourCible = false}) {
+    if (e is TexteBilan) return _texteAffiche(e, pourCible: pourCible);
     if (!_visible(e)) return false;
     return switch (e) {
-      ChampBilan() || TexteBilan() => true,
-      BlocBilan b => b.elements.any(_exportable),
+      ChampBilan c => _renseigne(c),
+      TexteBilan() => true,
+      BlocBilan b => b.elements.any((x) => _exportable(x, pourCible: pourCible)),
       TableauBilan t => t.cases.any((ligne) => ligne.any((c) =>
-          c is TexteBilan || (c is ChampBilan && _visible(c, enCase: true)))),
-      ColonnesBilan c => c.colonnes.any((col) => col.any(_exportable)),
+          (c is TexteBilan &&
+              _texteAffiche(c, enCase: true, pourCible: pourCible)) ||
+          (c is ChampBilan && _visible(c, enCase: true) && _renseigne(c)))),
+      ColonnesBilan c => c.colonnes.any(
+          (col) => col.any((x) => _exportable(x, pourCible: pourCible))),
     };
+  }
+
+  /// Éléments de l'agencement par uuid, avec leurs états effectifs.
+  late final Map<String, NoeudBilan> _noeuds = {
+    for (final n in _charge.agencement.parcourir()) n.element.uuid: n,
+  };
+
+  /// Un texte fixe est-il imprimé ? Non lié : son attribut « invisible PDF »
+  /// (ignoré en case de tableau, où seuls ceux du tableau comptent). Lié à un
+  /// champ, bloc ou tableau : il suit l'impression de sa cible. Une cible
+  /// introuvable est traitée comme l'absence de lien.
+  bool _texteAffiche(TexteBilan t,
+      {bool enCase = false, bool pourCible = false}) {
+    final lie = t.lieA;
+    if (lie != null && _noeuds.containsKey(lie)) {
+      return !pourCible && _cibleExportee(lie);
+    }
+    return enCase || !t.invisiblePdf;
+  }
+
+  /// La cible d'un lien figure-t-elle dans le PDF ? Non si elle (ou un
+  /// ancêtre) est désactivée ou invisible PDF, si c'est une vidéo, ou si elle
+  /// n'est pas exportée parce que vide (option « champs non remplis »).
+  bool _cibleExportee(String uuid) {
+    final n = _noeuds[uuid]!;
+    if (n.desactiveEffectif || n.invisiblePdfEffectif) return false;
+    return switch (n.element) {
+      ChampBilan c => () {
+          final d = _charge.definitions[c.ligneeUuid];
+          return d != null && d.type != TypeChamp.video && _renseigne(c);
+        }(),
+      final e => _exportable(e, pourCible: true),
+    };
+  }
+
+  /// Faux si l'option « ignorer les champs vides » est active et que le champ
+  /// n'a pas de valeur.
+  bool _renseigne(ChampBilan c) {
+    if (!ctx.ignorerChampsVides) return true;
+    final d = _charge.definitions[c.ligneeUuid];
+    if (d == null) return true;
+    final v = _charge.valeurs[c.ligneeUuid];
+    switch (d.type) {
+      case TypeChamp.texteCourt:
+      case TypeChamp.texteLong:
+        return v is ValeurTexte && v.texte.trim().isNotEmpty;
+      case TypeChamp.mesure:
+        return v is ValeurNombre && v.valeur != null;
+      case TypeChamp.echelle:
+        return v is ValeurNombre &&
+            (v.valeur != null || (v.precision ?? '').trim().isNotEmpty);
+      case TypeChamp.choixUnique:
+      case TypeChamp.listeDeroulante:
+        return _reponseChoix(d.champ, v) != null;
+      case TypeChamp.choixMultiple:
+        return _reponseChoixMultiple(d.champ, v) != null;
+      case TypeChamp.photo:
+        return v is ValeurMedias && v.medias.isNotEmpty;
+      case TypeChamp.bodyChart:
+        if (v is! ValeurBodyChart) return false;
+        final a = AnnotationBodyChart.fromJson(v.annotation);
+        return a != null && !a.estVide;
+      case TypeChamp.score:
+        return v is ValeurScore &&
+            (v.saisie.isNotEmpty || v.commentaire.trim().isNotEmpty);
+      case TypeChamp.video:
+        return false;
+    }
   }
 
   Future<void> _element(ElementBilan e, {required int niveau}) async {
@@ -265,39 +429,59 @@ class _RenduPdf {
     switch (e) {
       case ChampBilan c:
         final w = await _champ(c, avecLibelle: true);
-        if (w != null) _ajouter(w, retrait);
+        if (w != null) {
+          final v = _charge.valeurs[c.ligneeUuid];
+          // Beaucoup de photos : trop haut pour être gardé avec un titre.
+          _ajouter(w, retrait + _retraitChamp,
+              volumineux: v is ValeurMedias && v.medias.length > 6);
+        }
       case TexteBilan t:
-        _ajouter(
-          pw.Text(
-            t.contenu,
-            style: pw.TextStyle(
-              fontSize: 10,
-              fontWeight: t.gras ? pw.FontWeight.bold : null,
-              fontStyle: t.italique ? pw.FontStyle.italic : null,
-            ),
-          ),
-          retrait,
-        );
+        _ajouter(_texteFixe(t), retrait);
       case BlocBilan b:
-        _ajouter(_titre(b.titre, niveau), retrait);
+        _ajouter(_titre(b.titre, niveau), retrait, titre: true);
         for (final enfant in b.elements.where(_exportable)) {
           await _element(enfant, niveau: niveau + 1);
         }
       case TableauBilan t:
-        if (t.titre.isNotEmpty) _ajouter(_titre(t.titre, niveau), retrait);
-        _ajouter(await _tableau(t), retrait);
+        if (t.titre.isNotEmpty) {
+          _ajouter(_titre(t.titre, niveau), retrait, titre: true);
+        }
+        _ajouter(await _tableau(t), retrait, volumineux: t.nbLignes > 10);
       case ColonnesBilan c:
-        if (c.titre.isNotEmpty) _ajouter(_titre(c.titre, niveau), retrait);
-        _ajouter(await _colonnes(c), retrait);
+        if (c.titre.isNotEmpty) {
+          _ajouter(_titre(c.titre, niveau), retrait, titre: true);
+        }
+        _ajouter(await _colonnes(c), retrait,
+            volumineux: c.colonnes.fold<int>(0, (n, col) => n + col.length) > 10);
     }
   }
 
-  void _ajouter(pw.Widget w, double retrait) {
-    _sortie.add(pw.Padding(
-      padding: pw.EdgeInsets.only(left: retrait, top: 4, bottom: 2),
-      child: w,
-    ));
+  void _ajouter(pw.Widget w, double retrait,
+      {bool titre = false, bool volumineux = false}) {
+    // Un élément (champ avec son libellé, score encadré, tableau court…) ne se
+    // coupe pas entre deux pages : un cadre ou un libellé ne reste pas seul
+    // en bas de page. Les éléments volumineux restent sécables.
+    final entier = _garder && !titre && !volumineux;
+    _ajouterBrut(
+      pw.Padding(
+        padding: pw.EdgeInsets.only(left: retrait, top: 4, bottom: 2),
+        child: entier ? pw.Inseparable(child: w) : w,
+      ),
+      titre: titre,
+      volumineux: volumineux,
+    );
   }
+
+  /// Texte fixe avec sa mise en forme (gras, italique), où qu'il soit : page,
+  /// colonne ou case de tableau.
+  pw.Widget _texteFixe(TexteBilan t, {double taille = 10}) => pw.Text(
+        t.contenu,
+        style: pw.TextStyle(
+          fontSize: taille,
+          fontWeight: t.gras ? pw.FontWeight.bold : pw.FontWeight.normal,
+          fontStyle: t.italique ? pw.FontStyle.italic : pw.FontStyle.normal,
+        ),
+      );
 
   pw.Widget _titre(String titre, int niveau) {
     const tailles = [12.0, 11.0, 10.5];
@@ -317,10 +501,10 @@ class _RenduPdf {
       final cellules = <pw.Widget>[];
       for (final c in ligne) {
         pw.Widget contenu = pw.SizedBox();
-        if (c is ChampBilan && _visible(c, enCase: true)) {
+        if (c is ChampBilan && _visible(c, enCase: true) && _renseigne(c)) {
           contenu = await _champ(c, avecLibelle: false) ?? pw.SizedBox();
-        } else if (c is TexteBilan) {
-          contenu = pw.Text(c.contenu, style: const pw.TextStyle(fontSize: 9));
+        } else if (c is TexteBilan && _texteAffiche(c, enCase: true)) {
+          contenu = _texteFixe(c, taille: 9);
         }
         cellules.add(pw.Padding(
             padding: const pw.EdgeInsets.all(4), child: contenu));
@@ -339,20 +523,24 @@ class _RenduPdf {
     final colonnes = <pw.Widget>[];
     for (final colonne in c.colonnes) {
       final contenu = <pw.Widget>[];
-      for (final e in colonne.where(_visible)) {
+      for (final e in colonne.where(_exportable)) {
         if (e is ChampBilan) {
           final w = await _champ(e, avecLibelle: true);
           if (w != null) {
             contenu.add(pw.Padding(
-                padding: const pw.EdgeInsets.only(bottom: 4), child: w));
+                padding: const pw.EdgeInsets.only(
+                    left: _retraitChamp, bottom: 4),
+                child: w));
           }
         } else if (e is TexteBilan) {
           contenu.add(pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 4),
-              child: pw.Text(e.contenu,
-                  style: const pw.TextStyle(fontSize: 10))));
+              child: _texteFixe(e)));
         }
       }
+      // Colonne sans rien à exporter : omise, les autres se partagent la
+      // largeur (3 colonnes dont une vide : 2 ; 2 dont une vide : 1).
+      if (contenu.isEmpty) continue;
       colonnes.add(pw.Expanded(
         child: pw.Padding(
           padding: const pw.EdgeInsets.only(right: 8),
@@ -376,7 +564,7 @@ class _RenduPdf {
     if (avecLibelle && d.champ.compact) return _choixCompact(d, valeur);
     final contenu = await _contenu(d, valeur);
     if (!avecLibelle) return contenu;
-    return pw.Column(
+    final champPdf = pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(d.libelle,
@@ -388,7 +576,21 @@ class _RenduPdf {
         contenu,
       ],
     );
+    return d.type == TypeChamp.score ? _cadreScore(champPdf) : champPdf;
   }
+
+  /// Cadre d'un **score** (libellé, résultats, interprétation) : fond gris très
+  /// clair, bordure fine et coins arrondis, pour le repérer dans le document.
+  pw.Widget _cadreScore(pw.Widget contenu) => pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 8),
+        decoration: pw.BoxDecoration(
+          color: const PdfColor.fromInt(0xFFFAFBFB), // quasi blanc
+          border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+          borderRadius: pw.BorderRadius.circular(8),
+        ),
+        child: contenu,
+      );
 
   pw.Widget _texte(String s, {double taille = 10}) =>
       pw.Text(s, style: pw.TextStyle(fontSize: taille));
@@ -426,41 +628,135 @@ class _RenduPdf {
     }
   }
 
+  /// Échelle rendue comme à la saisie : valeur (colorée selon la plage, avec son
+  /// libellé), piste aux couleurs des plages avec la poignée sur la valeur, puis
+  /// minimum et maximum. Sans valeur : « — » et la piste seule.
   pw.Widget _echelle(ChampModele champ, ValeurChamp? v) {
-    if (v is! ValeurNombre) return _vide();
-    final precision = (v.precision ?? '').trim();
-    if (v.valeur == null) {
-      return precision.isEmpty ? _vide() : _texte(precision);
-    }
-    final plage = EchelleOps.plageDe(champ.echellePlages, v.valeur!);
+    final valeur = v is ValeurNombre ? v.valeur : null;
+    final precision = v is ValeurNombre ? (v.precision ?? '').trim() : '';
+    final plage =
+        valeur == null ? null : EchelleOps.plageDe(champ.echellePlages, valeur);
     final couleur = plage == null
         ? PdfColors.black
         : PdfColor.fromInt(couleurLisible(plage.couleur, 0xFFFFFFFF));
     final unite = champ.unite;
-    final texte = '${formatNombre(v.valeur!)}${unite == null ? '' : ' $unite'}'
-        '${plage?.libelle == null ? '' : ' · ${plage!.libelle}'}';
+    final suffixe = unite == null ? '' : ' $unite';
+    final texte = valeur == null
+        ? '—'
+        : '${formatNombre(valeur)}$suffixe'
+            '${plage?.libelle == null ? '' : ' · ${plage!.libelle}'}';
+    final repere = pw.TextStyle(fontSize: 8, color: _gris);
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
-          if (plage != null)
-            pw.Container(
-              width: 8,
-              height: 8,
-              margin: const pw.EdgeInsets.only(right: 5),
-              decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(plage.couleur),
-                  shape: pw.BoxShape.circle),
+        pw.Text(texte,
+            style: pw.TextStyle(
+                fontSize: 11,
+                fontWeight: pw.FontWeight.bold,
+                color: valeur == null ? _gris : couleur)),
+        pw.SizedBox(height: 2),
+        // Largeur : celle de la place disponible (case, colonne), plafonnée.
+        pw.LayoutBuilder(builder: (context, c) {
+          final dispo = c != null && c.maxWidth.isFinite ? c.maxWidth : 240.0;
+          final largeur = dispo.clamp(60.0, 260.0);
+          return pw.SizedBox(
+            width: largeur,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.CustomPaint(
+                  size: PdfPoint(largeur, 16),
+                  painter: (g, taille) =>
+                      _dessinerPiste(g, taille, champ, valeur, plage),
+                ),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text('${formatNombre(champ.echelleMin)}$suffixe',
+                        style: repere),
+                    pw.Text('${formatNombre(champ.echelleMax)}$suffixe',
+                        style: repere),
+                  ],
+                ),
+              ],
             ),
-          pw.Text(texte,
-              style: pw.TextStyle(
-                  fontSize: 10,
-                  fontWeight: pw.FontWeight.bold,
-                  color: couleur)),
-        ]),
-        if (precision.isNotEmpty) _texte(precision, taille: 9),
+          );
+        }),
+        if (precision.isNotEmpty) ...[
+          pw.SizedBox(height: 2),
+          _texte(precision, taille: 9),
+        ],
       ],
     );
+  }
+
+  /// Dessine la piste de l'échelle : plages colorées (ou gris neutre sans
+  /// plage), graduations (20 intervalles au plus) et poignée sur la valeur.
+  /// Repère PDF : origine en bas à gauche.
+  void _dessinerPiste(PdfGraphics g, PdfPoint taille, ChampModele champ,
+      double? valeur, PlageEchelle? plage) {
+    const marge = 6.0; // la poignée reste entière aux extrémités
+    const epaisseur = 6.0;
+    final min = champ.echelleMin;
+    final max = champ.echelleMax;
+    final plages = champ.echellePlages;
+    final x0 = marge;
+    final largeur = taille.x - 2 * marge;
+    final y = taille.y / 2 + 1;
+    double x(double v) =>
+        x0 + (max == min ? 0 : ((v - min) / (max - min)).clamp(0.0, 1.0)) *
+            largeur;
+
+    // Piste : coins arrondis, plages découpées dans le tracé.
+    g
+      ..saveContext()
+      ..drawRRect(x0, y - epaisseur / 2, largeur, epaisseur, 3, 3)
+      ..clipPath();
+    if (plages.isEmpty) {
+      g
+        ..setFillColor(PdfColors.grey400)
+        ..drawRect(x0, y - epaisseur / 2, largeur, epaisseur)
+        ..fillPath();
+    } else {
+      for (var i = 0; i < plages.length; i++) {
+        final debut = x(plages[i].debut);
+        final fin = i + 1 < plages.length ? x(plages[i + 1].debut) : x0 + largeur;
+        g
+          ..setFillColor(PdfColor.fromInt(plages[i].couleur))
+          ..drawRect(debut, y - epaisseur / 2, fin - debut, epaisseur)
+          ..fillPath();
+      }
+    }
+    g.restoreContext();
+
+    // Graduations.
+    final grille = GrilleEchelle(min: min, max: max, pas: champ.echellePas);
+    final n = grille.nbIntervalles;
+    if (n > 0 && n <= 20) {
+      g
+        ..setStrokeColor(PdfColors.grey500)
+        ..setLineWidth(0.5);
+      for (var k = 0; k <= n; k++) {
+        final gx = x0 + k / n * largeur;
+        g
+          ..moveTo(gx, 1)
+          ..lineTo(gx, 3.5)
+          ..strokePath();
+      }
+    }
+
+    // Poignée.
+    if (valeur != null) {
+      final cx = x(valeur);
+      g
+        ..setFillColor(plage == null
+            ? _primaire
+            : PdfColor.fromInt(plage.couleur))
+        ..setStrokeColor(PdfColors.grey800)
+        ..setLineWidth(1.2)
+        ..drawEllipse(cx, y, 5, 5)
+        ..fillAndStrokePath();
+    }
   }
 
   /// Réponse d'un choix unique / liste déroulante en texte (option choisie et
@@ -611,6 +907,7 @@ class _RenduPdf {
         titre: d.libelle,
         score: score,
         valeur: v,
+        garder: _garder,
       ));
     }
     return pw.Column(

@@ -59,6 +59,7 @@ class ControleurBilan extends ChangeNotifier {
     DateTime Function()? horloge,
   })  : _repo = repository,
         bilanUuid = charge.bilan.uuid,
+        traitementUuid = charge.bilan.traitementUuid,
         _titre = charge.bilan.titre,
         _date = charge.bilan.date,
         _statut = StatutBilan.fromCode(charge.bilan.statut),
@@ -78,6 +79,9 @@ class ControleurBilan extends ChangeNotifier {
   final Duration delaiDiscret;
 
   final String bilanUuid;
+
+  /// Traitement propriétaire du bilan.
+  final String traitementUuid;
 
   String _titre;
   DateTime _date;

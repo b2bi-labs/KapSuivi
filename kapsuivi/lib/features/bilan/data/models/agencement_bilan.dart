@@ -191,10 +191,27 @@ class AgencementBilan {
 
   /// Copie de l'agencement avec des `uuid` d'élément **neufs** (copie de
   /// bilan, #8) : les `ligneeUuid` sont conservés (continuité du suivi).
-  AgencementBilan copierAvecNouveauxIds(GenerateurId genererId) =>
-      AgencementBilan(sections: [
-        for (final s in sections) s.copierAvecNouveauxIds(genererId),
-      ]);
+  AgencementBilan copierAvecNouveauxIds(GenerateurId genererId) {
+    final copie = AgencementBilan(sections: [
+      for (final s in sections) s.copierAvecNouveauxIds(genererId),
+    ]);
+    // Les liens des textes suivent la copie de leur cible : même ordre de
+    // parcours avant et après la copie.
+    final anciens = [for (final n in parcourir()) n.element.uuid];
+    final nouveaux = [for (final n in copie.parcourir()) n.element.uuid];
+    final table = <String, String>{
+      for (var i = 0; i < anciens.length && i < nouveaux.length; i++)
+        anciens[i]: nouveaux[i],
+    };
+    return copie.avecLiensRemplaces((id) => table[id] ?? id);
+  }
+
+  /// Copie où le lien de chaque texte lié est remplacé par `f(lien)` (null
+  /// supprime le lien).
+  AgencementBilan avecLiensRemplaces(String? Function(String) f) =>
+      _transformer((e) => e is TexteBilan && e.lieA != null
+          ? e.copyWith(lieA: f(e.lieA!))
+          : e);
 
   AgencementBilan _transformer(ElementBilan Function(ElementBilan) f) {
     return copyWith(sections: [
@@ -322,8 +339,10 @@ sealed class ElementBilan {
             Attribut.invisiblePdf => c.copyWith(invisiblePdf: valeur),
             _ => c,
           },
-        TexteBilan t =>
-          a == Attribut.invisiblePdf ? t.copyWith(invisiblePdf: valeur) : t,
+        // Lié à un champ : l'attribut ne se gère plus sur le texte.
+        TexteBilan t => a == Attribut.invisiblePdf && t.lieA == null
+            ? t.copyWith(invisiblePdf: valeur)
+            : t,
         BlocBilan b => switch (a) {
             Attribut.desactive => b.copyWith(desactive: valeur),
             Attribut.invisiblePdf => b.copyWith(invisiblePdf: valeur),
@@ -413,6 +432,7 @@ class TexteBilan extends ElementBilan {
     this.gras = false,
     this.italique = false,
     this.invisiblePdf = false,
+    this.lieA,
   });
 
   @override
@@ -423,6 +443,11 @@ class TexteBilan extends ElementBilan {
   @override
   final bool invisiblePdf;
 
+  /// `uuid` (d'élément de **cet agencement**) du champ, bloc ou tableau dont ce
+  /// texte suit la visibilité au PDF ; null = non lié. Lié, [invisiblePdf] est
+  /// sans effet.
+  final String? lieA;
+
   @override
   bool get desactive => false;
 
@@ -432,8 +457,11 @@ class TexteBilan extends ElementBilan {
         gras: json['gras'] as bool? ?? false,
         italique: json['italique'] as bool? ?? false,
         invisiblePdf: json['invisiblePdf'] as bool? ?? false,
+        lieA: json['lieA'] as String?,
       );
 
+  /// `lieA` n'est écrit que s'il est renseigné (JSON inchangé pour un texte
+  /// non lié).
   @override
   Map<String, dynamic> toJson() => {
         'kind': 'texte',
@@ -442,16 +470,22 @@ class TexteBilan extends ElementBilan {
         'gras': gras,
         'italique': italique,
         'invisiblePdf': invisiblePdf,
+        if (lieA != null) 'lieA': lieA,
       };
 
-  TexteBilan copyWith({bool? invisiblePdf}) => TexteBilan(
+  /// [lieA] : omis = inchangé, `null` = supprime le lien.
+  TexteBilan copyWith({bool? invisiblePdf, Object? lieA = _inchange}) =>
+      TexteBilan(
         uuid: uuid,
         contenu: contenu,
         gras: gras,
         italique: italique,
         invisiblePdf: invisiblePdf ?? this.invisiblePdf,
+        lieA: identical(lieA, _inchange) ? this.lieA : lieA as String?,
       );
 
+  /// Nouvel `uuid` ; le lien est conservé tel quel et réécrit par
+  /// [AgencementBilan.copierAvecNouveauxIds] (qui connaît la correspondance).
   @override
   TexteBilan copierAvecNouveauxIds(GenerateurId genererId) => TexteBilan(
         uuid: genererId(),
@@ -459,6 +493,7 @@ class TexteBilan extends ElementBilan {
         gras: gras,
         italique: italique,
         invisiblePdf: invisiblePdf,
+        lieA: lieA,
       );
 }
 
@@ -660,6 +695,9 @@ class ColonnesBilan extends ElementBilan {
 }
 
 Map<String, dynamic> _map(Object? o) => Map<String, dynamic>.from(o as Map);
+
+/// Marqueur « paramètre omis » des `copyWith` qui acceptent null.
+const Object _inchange = Object();
 
 /// Générateur d'`uuid` par défaut (UUID v4).
 String uuidV4() => const Uuid().v4();

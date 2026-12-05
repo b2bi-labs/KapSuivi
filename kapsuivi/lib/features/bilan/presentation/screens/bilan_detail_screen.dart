@@ -357,7 +357,11 @@ class _BilanVueState extends ConsumerState<_BilanVue>
     await _c.flush();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final chemin = await demanderExportPdf(context, _c.bilanUuid);
+    final chemin = await demanderExportPdf(
+      context,
+      bilanUuid: _c.bilanUuid,
+      traitementUuid: _c.traitementUuid,
+    );
     if (chemin == null) return;
     showAppSnackBar(messenger, 'PDF enregistré : $chemin',
         type: TypeMessage.succes);

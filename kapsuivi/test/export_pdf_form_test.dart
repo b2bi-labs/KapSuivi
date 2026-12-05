@@ -97,14 +97,25 @@ void main() {
     // Case « détail des scores en annexe » : décochée par défaut, cochable.
     const libelleAnnexes = 'Exporter le détail des scores en annexe';
     expect(find.text(libelleAnnexes), findsOneWidget);
-    expect(tester.widget<LigneCase>(find.byType(LigneCase)).coche, isFalse);
+    final caseAnnexes = find.widgetWithText(LigneCase, libelleAnnexes);
+    expect(tester.widget<LigneCase>(caseAnnexes).coche, isFalse);
     await tester.tap(find.text(libelleAnnexes));
     await tester.pump();
-    expect(tester.widget<LigneCase>(find.byType(LigneCase)).coche, isTrue);
+    expect(tester.widget<LigneCase>(caseAnnexes).coche, isTrue);
+
+    // Case « champs non remplis » : décochée par défaut.
+    const libelleVides = 'Exporter les champs non remplis';
+    expect(tester.widget<LigneCase>(find.widgetWithText(LigneCase, libelleVides))
+        .coche, isFalse);
 
     await tester.tap(find.byTooltip('Fermer'));
     await tester.pumpAndSettle();
     expect(find.text('Texte libre (facultatif)'), findsNothing);
+
+    // La case « annexes » cochée a été mémorisée dans le traitement.
+    await attendre(tester);
+    final t = await tester.runAsync(() => db.select(db.traitements).getSingle());
+    expect(t!.exportPdfAnnexesScores, isTrue);
 
     await demonter(tester);
   });

@@ -1,0 +1,447 @@
+muscle	deltoïde
+muscle	trapèze
+muscle	supra-épineux
+muscle	infra-épineux
+muscle	sous-scapulaire
+muscle	petit rond
+muscle	grand rond
+muscle	grand dorsal
+muscle	grand pectoral
+muscle	petit pectoral
+muscle	biceps brachial
+muscle	triceps brachial
+muscle	brachio-radial
+muscle	rond pronateur
+muscle	carré pronateur
+muscle	supinateur
+muscle	fléchisseur
+muscle	extenseur
+muscle	quadriceps
+muscle	droit fémoral
+muscle	vaste médial
+muscle	vaste latéral
+muscle	ischio-jambiers
+muscle	biceps fémoral
+muscle	semi-tendineux
+muscle	semi-membraneux
+muscle	sartorius
+muscle	gracile
+muscle	pectiné
+muscle	grand adducteur
+muscle	moyen fessier
+muscle	petit fessier
+muscle	grand fessier
+muscle	piriforme
+muscle	psoas
+muscle	ilio-psoas
+muscle	fascia lata
+muscle	gastrocnémien
+muscle	jumeaux
+muscle	soléaire
+muscle	tibial antérieur
+muscle	tibial postérieur
+muscle	fibulaire
+muscle	multifide
+muscle	transverse
+muscle	oblique
+muscle	grand droit
+muscle	carré des lombes
+muscle	diaphragme
+muscle	sterno-cléido-mastoïdien
+muscle	scalènes
+muscle	élévateur de la scapula
+muscle	rhomboïde
+muscle	dentelé antérieur
+muscle	coracobrachial
+muscle	masséter
+muscle	temporal
+muscle	abducteur
+muscle	adducteur
+muscle	obturateur
+muscle	tenseur
+os	humérus
+os	radius
+os	ulna
+os	cubitus
+os	scaphoïde
+os	pisiforme
+os	trapézoïde
+os	métacarpien
+os	métacarpiens
+os	phalange
+os	phalanges
+os	clavicule
+os	scapula
+os	omoplate
+os	acromion
+os	coracoïde
+os	glénoïde
+os	sternum
+os	côte
+os	vertèbre
+os	vertèbres
+os	atlas
+os	axis
+os	sacrum
+os	coccyx
+os	ilion
+os	ischion
+os	pubis
+os	fémur
+os	rotule
+os	patella
+os	tibia
+os	fibula
+os	péroné
+os	talus
+os	calcanéum
+os	naviculaire
+os	cuboïde
+os	cunéiforme
+os	métatarsien
+os	sésamoïde
+os	malléole
+os	trochanter
+os	condyle
+os	épicondyle
+os	épitrochlée
+os	olécrane
+os	styloïde
+os	tubérosité
+os	apophyse
+os	épine iliaque
+os	rachis
+os	lombaire
+os	cervical
+os	thoracique
+os	dorsal
+os	mandibule
+os	crâne
+os	disque intervertébral
+articulation	gléno-huméral
+articulation	acromio-claviculaire
+articulation	sterno-claviculaire
+articulation	scapulo-thoracique
+articulation	huméro-ulnaire
+articulation	radio-ulnaire
+articulation	radio-carpienne
+articulation	coxo-fémorale
+articulation	fémoro-patellaire
+articulation	fémoro-tibiale
+articulation	tibio-fibulaire
+articulation	tibio-tarsienne
+articulation	sous-talienne
+articulation	sacro-iliaque
+articulation	temporo-mandibulaire
+articulation	costo-vertébrale
+articulation	interphalangienne
+articulation	métacarpo-phalangienne
+articulation	métatarso-phalangienne
+articulation	ligament
+articulation	ligaments
+articulation	croisé
+articulation	collatéral
+articulation	ménisque
+articulation	ménisques
+articulation	labrum
+articulation	bourse
+articulation	capsule
+articulation	synoviale
+articulation	tendon
+articulation	tendons
+articulation	aponévrose
+articulation	fascia
+articulation	cartilage
+articulation	enthèse
+nerf	sciatique
+nerf	fémoral
+nerf	tibial
+nerf	médian
+nerf	ulnaire
+nerf	radial
+nerf	axillaire
+nerf	cubital
+nerf	crural
+nerf	plexus brachial
+nerf	musculo-cutané
+nerf	moelle épinière
+nerf	racine
+nerf	dermatome
+nerf	myotome
+nerf	artère
+nerf	veine
+nerf	lymphatique
+pathologie	tendinopathie
+pathologie	tendinopathies
+pathologie	tendinite
+pathologie	ténosynovite
+pathologie	capsulite
+pathologie	arthrose
+pathologie	arthrite
+pathologie	spondylarthrite
+pathologie	ostéoporose
+pathologie	ostéopénie
+pathologie	scoliose
+pathologie	cyphose
+pathologie	lordose
+pathologie	hernie discale
+pathologie	lombalgie
+pathologie	cervicalgie
+pathologie	dorsalgie
+pathologie	lombosciatalgie
+pathologie	cruralgie
+pathologie	névralgie
+pathologie	radiculopathie
+pathologie	sciatalgie
+pathologie	entorse
+pathologie	luxation
+pathologie	subluxation
+pathologie	fracture
+pathologie	contusion
+pathologie	élongation
+pathologie	déchirure
+pathologie	rupture
+pathologie	tendinose
+pathologie	périostite
+pathologie	épicondylite
+pathologie	épitrochléite
+pathologie	canal carpien
+pathologie	fasciite plantaire
+pathologie	aponévrosite
+pathologie	bursite
+pathologie	hallux valgus
+pathologie	genu valgum
+pathologie	genu varum
+pathologie	torticolis
+pathologie	fibromyalgie
+pathologie	polyarthrite rhumatoïde
+pathologie	algodystrophie
+pathologie	hémiplégie
+pathologie	hémiparésie
+pathologie	paraplégie
+pathologie	tétraplégie
+pathologie	spasticité
+pathologie	ataxie
+pathologie	neuropathie
+pathologie	œdème
+pathologie	hématome
+pathologie	ecchymose
+pathologie	inflammation
+pathologie	arthroscopie
+pathologie	arthroplastie
+pathologie	prothèse totale de hanche
+pathologie	ostéosynthèse
+pathologie	ligamentoplastie
+pathologie	ténotomie
+pathologie	infiltration
+pathologie	cortisone
+pathologie	anti-inflammatoire
+pathologie	antalgique
+pathologie	myalgie
+pathologie	paresthésie
+pathologie	hypoesthésie
+pathologie	hyperalgésie
+pathologie	allodynie
+pathologie	claudication
+pathologie	boiterie
+clinique	palpation
+clinique	goniométrie
+clinique	goniomètre
+clinique	dynamomètre
+clinique	inclinomètre
+clinique	amplitude
+clinique	mobilité
+clinique	raideur
+clinique	ankylose
+clinique	crépitation
+clinique	craquement
+clinique	hypermobilité
+clinique	hypomobilité
+clinique	laxité
+clinique	instabilité
+clinique	proprioception
+clinique	proprioceptif
+clinique	posturologie
+clinique	ostéotendineux
+clinique	rotulien
+clinique	achilléen
+clinique	bicipital
+clinique	tricipital
+clinique	stylo-radial
+clinique	tiroir antérieur
+clinique	signe du rabot
+clinique	ballottement
+clinique	rétraction
+clinique	contracture
+clinique	hypertonie
+clinique	hypotonie
+clinique	trophicité
+clinique	amyotrophie
+clinique	atrophie
+clinique	hypertrophie
+clinique	douleur
+clinique	douloureux
+clinique	irradiation
+clinique	irradie
+clinique	nociceptif
+clinique	neuropathique
+clinique	dysfonction
+clinique	compensation
+clinique	déficit
+clinique	asymétrie
+clinique	antalgie
+clinique	cotation
+clinique	bilan
+clinique	anamnèse
+clinique	diagnostic
+clinique	pronostic
+clinique	séquelle
+clinique	récidive
+clinique	chronique
+clinique	aigu
+clinique	subaigu
+clinique	postopératoire
+clinique	préopératoire
+clinique	périarticulaire
+clinique	intramusculaire
+clinique	paravertébral
+clinique	controlatéral
+clinique	homolatéral
+clinique	ipsilatéral
+clinique	proximal
+clinique	distal
+clinique	médial
+clinique	latéral
+clinique	antérieur
+clinique	postérieur
+clinique	ventral
+clinique	dorsal
+clinique	crânial
+clinique	caudal
+mouvement	flexion
+mouvement	extension
+mouvement	abduction
+mouvement	adduction
+mouvement	rotation interne
+mouvement	rotation externe
+mouvement	supination
+mouvement	pronation
+mouvement	inversion
+mouvement	éversion
+mouvement	dorsiflexion
+mouvement	flexion plantaire
+mouvement	circumduction
+mouvement	antépulsion
+mouvement	rétropulsion
+mouvement	latéroflexion
+mouvement	élévation
+mouvement	abaissement
+mouvement	protraction
+mouvement	opposition
+mouvement	varus
+mouvement	valgus
+mouvement	recurvatum
+mouvement	flessum
+mouvement	inclinaison
+mouvement	translation
+mouvement	décoaptation
+mouvement	décompression
+mouvement	hyperextension
+mouvement	hyperflexion
+soin	kinésithérapie
+soin	kinésithérapeute
+soin	rééducation
+soin	réadaptation
+soin	renforcement
+soin	étirement
+soin	étirements
+soin	mobilisation
+soin	massage
+soin	drainage lymphatique
+soin	cryothérapie
+soin	thermothérapie
+soin	ultrasons
+soin	électrothérapie
+soin	électrostimulation
+soin	balnéothérapie
+soin	isocinétique
+soin	isométrique
+soin	excentrique
+soin	concentrique
+soin	pliométrie
+soin	ergothérapie
+soin	orthèse
+soin	attelle
+soin	contention
+soin	bandage
+soin	strapping
+soin	ostéopathie
+soin	manipulation
+soin	thérapie manuelle
+soin	ventouses
+soin	physiothérapie
+soin	hydrothérapie
+soin	mécanothérapie
+soin	posture
+soin	proprioceptive
+soin	gainage
+soin	renforcement musculaire
+soin	décharge
+soin	cannes anglaises
+soin	déambulateur
+soin	podologue
+soin	semelles orthopédiques
+soin	prescripteur
+soin	ordonnance
+soin	séance
+soin	séances
+nom_propre	Lasègue
+nom_propre	Babinski
+nom_propre	Lachman
+nom_propre	Tinel
+nom_propre	Phalen
+nom_propre	Neer
+nom_propre	Hawkins
+nom_propre	Jobe
+nom_propre	Yergason
+nom_propre	Trendelenburg
+nom_propre	Thomas
+nom_propre	Ober
+nom_propre	Patrick
+nom_propre	Adson
+nom_propre	Spurling
+nom_propre	Romberg
+nom_propre	Schober
+nom_propre	McMurray
+nom_propre	Apley
+nom_propre	Dupuytren
+nom_propre	Parkinson
+nom_propre	Osgood-Schlatter
+nom_propre	Scheuermann
+nom_propre	Achille
+nom_propre	Ottawa
+abreviation	EVA
+abreviation	ROM
+abreviation	GMFCS
+abreviation	IRM
+abreviation	EMG
+abreviation	AVC
+abreviation	LCA
+abreviation	LCP
+abreviation	ATM
+abreviation	BPCO
+abreviation	HTA
+abreviation	MI
+abreviation	MS
+abreviation	TENS
+abreviation	DMO
+abreviation	AINS
+abreviation	PTH
+abreviation	PTG
+abreviation	SEP
+abreviation	kiné
+abreviation	ostéo
+abreviation	ortho
+abreviation	cm
+abreviation	mm
+abreviation	kg

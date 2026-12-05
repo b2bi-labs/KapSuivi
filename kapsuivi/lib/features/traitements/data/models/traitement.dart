@@ -18,6 +18,16 @@ class Traitements extends Table {
   DateTimeColumn get dateFin => dateTime().nullable()();
 
   TextColumn get notesLibres => text().nullable()();
+
+  /// Dernier choix d'export PDF d'un bilan du traitement, repris à l'export
+  /// suivant : texte libre, détail des scores en annexe, omission des champs
+  /// non remplis. Ajoutées en `schemaVersion` 7.
+  TextColumn get exportPdfNote => text().nullable()();
+  BoolColumn get exportPdfAnnexesScores =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get exportPdfIgnorerVides =>
+      boolean().withDefault(const Constant(true))();
+
   DateTimeColumn get dateCreation => dateTime()();
   DateTimeColumn get dateMiseAJour => dateTime()();
 }
