@@ -19,8 +19,10 @@ import '../../../../core/utils/ins_validator.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../settings/presentation/widgets/ouvrir_gestion_tags.dart';
+import '../../../traitements/data/repositories/memo_repository.dart';
 import '../../../traitements/data/repositories/tag_repository.dart';
 import '../../../traitements/data/repositories/traitement_repository.dart';
+import '../../../traitements/domain/memo_champs_patient.dart';
 import '../../data/repositories/patient_repository.dart';
 import '../widgets/gender_selector.dart';
 
@@ -137,7 +139,7 @@ class _PatientDetailViewState extends ConsumerState<_PatientDetailView> {
           Expanded(
             child: _selectedIndex == 0
                 ? _TraitementsTab(patientId: p.id, patientUuid: p.uuid)
-                : _InfoTab(patient: p),
+                : FichePatientVue(patient: p),
           ),
         ],
       ),
@@ -712,22 +714,44 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-// ── Onglet Infos (3 blocs en flex-wrap, édition par bloc) ────────────────────
+// ── Fiche patient : 3 blocs en flex-wrap, édition par bloc ────────────────────
 
-class _InfoTab extends ConsumerWidget {
-  const _InfoTab({required this.patient});
+/// Corps de la fiche patient (3 blocs en flex-wrap). Deux modes :
+///  - **normal** (onglet Infos de la fiche) : un crayon par bloc ouvre son
+///    formulaire d'édition ;
+///  - **mémo** ([memoTraitementUuid] renseigné, modal ouvert depuis un
+///    traitement) : plus d'édition ; chaque ligne porte une **bascule mémo**
+///    (épingle) qui marque le champ pour ce traitement. Une bascule n'écrit que
+///    `traitement_memo_patient`, jamais la valeur du patient (spec `memo-suivi`,
+///    R1.2, R1.3, R2.3). Tous les champs sont proposés, renseignés ou non.
+class FichePatientVue extends ConsumerWidget {
+  const FichePatientVue({
+    super.key,
+    required this.patient,
+    this.memoTraitementUuid,
+  });
+
   final Patient patient;
 
+  /// `uuid` du traitement dont on règle le mémo ; null = fiche ordinaire.
+  final String? memoTraitementUuid;
+
   static const double _blockMinWidth = 360;
+
+  bool get _modeMemo => memoTraitementUuid != null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fmt = DateFormat('dd/MM/yyyy');
+    final actifs = _modeMemo
+        ? ref.watch(champsPatientMemoProvider(memoTraitementUuid!)).valueOrNull ??
+            const <String>{}
+        : null;
 
     final blocs = <Widget>[
-      _buildAdministratif(context, ref, fmt),
-      _buildSante(context, ref),
-      _buildModeDeVie(context, ref),
+      _buildAdministratif(context, ref, fmt, actifs),
+      _buildSante(context, ref, actifs),
+      _buildModeDeVie(context, ref, actifs),
     ];
 
     return SingleChildScrollView(
@@ -735,6 +759,17 @@ class _InfoTab extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_modeMemo)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Épinglez les informations à rappeler dans le Mémo de ce '
+                'traitement. La fiche du patient n\'est pas modifiée.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondaryLight,
+                    ),
+              ),
+            ),
           LayoutBuilder(
             builder: (context, constraints) {
               // Nombre de colonnes selon la largeur disponible.
@@ -773,15 +808,43 @@ class _InfoTab extends ConsumerWidget {
                 ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 80), // espace FAB
+          // Espace du bouton flottant (fiche ordinaire seulement).
+          SizedBox(height: _modeMemo ? 8 : 80),
         ],
       ),
     );
   }
 
+  /// Ligne d'un champ : en mode mémo, avec sa bascule (épinglée si [actifs] la
+  /// contient).
+  _InfoRow _ligne(
+    WidgetRef ref,
+    Set<String>? actifs,
+    ChampPatientMemo champ, {
+    required String label,
+    required String value,
+    required IconData icon,
+    bool copyable = false,
+    bool multiline = false,
+  }) {
+    return _InfoRow(
+      label: label,
+      value: value,
+      icon: icon,
+      copyable: copyable,
+      multiline: multiline,
+      memo: actifs?.contains(champ.cle),
+      onMemo: actifs == null
+          ? null
+          : (v) => ref
+              .read(memoRepositoryProvider)
+              .basculerChampPatientMemo(memoTraitementUuid!, champ.cle, v),
+    );
+  }
+
   // ── Bloc Administratif ────────────────────────────────────────────────────
-  Widget _buildAdministratif(
-      BuildContext context, WidgetRef ref, DateFormat fmt) {
+  Widget _buildAdministratif(BuildContext context, WidgetRef ref,
+      DateFormat fmt, Set<String>? actifs) {
     String genre() {
       switch (patient.sexe) {
         case 'M':
@@ -799,43 +862,39 @@ class _InfoTab extends ConsumerWidget {
       title: 'Administratif',
       icon: Icons.badge,
       accentColor: AppColors.primary,
-      onEdit: () => _editAdministratif(context, ref),
+      onEdit: _modeMemo ? null : () => _editAdministratif(context, ref),
       children: [
-        _InfoRow(label: 'Nom', value: patient.nom, icon: Icons.badge_outlined),
-        _InfoRow(
+        _ligne(ref, actifs, ChampPatientMemo.nom,
+            label: 'Nom', value: patient.nom, icon: Icons.badge_outlined),
+        _ligne(ref, actifs, ChampPatientMemo.prenom,
             label: 'Prénom',
             value: patient.prenom,
             icon: Icons.person_outline),
-        _InfoRow(
-          label: 'Date de naissance',
-          value: fmt.format(patient.dateNaissance),
-          icon: Icons.cake_outlined,
-        ),
-        _InfoRow(
-          label: 'NIR',
-          value: patient.numeroSecu != null
-              ? InsValidator.format(patient.numeroSecu!)
-              : '—',
-          icon: Icons.credit_card_outlined,
-          copyable: patient.numeroSecu != null,
-        ),
-        _InfoRow(
-          label: 'Email',
-          value: patient.email ?? '—',
-          icon: Icons.email_outlined,
-          copyable: patient.email != null,
-        ),
-        _InfoRow(
-          label: 'Genre',
-          value: genre(),
-          icon: Icons.wc_outlined,
-        ),
+        _ligne(ref, actifs, ChampPatientMemo.dateNaissance,
+            label: 'Date de naissance',
+            value: fmt.format(patient.dateNaissance),
+            icon: Icons.cake_outlined),
+        _ligne(ref, actifs, ChampPatientMemo.numeroSecu,
+            label: 'NIR',
+            value: patient.numeroSecu != null
+                ? InsValidator.format(patient.numeroSecu!)
+                : '—',
+            icon: Icons.credit_card_outlined,
+            copyable: patient.numeroSecu != null),
+        _ligne(ref, actifs, ChampPatientMemo.email,
+            label: 'Email',
+            value: patient.email ?? '—',
+            icon: Icons.email_outlined,
+            copyable: patient.email != null),
+        _ligne(ref, actifs, ChampPatientMemo.sexe,
+            label: 'Genre', value: genre(), icon: Icons.wc_outlined),
       ],
     );
   }
 
   // ── Bloc Données de santé ────────────────────────────────────────────────
-  Widget _buildSante(BuildContext context, WidgetRef ref) {
+  Widget _buildSante(
+      BuildContext context, WidgetRef ref, Set<String>? actifs) {
     final empty = patient.medecinTraitant == null &&
         patient.antecedents == null &&
         patient.antecedentsFamiliaux == null &&
@@ -844,41 +903,38 @@ class _InfoTab extends ConsumerWidget {
       title: 'Données de santé',
       icon: Icons.local_hospital,
       accentColor: AppColors.accent,
-      onEdit: () => _editSante(context, ref),
+      onEdit: _modeMemo ? null : () => _editSante(context, ref),
       children: [
-        if (empty)
+        if (empty && !_modeMemo)
           const _EmptyField(label: 'Aucune donnée de santé renseignée')
         else ...[
-          _InfoRow(
-            label: 'Médecin traitant',
-            value: patient.medecinTraitant ?? '—',
-            icon: Icons.medical_services_outlined,
-          ),
-          _InfoRow(
-            label: 'Antécédents du patient',
-            value: patient.antecedents ?? '—',
-            icon: Icons.history_edu_outlined,
-            multiline: true,
-          ),
-          _InfoRow(
-            label: 'Antécédents familiaux',
-            value: patient.antecedentsFamiliaux ?? '—',
-            icon: Icons.family_restroom_outlined,
-            multiline: true,
-          ),
-          _InfoRow(
-            label: 'Traitements',
-            value: patient.traitementsEnCours ?? '—',
-            icon: Icons.medication_outlined,
-            multiline: true,
-          ),
+          _ligne(ref, actifs, ChampPatientMemo.medecinTraitant,
+              label: 'Médecin traitant',
+              value: patient.medecinTraitant ?? '—',
+              icon: Icons.medical_services_outlined),
+          _ligne(ref, actifs, ChampPatientMemo.antecedents,
+              label: 'Antécédents du patient',
+              value: patient.antecedents ?? '—',
+              icon: Icons.history_edu_outlined,
+              multiline: true),
+          _ligne(ref, actifs, ChampPatientMemo.antecedentsFamiliaux,
+              label: 'Antécédents familiaux',
+              value: patient.antecedentsFamiliaux ?? '—',
+              icon: Icons.family_restroom_outlined,
+              multiline: true),
+          _ligne(ref, actifs, ChampPatientMemo.traitementsEnCours,
+              label: 'Traitements',
+              value: patient.traitementsEnCours ?? '—',
+              icon: Icons.medication_outlined,
+              multiline: true),
         ],
       ],
     );
   }
 
   // ── Bloc Mode de vie ──────────────────────────────────────────────────────
-  Widget _buildModeDeVie(BuildContext context, WidgetRef ref) {
+  Widget _buildModeDeVie(
+      BuildContext context, WidgetRef ref, Set<String>? actifs) {
     final empty = patient.activiteProfession == null &&
         patient.loisirs == null &&
         patient.habitudesConsommation == null;
@@ -886,29 +942,26 @@ class _InfoTab extends ConsumerWidget {
       title: 'Mode de vie',
       icon: Icons.self_improvement,
       accentColor: AppColors.secondaryDark,
-      onEdit: () => _editModeDeVie(context, ref),
+      onEdit: _modeMemo ? null : () => _editModeDeVie(context, ref),
       children: [
-        if (empty)
+        if (empty && !_modeMemo)
           const _EmptyField(label: 'Aucune information de mode de vie')
         else ...[
-          _InfoRow(
-            label: 'Activité / Profession',
-            value: patient.activiteProfession ?? '—',
-            icon: Icons.work_outline,
-            multiline: true,
-          ),
-          _InfoRow(
-            label: 'Loisirs',
-            value: patient.loisirs ?? '—',
-            icon: Icons.sports_esports_outlined,
-            multiline: true,
-          ),
-          _InfoRow(
-            label: 'Habitudes de consommation',
-            value: patient.habitudesConsommation ?? '—',
-            icon: Icons.local_bar_outlined,
-            multiline: true,
-          ),
+          _ligne(ref, actifs, ChampPatientMemo.activiteProfession,
+              label: 'Activité / Profession',
+              value: patient.activiteProfession ?? '—',
+              icon: Icons.work_outline,
+              multiline: true),
+          _ligne(ref, actifs, ChampPatientMemo.loisirs,
+              label: 'Loisirs',
+              value: patient.loisirs ?? '—',
+              icon: Icons.sports_esports_outlined,
+              multiline: true),
+          _ligne(ref, actifs, ChampPatientMemo.habitudesConsommation,
+              label: 'Habitudes de consommation',
+              value: patient.habitudesConsommation ?? '—',
+              icon: Icons.local_bar_outlined,
+              multiline: true),
         ],
       ],
     );
@@ -938,7 +991,6 @@ class _InfoTab extends ConsumerWidget {
     );
   }
 }
-
 // ── Section card dual-tone ───────────────────────────────────────────────────
 
 class _SectionCard extends StatelessWidget {
@@ -1042,6 +1094,8 @@ class _InfoRow extends StatelessWidget {
     required this.icon,
     this.copyable = false,
     this.multiline = false,
+    this.memo,
+    this.onMemo,
   });
 
   final String label;
@@ -1049,6 +1103,11 @@ class _InfoRow extends StatelessWidget {
   final IconData icon;
   final bool copyable;
   final bool multiline;
+
+  /// Mode mémo : le champ est épinglé (`true`), ou non (`false`) ; null hors
+  /// de ce mode (pas de bascule).
+  final bool? memo;
+  final ValueChanged<bool>? onMemo;
 
   @override
   Widget build(BuildContext context) {
@@ -1097,6 +1156,25 @@ class _InfoRow extends StatelessWidget {
             ),
             if (copyable)
               Icon(Icons.copy_outlined, size: 16, color: labelColor),
+            if (memo != null)
+              // Bascule mémo : épingle pleine sur pastille `secondary` quand
+              // le champ est épinglé, comme les attributs d'un bloc de bilan.
+              IconButton(
+                key: ValueKey('memo-$label'),
+                tooltip: memo!
+                    ? 'Retirer du mémo du traitement'
+                    : 'Épingler dans le mémo du traitement',
+                isSelected: memo,
+                icon: const Icon(Icons.push_pin_outlined, size: 20),
+                selectedIcon: const Icon(Icons.push_pin, size: 20),
+                style: IconButton.styleFrom(
+                  foregroundColor:
+                      memo! ? AppColors.primaryDark : labelColor,
+                  backgroundColor: memo! ? AppColors.secondary : null,
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: onMemo == null ? null : () => onMemo!(!memo!),
+              ),
           ],
         ),
       ),

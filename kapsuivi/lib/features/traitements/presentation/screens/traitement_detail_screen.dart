@@ -8,9 +8,13 @@ import '../../../../core/widgets/app_form_modal.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/section_tab_bar.dart';
 import '../../../patients/data/repositories/patient_repository.dart';
+import '../../../patients/presentation/screens/patient_detail_screen.dart'
+    show FichePatientVue;
 import '../../../settings/presentation/widgets/ouvrir_gestion_tags.dart';
 import '../../data/repositories/tag_repository.dart';
 import '../../data/repositories/traitement_repository.dart';
+import '../memo/onglet_memo.dart';
+import '../suivi/onglet_suivi.dart';
 import '../widgets/bilans_tab.dart';
 
 /// Détail d'un traitement — sections Bilans / Exercices / Notes (rail interne).
@@ -113,6 +117,14 @@ class _TraitementDetailScreenState
               ],
             ),
             actions: [
+              // Fiche patient en modal, pour marquer les champs à rappeler dans
+              // le Mémo de ce traitement (memo-suivi R1).
+              if (patientId != null)
+                IconButton(
+                  tooltip: 'Fiche patient',
+                  icon: const Icon(Icons.assignment_ind_outlined),
+                  onPressed: () => _ouvrirFichePatient(patientId, t.uuid),
+                ),
               PopupMenuButton<String>(
                 onSelected: (v) => _onMenuAction(v, id, t.estActif, t),
                 itemBuilder: (_) => [
@@ -165,23 +177,27 @@ class _TraitementDetailScreenState
               Expanded(child: _buildSection(t, id, patientId)),
             ],
           ),
-          // « Nouveau bilan » sur l'onglet Bilans ; les autres onglets gardent
-          // le bouton « Ajouter » (leurs fonctions arrivent aux phases 2c / 4).
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: _selectedIndex == 1 && patientId != null
-                ? () => ouvrirNouveauBilan(
-                      context,
-                      ref,
-                      traitementUuid: t.uuid,
-                      patientId: patientId,
-                      traitementId: id,
-                    )
-                : () {},
-            backgroundColor: AppColors.accent,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.add),
-            label: Text(_selectedIndex == 1 ? 'Nouveau bilan' : 'Ajouter'),
-          ),
+          // « Nouveau bilan » sur l'onglet Bilans. Mémo et Suivi n'ont pas de
+          // bouton flottant (la note, le fil et sa barre de saisie portent
+          // leurs propres actions) ; Exercices garde « Ajouter » (phase 4).
+          floatingActionButton: _selectedIndex == 0 || _selectedIndex == 2
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _selectedIndex == 1 && patientId != null
+                      ? () => ouvrirNouveauBilan(
+                            context,
+                            ref,
+                            traitementUuid: t.uuid,
+                            patientId: patientId,
+                            traitementId: id,
+                          )
+                      : () {},
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: Colors.white,
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                      _selectedIndex == 1 ? 'Nouveau bilan' : 'Ajouter'),
+                ),
         );
       },
     );
@@ -190,8 +206,11 @@ class _TraitementDetailScreenState
   Widget _buildSection(Traitement t, int id, int? patientId) {
     switch (_selectedIndex) {
       case 0:
-        return const _PlaceholderSection(
-            icon: Icons.sticky_note_2_outlined, label: 'Mémo — Phase 2c');
+        return OngletMemo(
+          traitement: t,
+          patientId: patientId,
+          onOuvrirSuivi: () => setState(() => _selectedIndex = 2),
+        );
       case 1:
         if (patientId == null) {
           return const _PlaceholderSection(
@@ -203,13 +222,36 @@ class _TraitementDetailScreenState
           traitementId: id,
         );
       case 2:
-        return const _PlaceholderSection(
-            icon: Icons.timeline_outlined, label: 'Suivi — Phase 2c');
+        return OngletSuivi(
+          traitementUuid: t.uuid,
+          patientId: patientId,
+          traitementId: id,
+        );
       default:
         return const _PlaceholderSection(
             icon: Icons.fitness_center_outlined,
             label: 'Exercices — Phase 4');
     }
+  }
+
+  /// Ouvre la fiche du patient dans un modal, en **mode mémo** : plus
+  /// d'édition, une bascule d'épingle par champ (R1.1 à R1.3).
+  Future<void> _ouvrirFichePatient(int patientId, String traitementUuid) {
+    return showAppFormModal<void>(
+      context: context,
+      title: 'Fiche patient',
+      maxWidth: 1000,
+      // La fiche défile elle-même : hauteur bornée par le modal.
+      scrollable: false,
+      body: (_) => Consumer(builder: (context, ref, _) {
+        final patient = ref.watch(patientByIdProvider(patientId)).valueOrNull;
+        if (patient == null) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+        return FichePatientVue(
+            patient: patient, memoTraitementUuid: traitementUuid);
+      }),
+    );
   }
 
   Future<void> _onMenuAction(
