@@ -21,6 +21,10 @@ enum TypeReference {
   /// JSON pouvant contenir un `fondUuid` (référence de fond de body chart).
   fondUuidJson,
 
+  /// Identifiant d'une photo de note de suivi (`suivi_notes.photo_id`) : le
+  /// média chiffré est `suivi/<id>.enc`.
+  idMediaSuivi,
+
   /// Examinée : ne référence aucun média ni fond.
   aucune,
 }
@@ -172,6 +176,7 @@ class Recensement {
     'traitement_champs_bilan.definition_score_figee': TypeReference.aucune,
     'bilans.agencement_snapshot': TypeReference.aucune,
     'scores.definition': TypeReference.aucune,
+    'suivi_notes.photo_id': TypeReference.idMediaSuivi,
   };
 
   /// Jointures garantissant qu'une valeur a bien tous ses parents (exclusion
@@ -211,6 +216,25 @@ class Recensement {
             'WHERE signature_path IS NOT NULL')
         .get()) {
       ajouterChiffre(l.read<String>('c'), 'praticiens.signature_path');
+    }
+
+    // Photos des notes du fil de suivi (avec leurs parents : traitement et
+    // patient). Le fichier est `suivi/<photo_id>.enc`.
+    for (final l in await _db
+        .customSelect(
+          'SELECT n.photo_id AS p FROM suivi_notes n '
+          'JOIN traitements tr ON tr.uuid = n.traitement_uuid '
+          'JOIN patients pa ON pa.uuid = tr.patient_uuid '
+          'WHERE n.photo_id IS NOT NULL',
+        )
+        .get()) {
+      final id = l.read<String>('p');
+      if (!_idMediaSur(id)) {
+        anomalies
+            .add('suivi_notes : identifiant de photo suspect « $id »');
+        continue;
+      }
+      medias.add('suivi/$id.enc');
     }
 
     // Photos des valeurs de bilan et de suivi (avec tous leurs parents).
@@ -305,6 +329,10 @@ class Recensement {
             '(SELECT 1 FROM traitements t WHERE t.uuid = sessions_suivi.traitement_uuid)',
         'DELETE FROM traitement_champs_bilan WHERE NOT EXISTS '
             '(SELECT 1 FROM traitements t WHERE t.uuid = traitement_champs_bilan.traitement_uuid)',
+        'DELETE FROM suivi_notes WHERE NOT EXISTS '
+            '(SELECT 1 FROM traitements t WHERE t.uuid = suivi_notes.traitement_uuid)',
+        'DELETE FROM traitement_memo_patient WHERE NOT EXISTS '
+            '(SELECT 1 FROM traitements t WHERE t.uuid = traitement_memo_patient.traitement_uuid)',
         'DELETE FROM bilan_valeurs WHERE NOT EXISTS '
             '(SELECT 1 FROM bilans b WHERE b.uuid = bilan_valeurs.bilan_uuid)',
         'DELETE FROM suivi_valeurs WHERE NOT EXISTS '

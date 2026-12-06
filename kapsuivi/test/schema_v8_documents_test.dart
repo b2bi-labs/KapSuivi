@@ -112,10 +112,10 @@ void main() {
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
   });
 
-  test('base neuve : version 8, table et index présents', () async {
+  test('base neuve : table et index du schéma 8 présents', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(AppDatabase.versionSchema, 8);
+    expect(AppDatabase.versionSchema, greaterThanOrEqualTo(8));
     expect(await db.select(db.requetesDocuments).get(), isEmpty);
     final index = await db
         .customSelect("SELECT name FROM sqlite_master WHERE name LIKE 'idx_%'")

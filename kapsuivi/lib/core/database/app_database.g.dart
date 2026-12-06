@@ -9733,6 +9733,1021 @@ class RequetesDocumentsCompanion extends UpdateCompanion<RequeteDocument> {
   }
 }
 
+class $TraitementMemoPatientTable extends TraitementMemoPatient
+    with TableInfo<$TraitementMemoPatientTable, MemoPatient> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TraitementMemoPatientTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
+  );
+  @override
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _champPatientMeta = const VerificationMeta(
+    'champPatient',
+  );
+  @override
+  late final GeneratedColumn<String> champPatient = GeneratedColumn<String>(
+    'champ_patient',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actifMeta = const VerificationMeta('actif');
+  @override
+  late final GeneratedColumn<bool> actif = GeneratedColumn<bool>(
+    'actif',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("actif" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    traitementUuid,
+    champPatient,
+    actif,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'traitement_memo_patient';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MemoPatient> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('traitement_uuid')) {
+      context.handle(
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_traitementUuidMeta);
+    }
+    if (data.containsKey('champ_patient')) {
+      context.handle(
+        _champPatientMeta,
+        champPatient.isAcceptableOrUnknown(
+          data['champ_patient']!,
+          _champPatientMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_champPatientMeta);
+    }
+    if (data.containsKey('actif')) {
+      context.handle(
+        _actifMeta,
+        actif.isAcceptableOrUnknown(data['actif']!, _actifMeta),
+      );
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {traitementUuid, champPatient},
+  ];
+  @override
+  MemoPatient map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MemoPatient(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
+      )!,
+      champPatient: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}champ_patient'],
+      )!,
+      actif: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}actif'],
+      )!,
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $TraitementMemoPatientTable createAlias(String alias) {
+    return $TraitementMemoPatientTable(attachedDatabase, alias);
+  }
+}
+
+class MemoPatient extends DataClass implements Insertable<MemoPatient> {
+  final int id;
+  final String uuid;
+
+  /// Traitement propriétaire (FK par uuid → `traitements.uuid`).
+  final String traitementUuid;
+
+  /// Clé stable du champ de la fiche patient (`ChampPatientMemo.cle`), jamais le
+  /// nom de colonne SQL : renommer une colonne ne casse pas les lignes.
+  final String champPatient;
+  final bool actif;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const MemoPatient({
+    required this.id,
+    required this.uuid,
+    required this.traitementUuid,
+    required this.champPatient,
+    required this.actif,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    map['champ_patient'] = Variable<String>(champPatient);
+    map['actif'] = Variable<bool>(actif);
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  TraitementMemoPatientCompanion toCompanion(bool nullToAbsent) {
+    return TraitementMemoPatientCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      traitementUuid: Value(traitementUuid),
+      champPatient: Value(champPatient),
+      actif: Value(actif),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory MemoPatient.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MemoPatient(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      champPatient: serializer.fromJson<String>(json['champPatient']),
+      actif: serializer.fromJson<bool>(json['actif']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'champPatient': serializer.toJson<String>(champPatient),
+      'actif': serializer.toJson<bool>(actif),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  MemoPatient copyWith({
+    int? id,
+    String? uuid,
+    String? traitementUuid,
+    String? champPatient,
+    bool? actif,
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => MemoPatient(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    traitementUuid: traitementUuid ?? this.traitementUuid,
+    champPatient: champPatient ?? this.champPatient,
+    actif: actif ?? this.actif,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  MemoPatient copyWithCompanion(TraitementMemoPatientCompanion data) {
+    return MemoPatient(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      champPatient: data.champPatient.present
+          ? data.champPatient.value
+          : this.champPatient,
+      actif: data.actif.present ? data.actif.value : this.actif,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MemoPatient(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('champPatient: $champPatient, ')
+          ..write('actif: $actif, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    traitementUuid,
+    champPatient,
+    actif,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MemoPatient &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.traitementUuid == this.traitementUuid &&
+          other.champPatient == this.champPatient &&
+          other.actif == this.actif &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class TraitementMemoPatientCompanion extends UpdateCompanion<MemoPatient> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> traitementUuid;
+  final Value<String> champPatient;
+  final Value<bool> actif;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const TraitementMemoPatientCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.champPatient = const Value.absent(),
+    this.actif = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  TraitementMemoPatientCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String traitementUuid,
+    required String champPatient,
+    this.actif = const Value.absent(),
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       traitementUuid = Value(traitementUuid),
+       champPatient = Value(champPatient),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<MemoPatient> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? traitementUuid,
+    Expression<String>? champPatient,
+    Expression<bool>? actif,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (champPatient != null) 'champ_patient': champPatient,
+      if (actif != null) 'actif': actif,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  TraitementMemoPatientCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? traitementUuid,
+    Value<String>? champPatient,
+    Value<bool>? actif,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return TraitementMemoPatientCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      champPatient: champPatient ?? this.champPatient,
+      actif: actif ?? this.actif,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
+    }
+    if (champPatient.present) {
+      map['champ_patient'] = Variable<String>(champPatient.value);
+    }
+    if (actif.present) {
+      map['actif'] = Variable<bool>(actif.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TraitementMemoPatientCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('champPatient: $champPatient, ')
+          ..write('actif: $actif, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SuiviNotesTable extends SuiviNotes
+    with TableInfo<$SuiviNotesTable, SuiviNote> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuiviNotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _traitementUuidMeta = const VerificationMeta(
+    'traitementUuid',
+  );
+  @override
+  late final GeneratedColumn<String> traitementUuid = GeneratedColumn<String>(
+    'traitement_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES traitements (uuid) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dateNoteMeta = const VerificationMeta(
+    'dateNote',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateNote = GeneratedColumn<DateTime>(
+    'date_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _texteMeta = const VerificationMeta('texte');
+  @override
+  late final GeneratedColumn<String> texte = GeneratedColumn<String>(
+    'texte',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    true,
+    check: () => texte.isNotNull() | photoId.isNotNull(),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateCreationMeta = const VerificationMeta(
+    'dateCreation',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateCreation = GeneratedColumn<DateTime>(
+    'date_creation',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMiseAJourMeta = const VerificationMeta(
+    'dateMiseAJour',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateMiseAJour =
+      GeneratedColumn<DateTime>(
+        'date_mise_a_jour',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    traitementUuid,
+    dateNote,
+    texte,
+    photoId,
+    dateCreation,
+    dateMiseAJour,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suivi_notes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SuiviNote> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('traitement_uuid')) {
+      context.handle(
+        _traitementUuidMeta,
+        traitementUuid.isAcceptableOrUnknown(
+          data['traitement_uuid']!,
+          _traitementUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_traitementUuidMeta);
+    }
+    if (data.containsKey('date_note')) {
+      context.handle(
+        _dateNoteMeta,
+        dateNote.isAcceptableOrUnknown(data['date_note']!, _dateNoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateNoteMeta);
+    }
+    if (data.containsKey('texte')) {
+      context.handle(
+        _texteMeta,
+        texte.isAcceptableOrUnknown(data['texte']!, _texteMeta),
+      );
+    }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
+    if (data.containsKey('date_creation')) {
+      context.handle(
+        _dateCreationMeta,
+        dateCreation.isAcceptableOrUnknown(
+          data['date_creation']!,
+          _dateCreationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateCreationMeta);
+    }
+    if (data.containsKey('date_mise_a_jour')) {
+      context.handle(
+        _dateMiseAJourMeta,
+        dateMiseAJour.isAcceptableOrUnknown(
+          data['date_mise_a_jour']!,
+          _dateMiseAJourMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMiseAJourMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SuiviNote map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuiviNote(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      traitementUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}traitement_uuid'],
+      )!,
+      dateNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_note'],
+      )!,
+      texte: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}texte'],
+      ),
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      ),
+      dateCreation: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_creation'],
+      )!,
+      dateMiseAJour: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_mise_a_jour'],
+      )!,
+    );
+  }
+
+  @override
+  $SuiviNotesTable createAlias(String alias) {
+    return $SuiviNotesTable(attachedDatabase, alias);
+  }
+}
+
+class SuiviNote extends DataClass implements Insertable<SuiviNote> {
+  final int id;
+  final String uuid;
+
+  /// Traitement propriétaire (FK par uuid → `traitements.uuid`).
+  final String traitementUuid;
+
+  /// Date et heure d'envoi.
+  final DateTime dateNote;
+
+  /// Texte libre multiligne ; null pour une photo seule.
+  final String? texte;
+
+  /// Identifiant (uuid) du média chiffré ; null s'il n'y a pas de photo. La
+  /// contrainte CHECK porte sur la ligne : texte ou photo, au moins l'un.
+  final String? photoId;
+  final DateTime dateCreation;
+  final DateTime dateMiseAJour;
+  const SuiviNote({
+    required this.id,
+    required this.uuid,
+    required this.traitementUuid,
+    required this.dateNote,
+    this.texte,
+    this.photoId,
+    required this.dateCreation,
+    required this.dateMiseAJour,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['traitement_uuid'] = Variable<String>(traitementUuid);
+    map['date_note'] = Variable<DateTime>(dateNote);
+    if (!nullToAbsent || texte != null) {
+      map['texte'] = Variable<String>(texte);
+    }
+    if (!nullToAbsent || photoId != null) {
+      map['photo_id'] = Variable<String>(photoId);
+    }
+    map['date_creation'] = Variable<DateTime>(dateCreation);
+    map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour);
+    return map;
+  }
+
+  SuiviNotesCompanion toCompanion(bool nullToAbsent) {
+    return SuiviNotesCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      traitementUuid: Value(traitementUuid),
+      dateNote: Value(dateNote),
+      texte: texte == null && nullToAbsent
+          ? const Value.absent()
+          : Value(texte),
+      photoId: photoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoId),
+      dateCreation: Value(dateCreation),
+      dateMiseAJour: Value(dateMiseAJour),
+    );
+  }
+
+  factory SuiviNote.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuiviNote(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      traitementUuid: serializer.fromJson<String>(json['traitementUuid']),
+      dateNote: serializer.fromJson<DateTime>(json['dateNote']),
+      texte: serializer.fromJson<String?>(json['texte']),
+      photoId: serializer.fromJson<String?>(json['photoId']),
+      dateCreation: serializer.fromJson<DateTime>(json['dateCreation']),
+      dateMiseAJour: serializer.fromJson<DateTime>(json['dateMiseAJour']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'traitementUuid': serializer.toJson<String>(traitementUuid),
+      'dateNote': serializer.toJson<DateTime>(dateNote),
+      'texte': serializer.toJson<String?>(texte),
+      'photoId': serializer.toJson<String?>(photoId),
+      'dateCreation': serializer.toJson<DateTime>(dateCreation),
+      'dateMiseAJour': serializer.toJson<DateTime>(dateMiseAJour),
+    };
+  }
+
+  SuiviNote copyWith({
+    int? id,
+    String? uuid,
+    String? traitementUuid,
+    DateTime? dateNote,
+    Value<String?> texte = const Value.absent(),
+    Value<String?> photoId = const Value.absent(),
+    DateTime? dateCreation,
+    DateTime? dateMiseAJour,
+  }) => SuiviNote(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    traitementUuid: traitementUuid ?? this.traitementUuid,
+    dateNote: dateNote ?? this.dateNote,
+    texte: texte.present ? texte.value : this.texte,
+    photoId: photoId.present ? photoId.value : this.photoId,
+    dateCreation: dateCreation ?? this.dateCreation,
+    dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+  );
+  SuiviNote copyWithCompanion(SuiviNotesCompanion data) {
+    return SuiviNote(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      traitementUuid: data.traitementUuid.present
+          ? data.traitementUuid.value
+          : this.traitementUuid,
+      dateNote: data.dateNote.present ? data.dateNote.value : this.dateNote,
+      texte: data.texte.present ? data.texte.value : this.texte,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      dateCreation: data.dateCreation.present
+          ? data.dateCreation.value
+          : this.dateCreation,
+      dateMiseAJour: data.dateMiseAJour.present
+          ? data.dateMiseAJour.value
+          : this.dateMiseAJour,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuiviNote(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('dateNote: $dateNote, ')
+          ..write('texte: $texte, ')
+          ..write('photoId: $photoId, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    traitementUuid,
+    dateNote,
+    texte,
+    photoId,
+    dateCreation,
+    dateMiseAJour,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuiviNote &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.traitementUuid == this.traitementUuid &&
+          other.dateNote == this.dateNote &&
+          other.texte == this.texte &&
+          other.photoId == this.photoId &&
+          other.dateCreation == this.dateCreation &&
+          other.dateMiseAJour == this.dateMiseAJour);
+}
+
+class SuiviNotesCompanion extends UpdateCompanion<SuiviNote> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> traitementUuid;
+  final Value<DateTime> dateNote;
+  final Value<String?> texte;
+  final Value<String?> photoId;
+  final Value<DateTime> dateCreation;
+  final Value<DateTime> dateMiseAJour;
+  const SuiviNotesCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.traitementUuid = const Value.absent(),
+    this.dateNote = const Value.absent(),
+    this.texte = const Value.absent(),
+    this.photoId = const Value.absent(),
+    this.dateCreation = const Value.absent(),
+    this.dateMiseAJour = const Value.absent(),
+  });
+  SuiviNotesCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String traitementUuid,
+    required DateTime dateNote,
+    this.texte = const Value.absent(),
+    this.photoId = const Value.absent(),
+    required DateTime dateCreation,
+    required DateTime dateMiseAJour,
+  }) : uuid = Value(uuid),
+       traitementUuid = Value(traitementUuid),
+       dateNote = Value(dateNote),
+       dateCreation = Value(dateCreation),
+       dateMiseAJour = Value(dateMiseAJour);
+  static Insertable<SuiviNote> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? traitementUuid,
+    Expression<DateTime>? dateNote,
+    Expression<String>? texte,
+    Expression<String>? photoId,
+    Expression<DateTime>? dateCreation,
+    Expression<DateTime>? dateMiseAJour,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (traitementUuid != null) 'traitement_uuid': traitementUuid,
+      if (dateNote != null) 'date_note': dateNote,
+      if (texte != null) 'texte': texte,
+      if (photoId != null) 'photo_id': photoId,
+      if (dateCreation != null) 'date_creation': dateCreation,
+      if (dateMiseAJour != null) 'date_mise_a_jour': dateMiseAJour,
+    });
+  }
+
+  SuiviNotesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? traitementUuid,
+    Value<DateTime>? dateNote,
+    Value<String?>? texte,
+    Value<String?>? photoId,
+    Value<DateTime>? dateCreation,
+    Value<DateTime>? dateMiseAJour,
+  }) {
+    return SuiviNotesCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      traitementUuid: traitementUuid ?? this.traitementUuid,
+      dateNote: dateNote ?? this.dateNote,
+      texte: texte ?? this.texte,
+      photoId: photoId ?? this.photoId,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateMiseAJour: dateMiseAJour ?? this.dateMiseAJour,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (traitementUuid.present) {
+      map['traitement_uuid'] = Variable<String>(traitementUuid.value);
+    }
+    if (dateNote.present) {
+      map['date_note'] = Variable<DateTime>(dateNote.value);
+    }
+    if (texte.present) {
+      map['texte'] = Variable<String>(texte.value);
+    }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (dateCreation.present) {
+      map['date_creation'] = Variable<DateTime>(dateCreation.value);
+    }
+    if (dateMiseAJour.present) {
+      map['date_mise_a_jour'] = Variable<DateTime>(dateMiseAJour.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuiviNotesCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('traitementUuid: $traitementUuid, ')
+          ..write('dateNote: $dateNote, ')
+          ..write('texte: $texte, ')
+          ..write('photoId: $photoId, ')
+          ..write('dateCreation: $dateCreation, ')
+          ..write('dateMiseAJour: $dateMiseAJour')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9759,6 +10774,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InstancesTable instances = $InstancesTable(this);
   late final $RequetesDocumentsTable requetesDocuments =
       $RequetesDocumentsTable(this);
+  late final $TraitementMemoPatientTable traitementMemoPatient =
+      $TraitementMemoPatientTable(this);
+  late final $SuiviNotesTable suiviNotes = $SuiviNotesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9782,6 +10800,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     passSauvegardes,
     instances,
     requetesDocuments,
+    traitementMemoPatient,
+    suiviNotes,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9854,6 +10874,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('bilan_tag_liens', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'traitements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('traitement_memo_patient', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'traitements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('suivi_notes', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -10579,6 +11613,49 @@ final class $$TraitementsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$TraitementMemoPatientTable, List<MemoPatient>>
+  _traitementMemoPatientRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.traitementMemoPatient,
+        aliasName:
+            'traitements__uuid__traitement_memo_patient__traitement_uuid',
+      );
+
+  $$TraitementMemoPatientTableProcessedTableManager
+  get traitementMemoPatientRefs {
+    final manager =
+        $$TraitementMemoPatientTableTableManager(
+          $_db,
+          $_db.traitementMemoPatient,
+        ).filter(
+          (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _traitementMemoPatientRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SuiviNotesTable, List<SuiviNote>>
+  _suiviNotesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.suiviNotes,
+    aliasName: 'traitements__uuid__suivi_notes__traitement_uuid',
+  );
+
+  $$SuiviNotesTableProcessedTableManager get suiviNotesRefs {
+    final manager = $$SuiviNotesTableTableManager($_db, $_db.suiviNotes).filter(
+      (f) => f.traitementUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_suiviNotesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TraitementsTableFilterComposer
@@ -10760,6 +11837,57 @@ class $$TraitementsTableFilterComposer
           }) => $$SessionsSuiviTableFilterComposer(
             $db: $db,
             $table: $db.sessionsSuivi,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> traitementMemoPatientRefs(
+    Expression<bool> Function($$TraitementMemoPatientTableFilterComposer f) f,
+  ) {
+    final $$TraitementMemoPatientTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.uuid,
+          referencedTable: $db.traitementMemoPatient,
+          getReferencedColumn: (t) => t.traitementUuid,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TraitementMemoPatientTableFilterComposer(
+                $db: $db,
+                $table: $db.traitementMemoPatient,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> suiviNotesRefs(
+    Expression<bool> Function($$SuiviNotesTableFilterComposer f) f,
+  ) {
+    final $$SuiviNotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.suiviNotes,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuiviNotesTableFilterComposer(
+            $db: $db,
+            $table: $db.suiviNotes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11036,6 +12164,57 @@ class $$TraitementsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> traitementMemoPatientRefs<T extends Object>(
+    Expression<T> Function($$TraitementMemoPatientTableAnnotationComposer a) f,
+  ) {
+    final $$TraitementMemoPatientTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.uuid,
+          referencedTable: $db.traitementMemoPatient,
+          getReferencedColumn: (t) => t.traitementUuid,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TraitementMemoPatientTableAnnotationComposer(
+                $db: $db,
+                $table: $db.traitementMemoPatient,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> suiviNotesRefs<T extends Object>(
+    Expression<T> Function($$SuiviNotesTableAnnotationComposer a) f,
+  ) {
+    final $$SuiviNotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.uuid,
+      referencedTable: $db.suiviNotes,
+      getReferencedColumn: (t) => t.traitementUuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuiviNotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.suiviNotes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TraitementsTableTableManager
@@ -11057,6 +12236,8 @@ class $$TraitementsTableTableManager
             bool traitementChampsBilanRefs,
             bool bilansRefs,
             bool sessionsSuiviRefs,
+            bool traitementMemoPatientRefs,
+            bool suiviNotesRefs,
           })
         > {
   $$TraitementsTableTableManager(_$AppDatabase db, $TraitementsTable table)
@@ -11141,6 +12322,8 @@ class $$TraitementsTableTableManager
                 traitementChampsBilanRefs = false,
                 bilansRefs = false,
                 sessionsSuiviRefs = false,
+                traitementMemoPatientRefs = false,
+                suiviNotesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -11149,6 +12332,8 @@ class $$TraitementsTableTableManager
                     if (traitementChampsBilanRefs) db.traitementChampsBilan,
                     if (bilansRefs) db.bilans,
                     if (sessionsSuiviRefs) db.sessionsSuivi,
+                    if (traitementMemoPatientRefs) db.traitementMemoPatient,
+                    if (suiviNotesRefs) db.suiviNotes,
                   ],
                   addJoins:
                       <
@@ -11262,6 +12447,46 @@ class $$TraitementsTableTableManager
                           referencedColumn: 'traitement_uuid',
                           typedResults: items,
                         ),
+                      if (traitementMemoPatientRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Traitement,
+                          $TraitementsTable,
+                          MemoPatient,
+                          $TraitementMemoPatientTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TraitementsTableReferences
+                              ._traitementMemoPatientRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TraitementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).traitementMemoPatientRefs,
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
+                          typedResults: items,
+                        ),
+                      if (suiviNotesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Traitement,
+                          $TraitementsTable,
+                          SuiviNote,
+                          $SuiviNotesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TraitementsTableReferences
+                              ._suiviNotesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TraitementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).suiviNotesRefs,
+                          currentColumn: 'uuid',
+                          referencedColumn: 'traitement_uuid',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11288,6 +12513,8 @@ typedef $$TraitementsTableProcessedTableManager =
         bool traitementChampsBilanRefs,
         bool bilansRefs,
         bool sessionsSuiviRefs,
+        bool traitementMemoPatientRefs,
+        bool suiviNotesRefs,
       })
     >;
 typedef $$TraitementTagsTableCreateCompanionBuilder =
@@ -16793,6 +18020,750 @@ typedef $$RequetesDocumentsTableProcessedTableManager =
       RequeteDocument,
       PrefetchHooks Function()
     >;
+typedef $$TraitementMemoPatientTableCreateCompanionBuilder =
+    TraitementMemoPatientCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String traitementUuid,
+      required String champPatient,
+      Value<bool> actif,
+      required DateTime dateCreation,
+      required DateTime dateMiseAJour,
+    });
+typedef $$TraitementMemoPatientTableUpdateCompanionBuilder =
+    TraitementMemoPatientCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> traitementUuid,
+      Value<String> champPatient,
+      Value<bool> actif,
+      Value<DateTime> dateCreation,
+      Value<DateTime> dateMiseAJour,
+    });
+
+final class $$TraitementMemoPatientTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TraitementMemoPatientTable,
+          MemoPatient
+        > {
+  $$TraitementMemoPatientTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) =>
+      db.traitements.createAlias(
+        'traitement_memo_patient__traitement_uuid__traitements__uuid',
+      );
+
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
+
+    final manager = $$TraitementsTableTableManager(
+      $_db,
+      $_db.traitements,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TraitementMemoPatientTableFilterComposer
+    extends Composer<_$AppDatabase, $TraitementMemoPatientTable> {
+  $$TraitementMemoPatientTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get champPatient => $composableBuilder(
+    column: $table.champPatient,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get actif => $composableBuilder(
+    column: $table.actif,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TraitementsTableFilterComposer get traitementUuid {
+    final $$TraitementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableFilterComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementMemoPatientTableOrderingComposer
+    extends Composer<_$AppDatabase, $TraitementMemoPatientTable> {
+  $$TraitementMemoPatientTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get champPatient => $composableBuilder(
+    column: $table.champPatient,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get actif => $composableBuilder(
+    column: $table.actif,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TraitementsTableOrderingComposer get traitementUuid {
+    final $$TraitementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementMemoPatientTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TraitementMemoPatientTable> {
+  $$TraitementMemoPatientTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get champPatient => $composableBuilder(
+    column: $table.champPatient,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get actif =>
+      $composableBuilder(column: $table.actif, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$TraitementsTableAnnotationComposer get traitementUuid {
+    final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TraitementMemoPatientTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TraitementMemoPatientTable,
+          MemoPatient,
+          $$TraitementMemoPatientTableFilterComposer,
+          $$TraitementMemoPatientTableOrderingComposer,
+          $$TraitementMemoPatientTableAnnotationComposer,
+          $$TraitementMemoPatientTableCreateCompanionBuilder,
+          $$TraitementMemoPatientTableUpdateCompanionBuilder,
+          (MemoPatient, $$TraitementMemoPatientTableReferences),
+          MemoPatient,
+          PrefetchHooks Function({bool traitementUuid})
+        > {
+  $$TraitementMemoPatientTableTableManager(
+    _$AppDatabase db,
+    $TraitementMemoPatientTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TraitementMemoPatientTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$TraitementMemoPatientTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TraitementMemoPatientTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<String> champPatient = const Value.absent(),
+                Value<bool> actif = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => TraitementMemoPatientCompanion(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                champPatient: champPatient,
+                actif: actif,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String traitementUuid,
+                required String champPatient,
+                Value<bool> actif = const Value.absent(),
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => TraitementMemoPatientCompanion.insert(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                champPatient: champPatient,
+                actif: actif,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TraitementMemoPatientTable, MemoPatient>(table),
+                  $$TraitementMemoPatientTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({traitementUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (traitementUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.traitementUuid,
+                        referencedTable: $$TraitementMemoPatientTableReferences
+                            ._traitementUuidTable(db),
+                        referencedColumn: $$TraitementMemoPatientTableReferences
+                            ._traitementUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TraitementMemoPatientTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TraitementMemoPatientTable,
+      MemoPatient,
+      $$TraitementMemoPatientTableFilterComposer,
+      $$TraitementMemoPatientTableOrderingComposer,
+      $$TraitementMemoPatientTableAnnotationComposer,
+      $$TraitementMemoPatientTableCreateCompanionBuilder,
+      $$TraitementMemoPatientTableUpdateCompanionBuilder,
+      (MemoPatient, $$TraitementMemoPatientTableReferences),
+      MemoPatient,
+      PrefetchHooks Function({bool traitementUuid})
+    >;
+typedef $$SuiviNotesTableCreateCompanionBuilder = SuiviNotesCompanion Function({
+  Value<int> id,
+  required String uuid,
+  required String traitementUuid,
+  required DateTime dateNote,
+  Value<String?> texte,
+  Value<String?> photoId,
+  required DateTime dateCreation,
+  required DateTime dateMiseAJour,
+});
+typedef $$SuiviNotesTableUpdateCompanionBuilder = SuiviNotesCompanion Function({
+  Value<int> id,
+  Value<String> uuid,
+  Value<String> traitementUuid,
+  Value<DateTime> dateNote,
+  Value<String?> texte,
+  Value<String?> photoId,
+  Value<DateTime> dateCreation,
+  Value<DateTime> dateMiseAJour,
+});
+
+final class $$SuiviNotesTableReferences
+    extends BaseReferences<_$AppDatabase, $SuiviNotesTable, SuiviNote> {
+  $$SuiviNotesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TraitementsTable _traitementUuidTable(_$AppDatabase db) => db
+      .traitements
+      .createAlias('suivi_notes__traitement_uuid__traitements__uuid');
+
+  $$TraitementsTableProcessedTableManager get traitementUuid {
+    final $_column = $_itemColumn<String>('traitement_uuid')!;
+
+    final manager = $$TraitementsTableTableManager(
+      $_db,
+      $_db.traitements,
+    ).filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_traitementUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SuiviNotesTableFilterComposer
+    extends Composer<_$AppDatabase, $SuiviNotesTable> {
+  $$SuiviNotesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateNote => $composableBuilder(
+    column: $table.dateNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get texte => $composableBuilder(
+    column: $table.texte,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TraitementsTableFilterComposer get traitementUuid {
+    final $$TraitementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableFilterComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviNotesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SuiviNotesTable> {
+  $$SuiviNotesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateNote => $composableBuilder(
+    column: $table.dateNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get texte => $composableBuilder(
+    column: $table.texte,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TraitementsTableOrderingComposer get traitementUuid {
+    final $$TraitementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviNotesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SuiviNotesTable> {
+  $$SuiviNotesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateNote =>
+      $composableBuilder(column: $table.dateNote, builder: (column) => column);
+
+  GeneratedColumn<String> get texte =>
+      $composableBuilder(column: $table.texte, builder: (column) => column);
+
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateCreation => $composableBuilder(
+    column: $table.dateCreation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dateMiseAJour => $composableBuilder(
+    column: $table.dateMiseAJour,
+    builder: (column) => column,
+  );
+
+  $$TraitementsTableAnnotationComposer get traitementUuid {
+    final $$TraitementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.traitementUuid,
+      referencedTable: $db.traitements,
+      getReferencedColumn: (t) => t.uuid,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TraitementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.traitements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuiviNotesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SuiviNotesTable,
+          SuiviNote,
+          $$SuiviNotesTableFilterComposer,
+          $$SuiviNotesTableOrderingComposer,
+          $$SuiviNotesTableAnnotationComposer,
+          $$SuiviNotesTableCreateCompanionBuilder,
+          $$SuiviNotesTableUpdateCompanionBuilder,
+          (SuiviNote, $$SuiviNotesTableReferences),
+          SuiviNote,
+          PrefetchHooks Function({bool traitementUuid})
+        > {
+  $$SuiviNotesTableTableManager(_$AppDatabase db, $SuiviNotesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SuiviNotesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SuiviNotesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SuiviNotesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> traitementUuid = const Value.absent(),
+                Value<DateTime> dateNote = const Value.absent(),
+                Value<String?> texte = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
+                Value<DateTime> dateCreation = const Value.absent(),
+                Value<DateTime> dateMiseAJour = const Value.absent(),
+              }) => SuiviNotesCompanion(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                dateNote: dateNote,
+                texte: texte,
+                photoId: photoId,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String traitementUuid,
+                required DateTime dateNote,
+                Value<String?> texte = const Value.absent(),
+                Value<String?> photoId = const Value.absent(),
+                required DateTime dateCreation,
+                required DateTime dateMiseAJour,
+              }) => SuiviNotesCompanion.insert(
+                id: id,
+                uuid: uuid,
+                traitementUuid: traitementUuid,
+                dateNote: dateNote,
+                texte: texte,
+                photoId: photoId,
+                dateCreation: dateCreation,
+                dateMiseAJour: dateMiseAJour,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SuiviNotesTable, SuiviNote>(table),
+                  $$SuiviNotesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({traitementUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (traitementUuid) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.traitementUuid,
+                        referencedTable: $$SuiviNotesTableReferences
+                            ._traitementUuidTable(db),
+                        referencedColumn: $$SuiviNotesTableReferences
+                            ._traitementUuidTable(db)
+                            .uuid,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SuiviNotesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SuiviNotesTable,
+      SuiviNote,
+      $$SuiviNotesTableFilterComposer,
+      $$SuiviNotesTableOrderingComposer,
+      $$SuiviNotesTableAnnotationComposer,
+      $$SuiviNotesTableCreateCompanionBuilder,
+      $$SuiviNotesTableUpdateCompanionBuilder,
+      (SuiviNote, $$SuiviNotesTableReferences),
+      SuiviNote,
+      PrefetchHooks Function({bool traitementUuid})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16833,4 +18804,8 @@ class $AppDatabaseManager {
       $$InstancesTableTableManager(_db, _db.instances);
   $$RequetesDocumentsTableTableManager get requetesDocuments =>
       $$RequetesDocumentsTableTableManager(_db, _db.requetesDocuments);
+  $$TraitementMemoPatientTableTableManager get traitementMemoPatient =>
+      $$TraitementMemoPatientTableTableManager(_db, _db.traitementMemoPatient);
+  $$SuiviNotesTableTableManager get suiviNotes =>
+      $$SuiviNotesTableTableManager(_db, _db.suiviNotes);
 }

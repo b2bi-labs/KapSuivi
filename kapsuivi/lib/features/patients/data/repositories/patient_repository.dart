@@ -5,16 +5,20 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/media_service.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../bilan/data/repositories/bilan_repository.dart';
+import '../../../traitements/data/repositories/suivi_repository.dart';
 
 /// Repository CRUD pour les patients.
 class PatientRepository {
-  PatientRepository(this._db, this._media, {BilanRepository? bilans})
+  PatientRepository(this._db, this._media,
+      {BilanRepository? bilans, SuiviRepository? suivi})
       // ignore: prefer_initializing_formals
-      : _bilans = bilans;
+      : _bilans = bilans,
+        _suivi = suivi;
 
   final AppDatabase _db;
   final MediaService _media;
   final BilanRepository? _bilans;
+  final SuiviRepository? _suivi;
   static const _uuid = Uuid();
 
   // ── Lecture ──────────────────────────────────────────────────────────────
@@ -150,10 +154,17 @@ class PatientRepository {
     final medias = patient == null
         ? <String>{}
         : await _bilans?.idsMediasDuPatient(patient.uuid) ?? <String>{};
+    // Photos des notes de suivi : même principe.
+    final photos = patient == null
+        ? <String>{}
+        : await _suivi?.idsPhotosDuPatient(patient.uuid) ?? <String>{};
     final deleted = await (_db.delete(_db.patients)
           ..where((p) => p.id.equals(id)))
         .go();
-    if (deleted > 0) await _bilans?.supprimerMediasOrphelins(medias);
+    if (deleted > 0) {
+      await _bilans?.supprimerMediasOrphelins(medias);
+      await _suivi?.supprimerFichiers(photos);
+    }
     if (deleted > 0 && patient?.avatarPath != null) {
       // La suppression DB est prioritaire ; un fichier orphelin peut être
       // nettoyé plus tard sans restaurer de données supprimées.
@@ -170,6 +181,7 @@ final patientRepositoryProvider = Provider<PatientRepository>((ref) {
     ref.watch(appDatabaseProvider),
     ref.watch(mediaServiceProvider),
     bilans: ref.watch(bilanRepositoryProvider),
+    suivi: ref.watch(suiviRepositoryProvider),
   );
 });
 

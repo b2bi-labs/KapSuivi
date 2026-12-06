@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../bilan/data/repositories/bilan_repository.dart';
 import '../models/choix_export_pdf.dart';
+import 'suivi_repository.dart';
 
 /// Un traitement avec ses tags résolus.
 class TraitementAvecTags {
@@ -14,12 +15,15 @@ class TraitementAvecTags {
 
 /// Repository CRUD pour les traitements et leurs liens avec les tags.
 class TraitementRepository {
-  TraitementRepository(this._db, {BilanRepository? bilans})
+  TraitementRepository(this._db,
+      {BilanRepository? bilans, SuiviRepository? suivi})
       // ignore: prefer_initializing_formals
-      : _bilans = bilans;
+      : _bilans = bilans,
+        _suivi = suivi;
 
   final AppDatabase _db;
   final BilanRepository? _bilans;
+  final SuiviRepository? _suivi;
   static const _uuid = Uuid();
 
   // ── Lecture ──────────────────────────────────────────────────────────────
@@ -103,16 +107,28 @@ class TraitementRepository {
 
   Future<void> updateTraitement(Traitement t, {List<String>? tagUuids}) async {
     // Écriture ciblée (pas de `replace`) : l'objet [t] peut être périmé et ne
-    // doit pas écraser les choix d'export PDF enregistrés entre-temps.
+    // doit pas écraser les choix d'export PDF ni la note du Mémo enregistrés
+    // entre-temps (la note passe par [updateNotesLibres]).
     await (_db.update(_db.traitements)..where((x) => x.id.equals(t.id))).write(
       TraitementsCompanion(
         titre: Value(t.titre),
         dateFin: Value(t.dateFin),
-        notesLibres: Value(t.notesLibres),
         dateMiseAJour: Value(DateTime.now()),
       ),
     );
     if (tagUuids != null) await _setTags(t.uuid, tagUuids);
+  }
+
+  /// Enregistre la **note** du traitement (carte Note de l'onglet Mémo) ; un
+  /// texte vide efface la note. Écriture ciblée : `dateMiseAJour` suit.
+  Future<void> updateNotesLibres(String traitementUuid, String? texte) {
+    final t = texte?.trim();
+    return (_db.update(_db.traitements)
+          ..where((x) => x.uuid.equals(traitementUuid)))
+        .write(TraitementsCompanion(
+      notesLibres: Value(t == null || t.isEmpty ? null : t),
+      dateMiseAJour: Value(DateTime.now()),
+    ));
   }
 
   /// `uuid` du patient du traitement [traitementUuid] ; null s'il n'existe pas.
@@ -166,9 +182,10 @@ class TraitementRepository {
         dateMiseAJour: Value(DateTime.now()),
       ));
 
-  /// Supprime le traitement (cascade SQL : bilans, valeurs, liens). Les
-  /// fichiers média de ses bilans sont supprimés ensuite, sauf ceux que d'autres
-  /// bilans citent encore ; les id sont relevés **avant** la suppression.
+  /// Supprime le traitement (cascade SQL : bilans, valeurs, notes de suivi,
+  /// liens). Les fichiers média de ses bilans sont supprimés ensuite, sauf ceux
+  /// que d'autres bilans citent encore, ainsi que les photos de ses notes de
+  /// suivi ; les id sont relevés **avant** la suppression.
   Future<int> delete(int id) async {
     final traitement = await (_db.select(_db.traitements)
           ..where((t) => t.id.equals(id)))
@@ -176,9 +193,15 @@ class TraitementRepository {
     final medias = traitement == null
         ? <String>{}
         : await _bilans?.idsMediasDuTraitement(traitement.uuid) ?? <String>{};
+    final photos = traitement == null
+        ? <String>{}
+        : await _suivi?.idsPhotosDuTraitement(traitement.uuid) ?? <String>{};
     final supprimes =
         await (_db.delete(_db.traitements)..where((t) => t.id.equals(id))).go();
-    if (supprimes > 0) await _bilans?.supprimerMediasOrphelins(medias);
+    if (supprimes > 0) {
+      await _bilans?.supprimerMediasOrphelins(medias);
+      await _suivi?.supprimerFichiers(photos);
+    }
     return supprimes;
   }
 
@@ -204,7 +227,8 @@ class TraitementRepository {
 
 final traitementRepositoryProvider = Provider<TraitementRepository>((ref) {
   return TraitementRepository(ref.watch(appDatabaseProvider),
-      bilans: ref.watch(bilanRepositoryProvider));
+      bilans: ref.watch(bilanRepositoryProvider),
+      suivi: ref.watch(suiviRepositoryProvider));
 });
 
 final traitementsByPatientProvider =

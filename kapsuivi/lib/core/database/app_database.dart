@@ -1,4 +1,4 @@
-﻿import 'dart:io' show File;
+import 'dart:io' show File;
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -14,7 +14,9 @@ import '../../features/bilan/data/models/template.dart';
 import '../../features/documents/data/models/requete_document.dart';
 import '../../features/patients/data/models/patient.dart';
 import '../../features/settings/data/models/praticien.dart';
+import '../../features/traitements/data/models/suivi_note.dart';
 import '../../features/traitements/data/models/traitement.dart';
+import '../../features/traitements/data/models/traitement_memo_patient.dart';
 import '../../features/sauvegarde/data/models/pass_sauvegarde_table.dart';
 import '../security/encryption_service.dart';
 import '../security/gestionnaire_cles.dart';
@@ -81,6 +83,9 @@ const String _sqlMaintenant = "CAST(strftime('%s', 'now') AS INTEGER)";
     Instances,
     // ── Documents ─────────────────────────────────────────────────────────
     RequetesDocuments,
+    // ── Mémo et suivi du traitement ───────────────────────────────────────
+    TraitementMemoPatient,
+    SuiviNotes,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -88,7 +93,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version du schéma, accessible sans instance (contrôle d'une sauvegarde
   /// avant d'ouvrir la base).
-  static const int versionSchema = 8;
+  static const int versionSchema = 9;
 
   @override
   int get schemaVersion => versionSchema;
@@ -121,12 +126,19 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Index du fil de suivi (notes d'un traitement par date). Idempotent.
+  Future<void> _creerIndexSuivi() => customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_suivi_notes_traitement '
+        'ON suivi_notes (traitement_uuid, date_note)',
+      );
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await customStatement(_createVValeursIndicateur);
           await _creerIndexDocuments();
+          await _creerIndexSuivi();
           await _creerInstance();
         },
         // Les migrations des schémas 1 à 5 ont été retirées (décembre 2026) : toutes
@@ -152,6 +164,14 @@ class AppDatabase extends _$AppDatabase {
             // de lecture de la liste des documents (additifs).
             await m.createTable(requetesDocuments);
             await _creerIndexDocuments();
+          }
+          if (from < 9) {
+            // v9 : mémo et suivi du traitement. Deux tables neuves, vides, et
+            // un index : aucune donnée existante n'est touchée (l'absence de
+            // ligne vaut « aucun champ mémo » et « aucune note »).
+            await m.createTable(traitementMemoPatient);
+            await m.createTable(suiviNotes);
+            await _creerIndexSuivi();
           }
         },
         beforeOpen: (details) async {
