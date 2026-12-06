@@ -12,6 +12,9 @@
 #       actif (adj. en -if), fatigué (adj. en -é).
 #   - sans exemple, seule la forme écrite est ajoutée (noms propres, mots
 #     latins, mots invariables).
+# L'exemple doit se terminer comme le terme (-al, -aire, -ien, -ique, -eux, -if, -é ou un nom en -e) ; un terme en
+# -s, -x ou -z se met sans exemple. Sinon Hunspell refuse le terme (le vérificateur le signale).
+# Ligature : écrire œ (œdème, lymphœdème, œsophagien). La forme en « oe » reste soulignée et se corrige en « œ ».
 # Les lignes vides et celles qui commencent par # sont ignorées.
 #
 # Pour enrichir la liste : ajouter une ligne, puis lancer
@@ -32,256 +35,887 @@
 @combinantes cranio céphalo rachi pelvi ventro antéro postéro latéro proximo disto caudo
 @combinantes supéro inféro mésio bucco maxillo mandibulo oculo naso fronto pariéto
 @combinantes cléido stylo mastoïdo omo abdomino
-# --- Muscles ---
+
+# --- Muscles et tendons ---
+anconé	muscle
 brachio-radial	huméral
-ischio-jambier	muscle
-ischiocrural	huméral
-sartorius
-ilio-psoas
-gastrocnémien	musicien
-fibulaire	articulaire
-multifide	muscle
+brevis
+bulbo-spongieux
 coracobrachial	huméral
-lata
-intertransversaire	articulaire
+fibulaire	articulaire
+gastrocnémien	musicien
+génio-hyoïdien	muscle
 iliocostal	huméral
-splénius
-platysma
-mylohyoïdien	musicien
-quadratus
+ilio-psoas
+intertransversaire	articulaire
+ischio-caverneux
+ischiocrural	huméral
+ischio-jambier	muscle
+lata
+lombo-abdominal	huméral
+lombrical	muscle
 longissimus
+longus
+magnus
+maximus
+medius
+minimus
+minor
+multifide	muscle
+musculosquelettique	chronique
+mylohyoïdien	musicien
+omo-hyoïdien	muscle
+platysma
+quadratus
+sartorius
+splénius
+sterno-cléido-occipito-mastoïdien	muscle
+sterno-hyoïdien	muscle
+sterno-thyroïdien	muscle
+ténar	muscle
+tendino-ligamentaire	articulaire
+teres
+thyro-hyoïdien	muscle
 
 # --- Os ---
-patella	épaule
-calcanéus
-lunatum
-capitatum
-hamatum
-triquetrum
 acétabulum
-sésamoïdien	musicien
+annulus
+calcanéen	musicien
+calcanéus
+calcaneus
+capitatum
+capitulum	muscle
 glénoïdien	musicien
+hamatum
 huméro-radial	huméral
 huméro-ulnaire	articulaire
+lunatum
 olécrânien	musicien
-calcanéen	musicien
+patella	épaule
 sacro-coccygien	musicien
+sésamoïdien	musicien
+trabécule	épaule
+triquetrum
+uncus
 
 # --- Articulations et ligaments ---
-gléno-huméral	huméral
 acromio-claviculaire	articulaire
-sterno-claviculaire	articulaire
-sterno-costal	huméral
-chondro-costal	huméral
-scapulo-thoracique	chronique
-fémoro-patellaire	articulaire
-fémoro-tibial	huméral
-tibio-fibulaire	articulaire
-médio-tarsien	musicien
-sous-talien	musicien
-sacro-iliaque	chronique
-temporo-mandibulaire	articulaire
-costo-vertébral	huméral
-costo-transversaire	articulaire
-interphalangien	musicien
-métacarpo-phalangien	musicien
-métatarso-phalangien	musicien
+acromioclaviculaire	articulaire
 atloïdo-axoïdien	musicien
+atloïdoaxoïdien	musicien
+bursal	huméral
+bursopathie	épaule
+capsulo-ligamentaire	articulaire
+capsuloligamentaire	articulaire
+capsulo-ligamenteux	douloureux
+carpo-métacarpien	musicien
+carpométacarpien	musicien
+chondro-costal	huméral
+costo-transversaire	articulaire
+costotransversaire	articulaire
+costo-vertébral	huméral
+costovertébral	huméral
+entèse	épaule
+entésopathie	épaule
+fémoro-patellaire	articulaire
+fémoropatellaire	articulaire
+fémoro-tibial	huméral
+fémorotibial	huméral
+gléno-huméral	huméral
+glénohuméral	huméral
+huméroradial	huméral
+huméroulnaire	articulaire
+interapophysaire	articulaire
+interphalangien	musicien
+interphalangienne	épaule
+labral	huméral
+labrum
+lombosacré	cutané
+médio-carpien	musicien
+médiocarpien	musicien
+médio-tarsien	musicien
+métacarpo-phalangien	musicien
+métacarpophalangien	musicien
+métatarso-phalangien	musicien
+métatarsophalangien	musicien
 occipito-atloïdien	musicien
+occipitoatloïdien	musicien
+péronéo-astragalien	musicien
+pulley	muscle
+radiocarpien	musicien
+radiocubital	huméral
+rétinaculaire	articulaire
+rétinaculum	muscle
+sacro-iliaque	chronique
+sacroiliaque	chronique
+sacro-tubéral	huméral
+scapulo-thoracique	chronique
+sous-talien	musicien
+sterno-claviculaire	articulaire
+sternoclaviculaire	articulaire
+sterno-costal	huméral
+sternocostal	huméral
+syndesmose	épaule
+syndesmotique	chronique
+talo-calcanéen	musicien
+talocalcanéen	musicien
+talo-crural	huméral
+talocrural	huméral
+temporo-mandibulaire	articulaire
+temporomandibulaire	articulaire
+tibio-fibulaire	articulaire
+tibiofibulaire	articulaire
+trapézométacarpien	musicien
 uncovertébral	huméral
 zygapophysaire	articulaire
-interapophysaire	articulaire
-labrum
-labral	huméral
-entésopathie	épaule
-bursopathie	épaule
-syndesmose	épaule
-capsulo-ligamentaire	articulaire
-ligamentoplastie	épaule
 
 # --- Nerfs et vaisseaux ---
-musculo-cutané	cutané
+axonotmésis
+génito-fémoral	huméral
 ilio-hypogastrique	chronique
 ilio-inguinal	huméral
-génito-fémoral	huméral
-polyneuropathie	épaule
 mononeuropathie	épaule
-plexopathie	épaule
+musculo-cutané	cutané
 neurapraxie	épaule
-axonotmésis
 neurotmésis
+plexopathie	épaule
+polyneuropathie	épaule
 
-# --- Pathologies ---
-tendinopathie	épaule
-lombosciatalgie	épaule
-radiculopathie	épaule
-tendinose	épaule
-épitrochléite	épaule
-fasciite	épaule
+# --- Adjectifs anatomiques (région, os, articulation) ---
+astragalien	musicien
+capito-lunaire	articulaire
+cervicobrachial	huméral
+chondral	huméral
+cortico-spongieux	douloureux
+cotyloïdien	musicien
+cuboïdien	musicien
+cunéen	musicien
+cunéo-naviculaire	articulaire
+fibro-cartilagineux	douloureux
+intercarpien	musicien
+interépineux	douloureux
+intermétatarsien	musicien
+intertarsien	musicien
+intra-capsulaire	articulaire
+intramédullaire	articulaire
+intra-médullaire	articulaire
+intra-osseux	douloureux
+intra-scapulaire	articulaire
+juxta-articulaire	articulaire
+myotendineux	douloureux
+naviculo-cunéen	musicien
+ostéo-cartilagineux	douloureux
+ostéochondral	huméral
+scapulohuméral	huméral
+sous-acromio-deltoïdien	musicien
+sous-astragalien	musicien
+sous-calcanéen	musicien
+subacromial	huméral
+sus-glénoïdien	musicien
+talien	musicien
+tarso-métatarsien	musicien
+tendinopathique	chronique
+trabéculaire	articulaire
+trapézien	musicien
+
+# --- Pathologies, douleurs et lésions ---
+achillodynie	épaule
+acromialgie	épaule
+algoneurodystrophie	épaule
+angiopathie	épaule
+aponévrite	épaule
 aponévrosite	épaule
-coccygodynie	épaule
-sacro-iliite	épaule
-spondylodiscite	épaule
-spondylolyse	épaule
-omarthrose	épaule
-uncarthrose	épaule
-ostéochondrose	épaule
-chondromalacie	épaule
-chondropathie	épaule
-ténodèse	épaule
-capsulotomie	épaule
-synovectomie	épaule
-méniscectomie	épaule
-discectomie	épaule
-arthro-scanner	muscle
-lymphoedème	muscle
-hallux
-genu
-valgum
-varum
-recurvatum
-flessum
-spondylolisthésique	chronique
-sciatalgique	chronique
-tendino-musculaire	articulaire
-myo-aponévrotique	chronique
-ostéo-ligamentaire	articulaire
-musculo-tendineux	douloureux
-neuro-méningé	cutané
+apophysite	épaule
+arachnoïdite	épaule
+arthrofibrose	épaule
+arthropathique	chronique
+calcanéalgie	épaule
+canalopathie	épaule
+capsulopathie	épaule
+capsulo-synovite	épaule
+carpalgie	épaule
 cervico-brachial	huméral
 cervico-brachialgie	épaule
+cervicobrachialgie	épaule
+cervico-dorsalgie	épaule
+cervicopathie	épaule
+chondrolyse	épaule
+chondromalacie	épaule
+chondropathie	épaule
+claviculalgie	épaule
+coccydynie	épaule
+coccygodynie	épaule
+coccygopathie	épaule
+costalgie	épaule
+costochondrite	épaule
+coxarthrite	épaule
+coxopathie	épaule
+cyphoscoliotique	chronique
+cyphotique	chronique
+œdématié	cutané
+discite	épaule
+dorsarthrose	épaule
+dorsolombalgie	épaule
+dorsopathie	épaule
+enthésite	épaule
+enthésophyte	épaule
+épicondylalgie	épaule
+épicondylopathie	épaule
+épiphysiolyse	épaule
+épitrochléalgie	épaule
+épitrochléite	épaule
+fasciite	épaule
+fessalgie	épaule
+fibrosite	épaule
+flessum
+genu
+glutéalgie	épaule
+gonarthrite	épaule
+gonopathie	épaule
+hallux
+hypercyphose	épaule
+hyperlordose	épaule
+hyperpathie	épaule
+hypolordose	épaule
+ischialgie	épaule
+lombalisation	épaule
+lombocruralgie	épaule
+lombo-cruralgie	épaule
+lombopathie	épaule
 lombo-pelvien	musicien
+lombo-sacralgie	épaule
+lombosciatalgie	épaule
+lordotique	chronique
+métatarsalgie	épaule
+musculo-tendineux	douloureux
+myo-aponévrotique	chronique
+myodystrophie	épaule
+myofibrosite	épaule
+myotendinopathie	épaule
+neuro-méningé	cutané
+omalgie	épaule
+omarthralgie	épaule
+omarthrose	épaule
+ostéœdème	épaule
+ostéo-arthrite	épaule
+ostéoarthrose	épaule
+ostéochondromatose	épaule
+ostéochondrose	épaule
+ostéo-ligamentaire	articulaire
+paraténonite	épaule
+patellalgie	épaule
+pelvialgie	épaule
+pelvispondylite	épaule
 pelvi-trochantérien	musicien
+périarthralgie	épaule
+périarthropathie	épaule
+périnéalgie	épaule
+périostose	épaule
+plexite	épaule
+polyalgie	épaule
+polyarthralgie	épaule
+polyarthrose	épaule
+pygalgie	épaule
+rachiopathie	épaule
+radiculopathie	épaule
+recurvatum
+rhizopathie	épaule
+rotoscoliose	épaule
+rotulalgie	épaule
+sacralgie	épaule
+sacro-iliite	épaule
+scapulopathie	épaule
+sciatalgique	chronique
+spondylodiscarthrose	épaule
+spondylodiscite	épaule
+spondylolisthésique	chronique
+spondylolyse	épaule
+spondylopathie	épaule
+sternalgie	épaule
+symphysite	épaule
+syndesmophyte	muscle
+talonnalgie	épaule
+tarsalgie	épaule
+tendino-bursite	épaule
+tendino-musculaire	articulaire
+tendinopathie	épaule
+tendinose	épaule
+ténopathie	épaule
+thoracalgie	épaule
+trochantéralgie	épaule
+trochantérite	épaule
+trochantéropathie	épaule
+uncarthrose	épaule
+uncodiscarthrose	épaule
+valgum
+varum
+vasculopathie	épaule
+vulvodynie	épaule
+zygapophysarthrose	épaule
+
+# --- Chirurgie et gestes opératoires ---
+acétabuloplastie	épaule
+acromioplastie	épaule
+aponévrectomie	épaule
+aponévrotomie	épaule
+arthrectomie	épaule
+arthrolyse	épaule
+arthroscanner	épaule
+arthrotomie	épaule
+bursectomie	épaule
+capsulolyse	épaule
+capsuloplastie	épaule
+capsulorraphie	épaule
+capsulotomie	épaule
+centromédullaire	muscle
+chondroplastie	épaule
+cléidectomie	épaule
+colporraphie	épaule
+cyphoplastie	épaule
+discectomie	épaule
+discoplastie	épaule
+embrochage	muscle
+exostosectomie	épaule
+fasciectomie	épaule
+fasciotomie	épaule
+foraminotomie	épaule
+frénectomie	épaule
+frénotomie	épaule
+frénulectomie	épaule
+hémiarthroplastie	épaule
+hémi-arthroplastie	épaule
+labroplastie	épaule
+laminoplastie	épaule
+laminotomie	épaule
+ligamentoplastie	épaule
+méniscectomie	épaule
+microfracture	épaule
+mosaïcplastie	épaule
+myolyse	épaule
+myomectomie	épaule
+myoplastie	épaule
+myorraphie	épaule
+myotomie	épaule
+neurotisation	épaule
+ostéectomie	épaule
+ostéochondroplastie	épaule
+ostéophytectomie	épaule
+prothétisation	épaule
+sphinctérotomie	épaule
+synovectomie	épaule
+ténodermodèse	épaule
+ténodèse	épaule
+ténolyse	épaule
+ténoplastie	épaule
+ténorraphie	épaule
+ténosuture	épaule
+ténotransposition	épaule
+vertébroplastie	épaule
 
 # --- Neurologie ---
-monoparésie	épaule
-tétraparésie	épaule
-héminégligence	épaule
 adiadococinésie	épaule
+arthrogène	chronique
+athétosique	chronique
+barognosie	épaule
+canalolithiase	épaule
+cérébrolésé	cutané
+cérébro-lésé	cutané
+cupulolithiase	épaule
+dysmétrique	chronique
+extrapyramidal	huméral
+festination	épaule
+hémianopsie	épaule
+héminégligence	épaule
+hémiparétique	chronique
+hypokinésie	épaule
+latéropulsion	épaule
+monoparésie	épaule
+monoparétique	chronique
+myogène	chronique
+neuromodulation	épaule
+neuropraxie	épaule
+neuroprotection	épaule
+neurorééducation	épaule
+neurostimulation	épaule
+oscillopsie	épaule
+ostéogène	chronique
+paraparésie	épaule
+paraparésique	chronique
+parésique	chronique
+tétraparésie	épaule
+tétraparésique	chronique
+thermoalgésie	épaule
+topognosie	épaule
 
-# --- Examen clinique ---
-hypermobilité	épaule
-hypomobilité	épaule
-posturologie	épaule
-ostéotendineux	douloureux
+# --- Examen clinique, bilan et mouvements ---
+abductus
 achilléen	musicien
-tricipital	huméral
-trophicité	épaule
-paravertébral	huméral
-ipsilatéral	huméral
-crânial	huméral
-unipodal	huméral
-bipodal	huméral
-monopodal	huméral
-graphesthésie	épaule
-pallesthésie	épaule
+adductus
 antéflexion	épaule
-latéroflexion	épaule
-rétropulsion	épaule
-plantiflexion	épaule
-dorsiflexion	épaule
-décoaptation	épaule
-hyperextension	épaule
-hyperflexion	épaule
-protraction	épaule
-varisation	épaule
-valgisation	épaule
-stépage	muscle
-périmalléolaire	articulaire
-paraspinal	huméral
-postéro-latéral	huméral
 antéro-latéral	huméral
 antéro-médial	huméral
-postéro-médial	huméral
-médio-latéral	huméral
-proximo-distal	huméral
+antétorsion	épaule
+arthrométrie	épaule
+arthro-scanner	muscle
+baropodométrie	épaule
+baropodométrique	chronique
+bipodal	huméral
+cavus
+crânial	huméral
 cranio-caudal	huméral
+décoaptation	épaule
+dorsiflexion	épaule
+électromyographique	chronique
+électroneuromyographie	épaule
+gibbus
+graphesthésie	épaule
+hyperextension	épaule
+hyperflexion	épaule
+hypermobile	chronique
+hypermobilité	épaule
+hyperpronation	épaule
+hypersupination	épaule
+hypomobile	chronique
+hypomobilité	épaule
+ipsilatéral	huméral
+latérocubitus
+latéroflexion	épaule
+limitus
+malalignement	épaule
+médio-latéral	huméral
+métatarsus
+monopodal	huméral
+morphostatique	chronique
+ostéodensitométrique	chronique
+ostéotendineux	douloureux
+pallesthésie	épaule
+palpatoire	chronique
+paraspinal	huméral
+paravertébral	huméral
+périmalléolaire	articulaire
+périopératoire
+pes
+plantiflexion	épaule
+planus
+pléthysmographie	épaule
+podométrie	épaule
+podométrique	chronique
+podoscope	muscle
+postéro-latéral	huméral
+postéro-médial	huméral
+posttraumatique	chronique
+posturographie	épaule
+posturologie	épaule
+posturologique	chronique
+procubitus
+protraction	épaule
+proximo-distal	huméral
+ptose	épaule
+rétropulsion	épaule
+rétrotorsion	épaule
+rétrusion	épaule
+rigidus
+scintigraphique	chronique
+stabilométrie	épaule
+stabilométrique	chronique
+stépage	muscle
+surpronation	épaule
 ténosynovial	huméral
+testing	muscle
+tricipital	huméral
+trophicité	épaule
+unipodal	huméral
+valgisation	épaule
+varisation	épaule
 
-# --- Soins et exercices ---
+# --- Soins, techniques et physiothérapie ---
+balnéothérapique	chronique
+biofeedback	muscle
+bosu
+catastrophisation	épaule
+cryo-compression	épaule
+cryokinétique	chronique
+cryothérapique	chronique
+cupping	muscle
+décontracturant	muscle
+électroanalgésie	épaule
+électrothérapique	chronique
+fasciathérapie	épaule
+gym-ball	muscle
+hydrokinésithérapie	épaule
+iontophorèse	épaule
+kettlebell	muscle
+kinésiophobie	épaule
+kinésiothérapie	épaule
+kinésithérapeutique	chronique
+kinésithérapique	chronique
+lasérothérapie	épaule
+lymphodrainage	muscle
+magnétothérapie	épaule
+microkinésithérapeute	muscle
+microkinésithérapie	épaule
+myofascial	huméral
+myotensif	actif
+neuro
+neurodynamie	épaule
+neurodynamique	épaule
+neurofeedback	muscle
+ortho
+ostéo
+phonophorèse	épaule
 pliométrie	épaule
 plyométrie	épaule
-strapping	muscle
-iontophorèse	épaule
-phonophorèse	épaule
-magnétothérapie	épaule
-électroanalgésie	épaule
-kinésiothérapie	épaule
-kettlebell	muscle
-bosu
-swiss-ball	muscle
-gym-ball	muscle
-ostéo
-ortho
+préhabilitation	épaule
+pressothérapie	épaule
+réathlétisation	épaule
+rééducatif	actif
+réentraînement	muscle
 rhumato
-neuro
+strapping	muscle
+swiss-ball	muscle
+synoviorthèse	épaule
+thermothérapique	chronique
+thrust	épaule
+trigger	muscle
+ultrasonothérapie	épaule
+viscosupplémentation	épaule
 
-# --- Noms propres : tests, signes, syndromes (une seule forme, capitalisée) ---
-Lasègue
-Babinski
-Lachman
-Tinel
-Phalen
-Neer
-Hawkins
-Jobe
-Yergason
-Trendelenburg
-Ober
+# --- Sport et activité physique ---
+cyclo-ergomètre	muscle
+ergomètre	muscle
+kinésiotape	muscle
+kinésio-tape	muscle
+pliométrique	chronique
+plyométrique	chronique
+tai-chi	muscle
+
+# --- Appareillage et matériel ---
+massokiné	muscle
+massokinésithérapeute	muscle
+orthétique	chronique
+posturologue	muscle
+
+# --- Kinésithérapie respiratoire ---
+inspirométrie	épaule
+orthopnéique	chronique
+rhonchus
+ronchi
+ronchus
+tachypnéique	chronique
+
+# --- Périnéologie, obstétrique, urologie ---
+anismus
+cystocèle	épaule
+diastasis
+entérocèle	épaule
+hystérocèle	épaule
+ilio-coccygien	muscle
+périnéologie	épaule
+proctologique	chronique
+pubo-rectal	muscle
+rectocèle	épaule
+urgenturie	épaule
+uro-gynécologique	chronique
+
+# --- Pédiatrie, gériatrie, rhumatologie, cardiologie et vasculaire ---
+bronchiolique	chronique
+connectivite	épaule
+coronaropathie	épaule
+lipœdème	épaule
+lymphœdémateux	douloureux
+lymphologie	épaule
+lymphorrhée	épaule
+polypathologie	épaule
+polypathologique	chronique
+pseudogoutte	épaule
+rollator	muscle
+sarcopénique	chronique
+scaphocéphalie	épaule
+
+# --- Orthophonie, voix, déglutition, cognition ---
+acalculie	épaule
+agrammatique	chronique
+agraphique	chronique
+ankyloglossie	épaule
+aphasiologie	épaule
+aprosodie	épaule
+audiométrique	chronique
+Borel-Maisonny
+Brigance
+bucco-facial	huméral
+bucco-linguo-facial	huméral
+coarticulation	épaule
+dysarthrique	chronique
+dyscalculique	chronique
+dysexécutif	actif
+dyslalie	épaule
+dysodie	épaule
+dysphémie	épaule
+dysprosodie	épaule
+dyssyntaxie	épaule
+Exalang
+Examath
+hypernasalité	épaule
+hypersialorrhée	épaule
+hyponasalité	épaule
+jargonophasie	épaule
+jitter	muscle
+laryngectomisé	muscle
+linguo-facial	huméral
+logatome	muscle
+métaphonologie	épaule
+métaphonologique	chronique
+nasofibroscopie	épaule
+nasopharyngoscopie	épaule
+Odedys
+oro-œsophagien	musicien
+paralalie	épaule
+pharyngo-laryngé	cutané
+pharyngo-œsophagien	musicien
+phonétogramme	muscle
+Reinke
+rhinophonie	épaule
+schlintement	épaule
+shimmer	muscle
+sigmatisme	épaule
+supraglottique	chronique
+tachylalie	épaule
+tympanométrie	épaule
+vélopharyngé	cutané
+vidéofluoroscopie	épaule
+visuo-attentionnel	actuel
+
+# --- Noms propres : tests, signes, syndromes, scores et techniques (une seule forme, capitalisée) ---
 Adson
-Spurling
-Schober
-McMurray
+Allen
+Allman
+Angelman
 Apley
-Dupuytren
-Osgood-Schlatter
-Scheuermann
-Cyriax
-Maitland
-McKenzie
-Mulligan
-Kaltenborn
-Wartenberg
-Jendrassik
-Mingazzini
-Lhermitte
+Ashworth
+Baastrup
+Babinski
+Baker
+Bankart
+Barthel
+Bechterew
+Becker
+Behçet
+Bennett
+Berg
+Berthoz
+Bertolotti
+Bigliani
+Blount
+Bobath
+Böhler
+Borg
+Bragard
+Brandt-Daroff
 Brudzinski
-Kernig
-Finkelstein
+Brügger
+Brunnstrom
 Bunnell
+Busquet
+Calvé
+Charcot
+Charcot-Marie-Tooth
+Cheneau
+Chiari
+Chopart
+Clarke
+Cobb
+Codman
+Coleman
+Cotrel-Dubousset
+Cozen
+Cyriax
+Dandy-Walker
+Daniels
+Danis-Bois
+Danis-Weber
+Dejerine
+Dix-Hallpike
+Down
+Dupuytren
+Duverney
+Eden
+Eichhoff
+Ely
+Epley
+Erb
+Essex-Lopresti
+Ewing
+Fabere
+Feldenkrais
+Finkelstein
+Fouchet
+Freiberg
+Friedreich
+Fugl-Meyer
+Fukuda
 Gaenslen
-Ortolani
 Galeazzi
+Garden
+Gerdy
+Gissane
+Gougerot
+Guillain-Barré
+Haglund
+Halstead
+Hangman
+Harrington
+Harris
+Hawkins
+Hill-Sachs
+Hoffa
 Hohmann
 Homans
-Sever
-Perthes
-Köhler
-Freiberg
+Hughston
+Jackson
+Jakob
+Janda
+Jendrassik
+Jobe
+Johansson
+Kabat
+Kager
+Kahler
+Kaltenborn
+Kapandji
+Kellgren-Lawrence
+Kemp
+Kendall
+Kernig
 Kienböck
-Sinding-Larsen
-Blount
+Klapp
+Klinefelter
+Klippel-Feil
+Klumpke
+Köhler
+Krogh-Poulsen
+Lachman
+Lasègue
+Latarjet
+Lauge-Hansen
+Ledderhose
+Legg
 Legg-Calvé-Perthes
-Sudeck
-Charcot
-Marie-Strümpell
-Bechterew
-Marfan
-Guillain-Barré
-Raynaud
-Volkmann
-Haglund
-Hoffa
-Baker
-Pellegrini-Stieda
-Segond
-Gerdy
+Lelièvre
+Lelli
+Lemaire
+Lenormant
+Lequesne
+Léri
+Lhermitte
+Likert
 Lisfranc
-Chopart
-Pouteau-Colles
-Monteggia
-Bennett
+Little
+Lovett
+Luque
+Lysholm
+Maigne
 Maisonneuve
-Danis-Weber
-Salter-Harris
+Maissiat
+Maitland
+Malgaigne
+Marfan
+Marie-Strümpell
+Matles
+Maudsley
+Mazion
+McKenzie
+McMurray
+Mennell
+Mills
+Mingazzini
+Mondor
+Monteggia
+Mulder
+Mulligan
+Mumford
+Neer
+Neri
+Nicola
+Noyes
+Ober
+Ortolani
+Osgood
+Osgood-Schlatter
+Oswestry
+Ott
+Parsonage-Turner
 Pauwels
+Payr
+Pellegrini-Stieda
+Perfetti
+Perthes
+Peyronie
+Phalen
+Poland
+Pott
+Pouteau
+Pouteau-Colles
+Prader-Willi
+Preiser
+Rankin
+Raynaud
+Reiter
+Rigo
+Risser
+Rivermead
+Rockwood
+Roland-Morris
+Roos
+Sahrmann
+Salter-Harris
+Scheuermann
+Schlatter
+Schober
+Schroth
+Segond
+Semont
+Sever
+Sforzesco
+Sharp
+Sharp-Purser
+Silfverskiöld
+Simmonds
+Sinding-Larsen
+Sjögren
+Slocum
+Slump
+Sohier
+Soto-Hall
+Souchard
+Sprengel
+Spurling
+Steinert
+Steinmann
+Stener
+Stibor
+Still
+Struyf-Denys
+Sudeck
+Tardieu
+Tegner
+Thessaly
+Thomsen
+Tillaux
+Tinel
+Tinetti
+Tossy
+Trager
+Trendelenburg
+Trillat
+Unterberger
+Valleix
+Vleeming
+Vojta
+Volkmann
+Waddell
+Wartenberg
+Womac
+Wright
+Yergason
+Yocum
+Zohler
