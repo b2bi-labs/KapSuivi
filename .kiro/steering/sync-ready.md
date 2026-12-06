@@ -150,6 +150,8 @@ la Phase 3.
 
 ## D13 : notes du Suivi (`suivi_notes`)
 
+> **Implémentée en `schemaVersion` 9** (table `suivi_notes`, `SuiviRepository.supprimerNote` : `DELETE` de la ligne puis du fichier photo). La table sœur `traitement_memo_patient` ne supprime jamais de ligne (désactivation par `actif = 0`) : pas de dette.
+
 La spec `suivi` supprime les notes par `DELETE` (choix du 2 décembre 2026, faute de tombstone dans
 le projet). Ce choix est explicitement en dette : à remplacer par un tombstone (`supprimee`,
 champs vidés) quand la synchronisation sera implémentée. La table `traitement_memo_patient` ne

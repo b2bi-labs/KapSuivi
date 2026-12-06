@@ -264,7 +264,7 @@ hybride, stockage des valeurs, gel asymétrique score/body chart) est figé dans
 Vue SQL **`v_valeurs_indicateur`** (`UNION ALL` de `bilan_valeurs` et
 `suivi_valeurs`, réexposant `traitementUuid`) : source unique de lecture du suivi
 d'indicateurs. Déclarée en SQL brut dans `app_database.dart` (les vues `UNION` ne
-sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **8** (v8 : table `requetes_documents` (voir « Modèle — Requêtes de documents ») et index `idx_bilans_traitement`, `idx_traitements_patient`, `idx_bilan_tag_liens_tag`, `idx_traitement_tag_liens_tag` ; v7 : colonnes `export_pdf_note`, `export_pdf_annexes_scores`, `export_pdf_ignorer_vides` de `traitements`, derniers choix d'export PDF du traitement ; v6 : tables singletons `pass_sauvegarde` et `instance`, voir « Modèle — Sauvegarde » ; v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
+sont pas exprimables via l'API de vues Dart de Drift). `schemaVersion` = **9** (v9 : tables `traitement_memo_patient` et `suivi_notes` (voir « Modèle — Mémo et suivi ») et index `idx_suivi_notes_traitement` ; v8 : table `requetes_documents` (voir « Modèle — Requêtes de documents ») et index `idx_bilans_traitement`, `idx_traitements_patient`, `idx_bilan_tag_liens_tag`, `idx_traitement_tag_liens_tag` ; v7 : colonnes `export_pdf_note`, `export_pdf_annexes_scores`, `export_pdf_ignorer_vides` de `traitements`, derniers choix d'export PDF du traitement ; v6 : tables singletons `pass_sauvegarde` et `instance`, voir « Modèle — Sauvegarde » ; v3 : `templates.favori` ; v4 : FK par `uuid`, uuid du praticien, uuid + dates de `bilan_tag_liens` ; v5 : réparation de `bilan_tag_liens` pour les bases restées en v4 sans `uuid`, rejouée seulement si la colonne manque) ;
 `PRAGMA foreign_keys = ON` appliqué en `beforeOpen` (les FK par `uuid` l'exigent).
 
 **Moteur de formules de score** : `core/common/formula/` (composant « common »
@@ -283,6 +283,17 @@ Deux tables **singletons** (une ligne, `id` = 1), sync-ready (`uuid`, `dateCreat
 | `instance` (`Instances`) | `instance_id` de l'appareil (UNIQUE) ; recréé à chaque restauration, jamais repris d'une sauvegarde ; utilisé par la synchronisation (Phase 3) |
 
 Les chemins de médias en base sont **relatifs et en `/`** (chiffrés : relatifs à `media/` ; non chiffrés : relatifs à Application Support). Format du fichier `.ksbak` et règles : `.kiro/specs/sauvegarde-restauration/design.md`.
+
+## Modèle — Mémo et suivi (`schemaVersion` 9)
+
+Deux tables **sync-ready** (`uuid`, FK par `uuid` vers `traitements.uuid` en cascade, `dateCreation`, `dateMiseAJour`), dans `features/traitements/data/models/` :
+
+| Table (data class) | Rôle |
+|---|---|
+| `traitement_memo_patient` (`MemoPatient`) | Champ de la fiche patient épinglé pour un traitement : `champPatient` (clé stable de `ChampPatientMemo`, pas un nom de colonne), `actif`. Unique `(traitementUuid, champPatient)`. **Jamais supprimée** : désactiver met `actif` à faux. |
+| `suivi_notes` (`SuiviNote`) | Note du fil de suivi : `dateNote` (envoi, distincte de `dateCreation`), `texte?`, `photoId?` ; `CHECK` texte ou photo. Photo : `media/suivi/<photoId>.enc`. Suppression physique (dette D13). |
+
+La **note du traitement** (carte Note du Mémo) est la colonne existante `traitements.notes_libres`. Les **événements** du fil (bilan créé, valeur d'un champ suivi) sont **calculés** à la lecture : aucune table. Domaine pur : `features/traitements/domain/` (`anniversaire.dart`, `memo_champs_patient.dart`, `fil_suivi.dart`). Dépôts : `MemoRepository`, `SuiviRepository`. Écrans : `presentation/memo/` et `presentation/suivi/`.
 
 ## Modèle — Requêtes de documents (`schemaVersion` 8)
 

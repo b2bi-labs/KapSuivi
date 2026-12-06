@@ -1,5 +1,19 @@
 # Tâches « memo-suivi » — Onglet Mémo du traitement
 
+## État d'avancement (6 décembre 2026)
+
+**M1 à M10 faits**, y compris le contenu de la carte Suivi (M10, étape 2). Écarts par rapport au texte ci-dessous :
+
+- **Numéro de schéma** : les « v6 » et « v7 » de ces specs sont périmés (la base était déjà en v8). Une **seule migration v9** crée `traitement_memo_patient` et `suivi_notes` (tables neuves, vides : aucune donnée existante touchée). Test : `schema_v9_memo_suivi_test.dart`.
+- **M4 / M5** : `FichePatientVue` est le corps de la fiche, **publique, dans `patient_detail_screen.dart`** (pas de fichier à part : ses classes privées restent à côté). La fiche s'ouvre dans un modal ordinaire de `showAppFormModal` (titre + croix, 1000 px), pas en plein écran. Mode mémo : plus d'édition, une épingle par champ, tous les champs proposés même vides.
+- **Data classes Drift** : `MemoPatient` (table `traitement_memo_patient`) et `SuiviNote`.
+- **Note du traitement** : `TraitementRepository.updateNotesLibres(uuid, texte)`. `updateTraitement` **n'écrit plus** `notesLibres` (un objet périmé n'écrase pas la note).
+- **Carte Bilan mémo** : requête du design §2.4 en SQL natif (fonction de fenêtre) dans `MemoRepository`, résumé lisible par `resumeValeur` (`bilan/data/models/resume_valeur.dart`).
+- **Fichiers** : `onglet_memo.dart`, `carte_*.dart` sous `features/traitements/presentation/memo/` ; domaine pur sous `features/traitements/domain/` (`anniversaire.dart`, `memo_champs_patient.dart`, `fil_suivi.dart`).
+- **Mise en page** (révisée) : colonnes comme la fiche patient (1 à 3, 360 px minimum), chaque carte mesurée à sa hauteur **réelle** (`ColonnesCartes`, `presentation/memo/colonnes_cartes.dart`) et placée dans la colonne la moins haute : colonnes équilibrées, pas de vide. (Une première version estimait les hauteurs et déséquilibrait les colonnes : abandonnée.)
+- **FAB** : l'onglet Mémo (comme Suivi) n'a plus de bouton « Ajouter » inactif.
+- Tests : `anniversaire_test`, `memo_repository_test`, `fiche_patient_memo_test`, `onglet_memo_widget_test`.
+
 > Références : `requirements.md` (R) et `design.md` (§).
 > Chaque étape se termine par `flutter analyze` sans erreur, et la fonctionnalité doit être
 > vérifiée à l'écran.

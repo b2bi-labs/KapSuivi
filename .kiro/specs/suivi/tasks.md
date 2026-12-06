@@ -1,5 +1,20 @@
 # Tâches « suivi » — Onglet Suivi du traitement
 
+## État d'avancement (6 décembre 2026)
+
+**S1 à S10 faits.** Écarts par rapport au texte ci-dessous :
+
+- **Numéro de schéma** : « v7 » est périmé ; `suivi_notes` est créée par la **migration v9** commune avec le mémo (voir `memo-suivi/tasks.md`).
+- **`photoExt` supprimée** : le fichier est toujours `media/suivi/<photoId>.enc`, l'extension d'origine n'a aucun usage. La contrainte `CHECK (texte ou photo)` est écrite en `check()` de colonne (Drift ignore `customConstraints` pour les tables Dart).
+- **Ordre du fil** : `NoteFil.ordre` (clé locale) départage des notes envoyées dans la même seconde (la base garde les dates à la seconde).
+- **Plusieurs photos** : la barre garde jusqu'à 10 photos en attente ; le texte accompagne la première, les autres partent comme messages distincts (R4.4).
+- **Sauvegarde `.ksbak`** : `Recensement` recense `suivi/<photoId>.enc` (colonne `suivi_notes.photo_id`, type `idMediaSuivi`), exclut les notes orphelines et les élague de l'instantané. Les compteurs ne changent pas.
+- **Suppressions** : supprimer un traitement ou un patient supprime aussi les fichiers photos de ses notes (ids relevés avant la cascade SQL).
+- **Mise en page** (révisée) : le panneau des courbes est **à gauche**. Paysage ≥ 720 px : panneau à gauche, fil à droite (60 % de la largeur, 480 px minimum) ; sinon tiroir qui coulisse depuis la gauche (voile, croix, glissement vers la gauche), ouvert par le bouton « Courbes » ou un événement de mesure. Le panneau n'est qu'une structure (`bilan` R9).
+- **Dates** (révisé) : plus de date dans les bulles (l'heure seulement) ; un séparateur par jour dans le fil, « Aujourd'hui / Hier / Il y a X jours » suivi de la date `JJ/MM/AAAA` entre parenthèses (`libelleJour`).
+- **Menu des notes** (révisé) : appui long ou clic droit sur la bulle (Modifier, Copier le texte, Supprimer), plus de bouton « ⋮ ».
+- Tests : `fil_suivi_test`, `suivi_repository_test`, `onglet_suivi_widget_test`.
+
 > Références : `requirements.md` (R) et `design.md` (§).
 > Tests : chaque tâche livre ses tests dans l'esprit des tests existants (design §7).
 > Chaque étape se termine par `flutter analyze` sans erreur, et la fonctionnalité est vérifiée à l'écran.

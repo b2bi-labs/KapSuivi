@@ -12,6 +12,12 @@ Principe directeur : **aucune donnée persistante en clair sur le disque**, pas 
   ou via un fichier temporaire supprimé dans un `finally` après lecture vidéo.
 - **Export/backup** de données patient chiffré avec mot de passe + signature HMAC (phase 4, `.ksdata`).
 
+## Mémo et suivi
+
+- Les **notes de suivi** (texte) sont dans la base chiffrée ; leurs **photos** sont des médias chiffrés `media/suivi/<photoId>.enc` (même format et même clé que les médias de bilan), déchiffrées en mémoire seulement, jamais copiées en clair. Supprimer une note, un traitement ou un patient supprime le fichier.
+- La sauvegarde `.ksbak` embarque ces photos (`Recensement`, colonne `suivi_notes.photo_id`).
+- Le mémo affiche des données de la fiche patient (NIR, courriel compris) **dans l'onglet seulement**, jamais dans un journal ni une notification.
+
 ## Fichiers sortant du périmètre chiffré
 
 Certains exports produisent volontairement des fichiers **non chiffrés** — à traiter avec discernement :
