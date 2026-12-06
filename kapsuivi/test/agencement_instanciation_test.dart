@@ -119,6 +119,34 @@ void main() {
       expect(tableau.cases[1], [null, null]);
     });
 
+    test('colonnes : attributs repris du modèle seulement avec un titre', () {
+      ColonnesModele colonnes(String uuid, String titre) => ColonnesModele(
+            uuid: uuid,
+            titre: titre,
+            attributs: const AttributsModele(desactive: true, invisiblePdf: true),
+            colonnes: [
+              [champ('x$uuid', TypeChamp.mesure, libelle: 'Gauche')],
+              const [],
+            ],
+          );
+      final res = instancier([
+        SectionModele(uuid: 's', titre: 'S', elements: [
+          colonnes('avec', 'Genou'),
+          colonnes('sans', ''),
+        ]),
+      ], genererId: compteur());
+      final [avec as ColonnesBilan, sans as ColonnesBilan] =
+          res.sections.single.elements;
+      expect((avec.desactive, avec.invisiblePdf), (true, true));
+      // Sans titre, le bloc est une mise en page pure : aucun attribut.
+      expect((sans.desactive, sans.invisiblePdf), (false, false));
+
+      // JSON : aller-retour, attributs écrits seulement s'ils sont vrais.
+      final relu = ColonnesBilan.fromJson(avec.toJson());
+      expect((relu.desactive, relu.invisiblePdf), (true, true));
+      expect(sans.toJson().containsKey('desactive'), isFalse);
+    });
+
     test('score : définition figée si trouvée, sinon absente', () {
       final score = r.definitions.firstWhere((d) => d.type == TypeChamp.score);
       expect(score.scoreFige, isNotNull);
@@ -222,10 +250,23 @@ void main() {
       // memo / suivi vivent dans la lignée : sans effet ici.
       expect(ag.avecAttribut(champ.uuid, Attribut.memo, true).encode(),
           ag.encode());
-      // Le bloc colonnes n'a aucun attribut.
+      // Le bloc colonnes (ici titré « Cols ») porte les deux attributs, jamais
+      // memo / suivi.
       final col = ag.sections[1].elements[1];
-      expect(ag.avecAttribut(col.uuid, Attribut.desactive, true).encode(),
+      final d = ag.avecAttribut(col.uuid, Attribut.desactive, true);
+      expect((d.element(col.uuid) as ColonnesBilan).desactive, isTrue);
+      final i = ag.avecAttribut(col.uuid, Attribut.invisiblePdf, true);
+      expect((i.element(col.uuid) as ColonnesBilan).invisiblePdf, isTrue);
+      expect(ag.avecAttribut(col.uuid, Attribut.memo, true).encode(),
           ag.encode());
+      // Les champs des colonnes héritent de l'état du bloc.
+      final enfant = (col as ColonnesBilan).colonnes[0].single;
+      final noeud = d.parcourir().firstWhere((n) => n.element.uuid == enfant.uuid);
+      expect(noeud.desactiveEffectif, isTrue);
+      // Sans titre : mise en page pure, aucun attribut.
+      final sansTitre = ColonnesBilan(uuid: 'x', colonnes: col.colonnes);
+      expect(sansTitre.avecTitre, isFalse);
+      expect(sansTitre.avecAttribut(Attribut.desactive, true), same(sansTitre));
       // Immuabilité.
       expect((ag.element(champ.uuid) as ChampBilan).desactive, isFalse);
     });

@@ -40,9 +40,18 @@ class ChampApercu extends StatelessWidget {
 
     final Widget saisie = switch (c.type) {
       TypeChamp.texteCourt => _champTexte(),
-      // Texte long : 2 lignes par défaut, extensible jusqu'à 4 avant défilement.
-      TypeChamp.texteLong => _champTexte(minLignes: 2, maxLignes: 4),
-      TypeChamp.mesure => _mesure(c),
+      // Texte long : taille réglée dans le modèle (par défaut 2 lignes,
+      // extensible jusqu'à 4 avant défilement).
+      TypeChamp.texteLong => _champTexte(
+          minLignes: c.dimensionTexteLong.min,
+          maxLignes: c.dimensionTexteLong.max),
+      TypeChamp.mesure => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _mesure(c),
+            if (c.precision) _precision(),
+          ],
+        ),
       TypeChamp.choixMultiple => _choixMultiple(c),
       TypeChamp.choixUnique => _choixUnique(c),
       TypeChamp.listeDeroulante => _liste(c),
@@ -94,16 +103,19 @@ class ChampApercu extends StatelessWidget {
     return colonne;
   }
 
-  static Widget _champTexte({int minLignes = 1, int maxLignes = 1}) =>
-      TextField(
-        readOnly: true,
-        minLines: minLignes,
-        maxLines: maxLignes,
-        // Multiligne : Entrée insère un saut de ligne (règle design.md).
-        keyboardType: maxLignes > 1 ? TextInputType.multiline : null,
-        textInputAction: maxLignes > 1 ? TextInputAction.newline : null,
-        decoration: const InputDecoration(isDense: true),
-      );
+  /// [maxLignes] null : sans limite (auto-grandissement).
+  static Widget _champTexte({int minLignes = 1, int? maxLignes = 1}) {
+    final multiligne = maxLignes == null || maxLignes > 1 || minLignes > 1;
+    return TextField(
+      readOnly: true,
+      minLines: minLignes,
+      maxLines: maxLignes,
+      // Multiligne : Entrée insère un saut de ligne (règle design.md).
+      keyboardType: multiligne ? TextInputType.multiline : null,
+      textInputAction: multiligne ? TextInputAction.newline : null,
+      decoration: const InputDecoration(isDense: true),
+    );
+  }
 
   static Widget _mesure(ChampModele c) {
     final unite = c.unite;

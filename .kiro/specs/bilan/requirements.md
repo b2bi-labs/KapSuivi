@@ -27,7 +27,7 @@ Template / Bilan
     │   ├── Bloc titré           ← un bloc peut contenir un autre bloc
     │   │   └── …
     │   ├── Bloc tableau
-    │   └── Bloc colonnes        ← mise en page pure (2 à 4 colonnes), sans attribut
+    │   └── Bloc colonnes        ← mise en page pure (2 à 4 colonnes), attributs seulement avec un titre
     ├── Bloc colonnes            ← chaque colonne = liste de champs / textes fixes (pas de bloc)
     │   └── Colonne → Champ…
     └── Bloc tableau             ← grille sans en-têtes ; chaque case contient UN champ de saisie ou un texte fixe (pas de bloc)
@@ -43,7 +43,7 @@ Template / Bilan
 
 - **Section** : regroupement de premier niveau dans un template/bilan, présenté sous forme d'**onglet**.
 - **Bloc** : conteneur avec mise en forme. **Bloc titré** (classique) : titre + liste ordonnée d'éléments (champs **et/ou autres blocs**, imbrication possible). **Bloc tableau** : grille lignes × colonnes **sans en-têtes** (les intitulés se posent avec des textes fixes dans les cases), chaque case contenant un champ de saisie ou un texte fixe.
-- **Bloc colonnes** : bloc de **mise en forme pure** (aucun attribut ; un titre facultatif) disposant des champs en **2 à 4 colonnes** côte à côte ; chaque colonne est une liste ordonnée de champs et de textes fixes, jamais de bloc.
+- **Bloc colonnes** : bloc de **mise en forme pure** (un titre facultatif ; avec un titre, attributs désactivé et invisible PDF) disposant des champs en **2 à 4 colonnes** côte à côte ; chaque colonne est une liste ordonnée de champs, de textes fixes et de blocs titrés (ni tableau ni autre bloc colonnes).
 - **Élément** : champ ou bloc (ce qu'on insère, déplace, duplique, supprime dans l'éditeur).
 - **Palette** : menu latéral de l'éditeur listant les éléments insérables.
 - **Champ** : unité de saisie typée.
@@ -116,7 +116,7 @@ Template / Bilan
 >
 > **Imbrication des blocs**
 >
-> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés, tableaux ou colonnes), récursivement. La profondeur d'imbrication SHALL être **limitée** à **3 niveaux** de blocs sous la section ; au-delà, l'insertion SHALL être refusée avec un message explicite.
+> 7. The **bloc titré** SHALL pouvoir contenir des champs **et d'autres blocs** (titrés, tableaux ou colonnes), récursivement. La profondeur d'imbrication SHALL être **limitée** à **4 niveaux** de blocs sous la section ; au-delà, l'insertion SHALL être refusée avec un message explicite.
 > 8. The **bloc tableau** SHALL contenir **un élément par case** — champ de saisie ou texte fixe, cf. R2.36 (case vide autorisée) — et SHALL **ne pas** contenir de bloc. Le changement du nombre de lignes/colonnes SHALL demander confirmation s'il supprime des cases non vides.
 > 9. WHEN un attribut **désactivé** ou **invisible PDF** est posé sur un bloc THEN il SHALL s'appliquer à **tous ses descendants** (à la réalisation et au PDF, R6.3/R6.4).
 >
@@ -203,8 +203,8 @@ Template / Bilan
 >
 > **Bloc colonnes (étape 6.6b) — mise en page**
 >
-> 43. The **bloc colonnes** SHALL être un bloc de **mise en forme uniquement** : il n'a **aucun attribut** (ni désactivé, ni invisible PDF, ni mémo, ni suivi), donc ni bascule dans son en-tête d'actions, ni icône de rappel. Il porte seulement un **titre facultatif** (comme le tableau, R2.34), saisi dans son formulaire et affiché au-dessus des colonnes s'il est renseigné (aucune ligne de titre sinon). Il dispose son contenu en **2 à 4 colonnes** (défaut : 2) de **largeurs égales**.
-> 44. The **colonne** SHALL contenir une **liste ordonnée** de **champs de saisie (tous types)** et de **textes fixes** ; elle SHALL **ne pas** contenir de bloc (titré, tableau ou colonnes). Chaque champ garde son **libellé et ses attributs propres** (contrairement à une case de tableau, R2.37). Une colonne peut rester vide.
+> 43. The **bloc colonnes** SHALL être un bloc de **mise en forme uniquement** : il n'a **aucun attribut** tant qu'il n'a pas de titre. **Avec un titre**, il porte les attributs **désactivé** et **invisible PDF** (comme un bloc titré : ils s'appliquent à tout son contenu ; bascule dans l'en-tête d'actions, icône de rappel, bascule à la réalisation), jamais mémo ni suivi. Sans titre, ni bascule ni icône ; les attributs enregistrés sont conservés si le titre est retiré, puis retrouvés s'il revient. Il porte un **titre facultatif** (comme le tableau, R2.34), saisi dans son formulaire et affiché au-dessus des colonnes s'il est renseigné (aucune ligne de titre sinon). Il dispose son contenu en **2 à 4 colonnes** (défaut : 2) de **largeurs égales**.
+> 44. The **colonne** SHALL contenir une **liste ordonnée** de **champs de saisie (tous types)**, de **textes fixes** et de **blocs titrés** (qui comptent dans la profondeur d'imbrication, R2.7) ; elle SHALL **ne pas** contenir de tableau ni de bloc colonnes. Chaque champ garde son **libellé et ses attributs propres** (contrairement à une case de tableau, R2.37). Une colonne peut rester vide.
 > 45. The **bloc colonnes** SHALL pouvoir être placé en **section** ou dans un **bloc titré**, mais **pas** dans une case de tableau ni dans un autre bloc colonnes. Il compte pour **un niveau** de blocs dans la limite de profondeur (R2.7).
 > 46. The **nombre de colonnes** SHALL se régler dans le formulaire modal du bloc (2, 3 ou 4). WHEN la réduction retire des colonnes non vides THEN leurs éléments SHALL être **reportés, dans l'ordre, à la fin de la dernière colonne conservée** (aucune perte, aucune confirmation) ; l'augmentation ajoute des colonnes vides.
 > 47. The glisser-déposer (R2.17–R2.18) SHALL admettre comme destination **chaque colonne** — entre deux éléments, en fin de colonne et dans une colonne vide —, avec le même indicateur d'insertion. Un dépôt invalide (bloc dans une colonne, bloc colonnes dans une colonne, profondeur max dépassée) SHALL être refusé visuellement.
@@ -221,7 +221,7 @@ Template / Bilan
 > 55. WHEN le kiné valide l'assistant avec au moins une section cochée THEN les sections retenues SHALL être **ajoutées à la fin** du modèle (ou du bilan) **en conservant leur ordre dans le modèle d'origine** ; la **première section importée** devient la section active. Valider sans aucune section cochée, fermer ou annuler n'applique **rien** (aucune modification du brouillon / du bilan).
 > 56. The chaque section importée SHALL être une **copie indépendante à `uuid` neufs** (section, blocs, tableaux, colonnes et champs) : aucune liaison avec le modèle source ; une modification ultérieure de celui-ci n'affecte pas le modèle / bilan courant (même règle que la duplication, R2.10).
 > 57. The **références** d'un champ importé — `scoreUuid` (score) et `fondUuid` (body chart) — SHALL être **conservées telles quelles** : l'import étant interne à une même base, le score et le fond existent déjà et ne sont **ni copiés ni dupliqués** ; le champ importé pointe vers le **même** score / fond que l'original. *(À la réalisation, le gel au snapshot s'applique ensuite normalement — score figé par lignée, fond surchargeable — §9.4.)*
-> 58. The **profondeur d'imbrication** d'une section importée est **déjà valide** (≤ 3 niveaux, R2.7, garanti par le modèle source) : aucune transformation ni troncature n'est nécessaire. Un **titre en double** avec une section déjà présente SHALL être **conservé tel quel** (les sections sont identifiées par `uuid`, pas par titre ; aucun renommage automatique).
+> 58. The **profondeur d'imbrication** d'une section importée est **déjà valide** (≤ 4 niveaux, R2.7, garanti par le modèle source) : aucune transformation ni troncature n'est nécessaire. Un **titre en double** avec une section déjà présente SHALL être **conservé tel quel** (les sections sont identifiées par `uuid`, pas par titre ; aucun renommage automatique).
 > 59. In the **réalisation** (R8.1–R8.3), the même assistant SHALL produire des sections **intégrées au snapshot figé** du bilan : chaque champ importé **naît en lignée** (`ligneeUuid` neuf, §2.1) exactement comme à l'instanciation d'un template, et un **score** y est **figé par lignée** (copie de la définition courante, §9.4). Les sections importées à la réalisation SHALL être **réordonnables** avec les autres (R8.3). *(Dans l'éditeur de modèle, il n'y a pas de lignée : on copie la structure, R2.56.)*
 
 ### Requirement 3 — Types de champs et leur configuration
@@ -231,12 +231,14 @@ Template / Bilan
 #### Acceptance Criteria
 
 1. The **texte court** SHALL être une saisie mono-ligne.
-2. The **texte long** SHALL être une saisie multiligne.
+2. The **texte long** SHALL être une saisie multiligne. Le modèle règle sa taille : **nombre de lignes** (2 à 20) ; sans réglage, 2 lignes extensibles jusqu'à 4 (comportement d'origine). À taille fixe, le défilement reste actif au-delà ; avec l'option **auto-grandissement**, le champ part de ce nombre de lignes et s'étend sans défiler au fil de la saisie.
 3. The **mesure** SHALL accepter un nombre réel ET porter une **unité fixée dans le template**.
 4. The **photo** SHALL permettre d'attacher **un maximum de 4 images** par champ (capturées ou importées), stockées chiffrées.
 5. The **vidéo** SHALL permettre d'attacher une vidéo courte, stockée chiffrée, ET SHALL être **non exportable en PDF**. *(Précision de réalisation : sous Windows, le champ vidéo SHALL être **non renseignable** à la réalisation — aucune compression disponible sur cette plateforme. Le champ reste visible et indique qu'il n'est pas disponible sur ce système ; le modèle reste éditable.)*
 6. The **cases à cocher** (choix multiple) SHALL permettre, en option, un **champ texte court de précision par case** — option activée **globalement** pour le champ dans le modèle (un seul réglage), la précision étant ensuite saisie **pour chaque option cochée** à la réalisation.
 7. The **bouton radio** (choix unique) SHALL permettre, en option, un **champ texte court de précision global**.
+7b. The **mesure** SHALL permettre, en option, un **champ de précision** (texte court sous la valeur, ex. « au repos »), activé globalement dans le modèle. La valeur et la précision sont indépendantes (effacer l'une conserve l'autre) ; la précision figure dans le PDF à la suite de la valeur.
+7c. The **texte court** et le **texte long** SHALL proposer, en option, une **aide à la saisie rapide** : une liste de textes saisie dans le formulaire du champ (ajout, suppression, réordonnancement par poignée, comme les options d'un choix ; lignes vides ignorées ; sans aucun texte, l'option n'est pas enregistrée). À la réalisation, tant que le champ a le focus, un **volet repliable** s'affiche **sous le champ** avec un bouton par texte. Un clic SHALL insérer le texte **à l'endroit du curseur** (la sélection est remplacée), placer le curseur **à la fin du texte inséré** et laisser le focus dans le champ. Une **espace** est ajoutée automatiquement entre le texte précédent et le texte inséré, sauf si l'un des deux côtés est déjà un blanc, après une ouvrante ou une apostrophe, ou avant une ponctuation sans espace avant (. , ) …) ; si la saisie reprend **au clavier** juste après un bouton, la même règle s'applique à la première frappe. Les : ; ! ? sont précédés d'une espace (usage français).
 8. The **liste déroulante** (choix unique) SHALL permettre, en option, l'**édition du texte** choisi (texte court pré-rempli par le modèle).
 9. The **échelle** (seekbar) SHALL être personnalisable : unité, minimum, maximum, pas, et **plages de couleur** — détail aux critères 12 à 24 ci-dessous.
 10. The **body chart** SHALL afficher une image de fond (choisie dans la librairie de fonds) ET permettre de l'**annoter** à la réalisation, l'annotation étant conservée comme **calque séparé** — détail aux critères 35 à 46 ci-dessous (outils : crayon, tampons, gomme, annuler, rétablir).

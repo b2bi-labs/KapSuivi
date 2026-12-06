@@ -245,6 +245,40 @@ void main() {
         anyOf(contains('Oblique'), contains('Italic')));
   });
 
+  test('bloc titré dans une colonne : titre et contenu exportés, sauf si masqué',
+      () async {
+    TemplateDefinition modele({required bool masque}) => TemplateDefinition(
+          sections: [
+            SectionModele(uuid: 's', titre: 'Section', elements: [
+              ColonnesModele(uuid: 'co', colonnes: [
+                [
+                  BlocModele(
+                    uuid: 'b',
+                    titre: 'BlocEnColonne',
+                    attributs: AttributsModele(invisiblePdf: masque),
+                    elements: const [
+                      TexteModele(uuid: 't', contenu: 'TexteDuBloc'),
+                    ],
+                  ),
+                ],
+                [const TexteModele(uuid: 't2', contenu: 'TexteVoisin')],
+              ]),
+            ]),
+          ],
+        );
+
+    var p = await pdf(await creer(modele(masque: false), {}));
+    expect(p, contains('[(BlocEnColonne)]TJ'));
+    expect(p, contains('[(TexteDuBloc)]TJ'));
+    expect(p, contains('[(TexteVoisin)]TJ'));
+
+    // Bloc invisible PDF : ni son titre ni son contenu, le voisin reste.
+    p = await pdf(await creer(modele(masque: true), {}));
+    expect(p, isNot(contains('BlocEnColonne')));
+    expect(p, isNot(contains('TexteDuBloc')));
+    expect(p, contains('[(TexteVoisin)]TJ'));
+  });
+
   test('score encadré, échelle avec piste, minimum et maximum', () async {
     final charge = await creer(
         TemplateDefinition(sections: [

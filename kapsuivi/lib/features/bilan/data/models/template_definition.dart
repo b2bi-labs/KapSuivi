@@ -56,8 +56,10 @@ class TemplateDefinition {
   /// Version courante du format JSON.
   static const int formatVersion = 1;
 
-  /// Profondeur maximale de blocs (titrés ou tableaux) sous une section (R2.7).
-  static const int profondeurMax = 3;
+  /// Profondeur maximale de blocs (titrés, tableaux ou colonnes) sous une
+  /// section (R2.7). Portée de 3 à 4 : les modèles existants (≤ 3) restent
+  /// valides, aucune migration.
+  static const int profondeurMax = 4;
 
   final List<SectionModele> sections;
 
@@ -212,7 +214,11 @@ class TemplateDefinition {
                 niveauConteneur: niveau + 1,
                 colonne: ci,
               );
-              // Pas de bloc dans une colonne : pas de récursion plus profonde.
+              // Un bloc titré dans une colonne : son contenu est un niveau plus
+              // bas que la colonne.
+              if (liste[i] case BlocModele b) {
+                yield* _parcourir(b.elements, sectionUuid, b.uuid, niveau + 2);
+              }
             }
           }
         case ChampModele():
@@ -302,8 +308,18 @@ class TemplateDefinition {
             colonne >= bloc.colonnes.length) {
           return RefusInsertion.destinationIntrouvable;
         }
-        // Une colonne n'accepte aucun bloc (R2.44).
-        if (element.estBloc) return RefusInsertion.horsChampDansColonne;
+        // Une colonne accepte les champs, les textes et les blocs titrés, mais
+        // ni tableau ni autre bloc colonnes (R2.44).
+        if (element.estBloc && element is! BlocModele) {
+          return RefusInsertion.horsChampDansColonne;
+        }
+        if (_contient(element, colonnesUuid)) {
+          return RefusInsertion.dansSonPropreContenu;
+        }
+        final niveau = niveauConteneur(colonnesUuid);
+        if (niveau != null && niveau + element.hauteurBlocs > profondeurMax) {
+          return RefusInsertion.profondeurMax;
+        }
         return null;
     }
   }
@@ -696,11 +712,14 @@ class DansColonne extends DestinationModele {
 /// Raison d'un refus d'insertion (refus visuel au glisser-déposer, R2.17).
 enum RefusInsertion {
   destinationIntrouvable('Emplacement introuvable.'),
-  profondeurMax('Pas plus de 3 niveaux de blocs imbriqués.'),
+  profondeurMax(
+      'Pas plus de ${TemplateDefinition.profondeurMax} niveaux de blocs '
+      'imbriqués.'),
   horsChampDansCase('Une case de tableau ne peut pas contenir de bloc.'),
   typeNonAdmisEnCase('Ce type de champ n\'est pas admis dans une case de tableau.'),
   caseOccupee('Cette case contient déjà un élément.'),
-  horsChampDansColonne('Une colonne ne peut pas contenir de bloc.'),
+  horsChampDansColonne(
+      'Une colonne n\'accepte ni tableau ni autre bloc colonnes.'),
   dansSonPropreContenu('Un bloc ne peut pas être déplacé dans son propre contenu.');
 
   const RefusInsertion(this.message);
@@ -863,6 +882,10 @@ enum TypeChamp {
   bool get estChoix =>
       this == choixMultiple || this == choixUnique || this == listeDeroulante;
 
+  /// Admet l'**aide à la saisie rapide** : des boutons de textes prêts à
+  /// insérer dans le champ (texte court et texte long).
+  bool get aideSaisieApplicable => this == texteCourt || this == texteLong;
+
   /// Types à choix, dans l'ordre du sélecteur du formulaire.
   static const List<TypeChamp> typesChoix = [
     choixUnique,
@@ -876,9 +899,13 @@ enum TypeChamp {
 
   /// Admet un **champ de précision** (texte court) : un seul pour le choix
   /// unique (R3.7) ; un par option **cochée** pour le choix multiple (R3.6) ;
-  /// un seul pour l'échelle (texte libre complétant la valeur).
+  /// un seul pour l'échelle et pour la mesure (texte libre complétant la
+  /// valeur, ex. « au repos »).
   bool get precisable =>
-      this == choixUnique || this == choixMultiple || this == echelle;
+      this == choixUnique ||
+      this == choixMultiple ||
+      this == echelle ||
+      this == mesure;
 }
 
 /// Option d'un champ à choix (libellé).
@@ -942,8 +969,12 @@ sealed class ElementModele {
             Attribut.invisiblePdf,
             Attribut.memo,
           ],
-        // Le bloc colonnes est une mise en page pure (R2.43).
-        ColonnesModele() => const [],
+        // Le bloc colonnes est une mise en page pure (R2.43) : il ne porte des
+        // attributs que s'il a un titre, comme un bloc titré (désactivé,
+        // invisible PDF ; ni mémo ni suivi, qui concernent une valeur).
+        ColonnesModele c => c.avecTitre
+            ? const [Attribut.desactive, Attribut.invisiblePdf]
+            : const [],
       };
 
   /// Attributs applicables **et activés** (rappel visuel dans l'éditeur).
@@ -961,7 +992,7 @@ sealed class ElementModele {
       TexteModele t => t.copyWith(invisiblePdf: at.invisiblePdf),
       BlocModele b => b.copyWith(attributs: at),
       TableauModele t => t.copyWith(attributs: at),
-      ColonnesModele() => this,
+      ColonnesModele c => c.copyWith(attributs: at),
     };
   }
 
@@ -1070,6 +1101,55 @@ class ChampModele extends ElementModele {
   /// Affichage **compact** : bouton segmenté sur la ligne du libellé, options
   /// d'un seul mot (choix unique / multiple).
   bool get compact => type.compactable && params['compact'] == true;
+
+  // Texte long (type `texteLong`) :
+
+  /// Nombre de lignes demandé (2 à [lignesTexteMax]), ou null si le champ n'a
+  /// jamais été réglé (ancien format : 2 lignes, extensible jusqu'à 4).
+  int? get lignesTexte {
+    if (type != TypeChamp.texteLong) return null;
+    final n = params['lignes'];
+    return n is num ? n.toInt().clamp(lignesTexteMin, lignesTexteMax) : null;
+  }
+
+  /// Auto-grandissement : le champ part de [lignesTexte] lignes et s'étend sans
+  /// défiler au fil de la saisie.
+  bool get autoGrandissement =>
+      type == TypeChamp.texteLong && params['autoGrandissement'] == true;
+
+  /// Hauteur du texte long en lignes : `min` au départ, `max` avant que le
+  /// défilement ne s'active (null = jamais, auto-grandissement).
+  ///  - champ jamais réglé : 2 → 4 (comportement d'origine) ;
+  ///  - réglé : taille fixe de N lignes, défilement au-delà ;
+  ///  - auto-grandissement : N lignes, extensible sans limite.
+  ({int min, int? max}) get dimensionTexteLong {
+    final n = lignesTexte;
+    if (n == null) return (min: 2, max: 4);
+    return autoGrandissement ? (min: n, max: null) : (min: n, max: n);
+  }
+
+  static const int lignesTexteMin = 2;
+  static const int lignesTexteMax = 20;
+
+  // Aide à la saisie rapide (types `texteCourt` et `texteLong`) :
+
+  /// Textes proposés en boutons sous le champ pendant la saisie, dans l'ordre
+  /// du modèle. Vide si l'option est désactivée, sans texte, ou si le type ne
+  /// la prévoit pas. Clés `aideSaisie` (booléen) et `aideSaisieTextes` (liste
+  /// de chaînes) de [params] : formats ajoutés, les anciens modèles les
+  /// ignorent.
+  List<String> get textesAideSaisie {
+    if (!type.aideSaisieApplicable || params['aideSaisie'] != true) {
+      return const [];
+    }
+    return [
+      for (final t in (params['aideSaisieTextes'] as List? ?? const []))
+        if (t is String && t.trim().isNotEmpty) t.trim(),
+    ];
+  }
+
+  /// L'aide à la saisie rapide est active (option cochée et au moins un texte).
+  bool get aideSaisie => textesAideSaisie.isNotEmpty;
 
   /// Liste déroulante : texte choisi éditable à la saisie (R3.8).
   bool get texteEditable => params['texteEditable'] == true;
@@ -1460,8 +1540,9 @@ class TableauModele extends ElementModele {
       );
 }
 
-/// Bloc **colonnes** : mise en page pure (R2.43). Aucun attribut ; un [titre]
-/// **facultatif** (comme le tableau) ; 2 à 4 colonnes de largeurs égales,
+/// Bloc **colonnes** : mise en page pure (R2.43). Un [titre] **facultatif**
+/// (comme le tableau) ; avec un titre, les attributs désactivé et invisible
+/// PDF s'appliquent au bloc et à son contenu, sans titre aucun ; 2 à 4 colonnes de largeurs égales,
 /// chacune une liste ordonnée de champs (tous types) et de textes fixes —
 /// **jamais** de bloc. Compte pour un niveau.
 class ColonnesModele extends ElementModele {
@@ -1469,7 +1550,8 @@ class ColonnesModele extends ElementModele {
     required this.uuid,
     this.titre = '',
     this.colonnes = const [],
-  });
+    AttributsModele attributs = const AttributsModele(),
+  }) : _attributs = attributs;
 
   /// Bloc neuf : [nb] colonnes vides (2 par défaut).
   factory ColonnesModele.nouveau({GenerateurId genererId = _uuidV4, int nb = 2}) {
@@ -1493,9 +1575,18 @@ class ColonnesModele extends ElementModele {
 
   int get nbColonnes => colonnes.length;
 
-  /// Un bloc colonnes ne porte aucun attribut (R2.43).
+  final AttributsModele _attributs;
+
+  /// Le titre est renseigné : seul cas où le bloc porte des attributs.
+  bool get avecTitre => titre.trim().isNotEmpty;
+
+  /// Attributs **en vigueur** : ceux enregistrés si le bloc a un titre, aucun
+  /// sinon (un bloc sans titre est une mise en page pure, R2.43). Les attributs
+  /// enregistrés sont conservés si le titre est retiré, puis retrouvés s'il
+  /// revient.
   @override
-  AttributsModele get attributs => const AttributsModele();
+  AttributsModele get attributs =>
+      avecTitre ? _attributs : const AttributsModele();
 
   factory ColonnesModele.fromJson(Map<String, dynamic> json) => ColonnesModele(
         uuid: json['uuid'] as String,
@@ -1504,25 +1595,37 @@ class ColonnesModele extends ElementModele {
           for (final col in (json['colonnes'] as List? ?? const []))
             ElementModele.listeFromJson(col),
         ],
+        attributs: AttributsModele.fromJson(json['attributs']),
       );
 
-  /// `titre` n'est écrit que s'il est renseigné : un bloc sans titre garde le
-  /// JSON d'avant l'ajout du libellé (comparaison « identique » à l'import).
+  /// `titre` et `attributs` ne sont écrits que s'ils sont renseignés : un bloc
+  /// sans titre ni attribut garde le JSON d'origine (comparaison « identique »
+  /// à l'import). Seuls `desactive` et `invisiblePdf` s'appliquent.
   @override
   Map<String, dynamic> toJson() => {
         'kind': 'colonnes',
         'uuid': uuid,
         if (titre.isNotEmpty) 'titre': titre,
+        if (_attributs.desactive || _attributs.invisiblePdf)
+          'attributs': {
+            'desactive': _attributs.desactive,
+            'invisiblePdf': _attributs.invisiblePdf,
+          },
         'colonnes': [
           for (final col in colonnes) [for (final e in col) e.toJson()],
         ],
       };
 
-  ColonnesModele copyWith({String? titre, List<List<ElementModele>>? colonnes}) =>
+  ColonnesModele copyWith({
+    String? titre,
+    List<List<ElementModele>>? colonnes,
+    AttributsModele? attributs,
+  }) =>
       ColonnesModele(
         uuid: uuid,
         titre: titre ?? this.titre,
         colonnes: colonnes ?? this.colonnes,
+        attributs: attributs ?? _attributs,
       );
 
   /// Change le nombre de colonnes (R2.46) : l'agrandissement ajoute des
@@ -1548,6 +1651,7 @@ class ColonnesModele extends ElementModele {
   ColonnesModele copierAvecNouveauxIds(GenerateurId genererId) => ColonnesModele(
         uuid: genererId(),
         titre: titre,
+        attributs: _attributs,
         colonnes: [
           for (final col in colonnes)
             [for (final e in col) e.copierAvecNouveauxIds(genererId)],

@@ -29,7 +29,10 @@ List<Attribut> attributsApplicables(ElementBilan e, DefinitionChamp? d) =>
           Attribut.invisiblePdf,
           Attribut.memo,
         ],
-      ColonnesBilan() => const [],
+      // Mise en page : des attributs seulement si le bloc a un titre (R2.43).
+      ColonnesBilan c => c.avecTitre
+          ? const [Attribut.desactive, Attribut.invisiblePdf]
+          : const [],
     };
 
 /// Infobulle d'un attribut à la réalisation : `memo` et `suivi` s'appliquent à
@@ -81,7 +84,7 @@ class BarreAttributs extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controleur;
     final e = element;
-    final bloc = e is BlocBilan || e is TableauBilan;
+    final bloc = e is BlocBilan || e is TableauBilan || e is ColonnesBilan;
     final definition = e is ChampBilan ? c.definition(e.ligneeUuid) : null;
     // Texte lié à un champ : le symbole « lien » remplace les attributs.
     if (e is TexteBilan && e.lieA != null) {

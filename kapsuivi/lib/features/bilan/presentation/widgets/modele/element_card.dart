@@ -401,7 +401,8 @@ class _EnTete extends StatelessWidget {
     );
 
     final attributs = e.attributsApplicables;
-    final bloc = e is BlocModele || e is TableauModele;
+    final bloc =
+        e is BlocModele || e is TableauModele || e is ColonnesModele;
     // Texte lié à un champ : le symbole « lien » remplace le bouton
     // « invisible PDF » (qui ne se gère plus sur le texte).
     final lie = e is TexteModele && e.lieA != null;
@@ -791,6 +792,7 @@ class _ContenuColonnes extends StatelessWidget {
   Widget build(BuildContext context) {
     return DispositionColonnes(
       colonnes: colonnes,
+      suffixe: IndicateursAttributs.de(colonnes),
       colonne: (context, i) {
         final elements = colonnes.colonnes[i];
         return Column(

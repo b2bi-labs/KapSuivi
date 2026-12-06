@@ -279,7 +279,8 @@ class _RenduPdf {
     if (ctx.texteLibre.trim().isNotEmpty) {
       _sortie.add(pw.SizedBox(height: 10));
       _sortie.add(pw.Text(ctx.texteLibre.trim(),
-          style: const pw.TextStyle(fontSize: 10)));
+          style: const pw.TextStyle(fontSize: 10),
+          textAlign: pw.TextAlign.justify));
       final signature = _image(ctx.signature);
       if (signature != null) {
         _sortie.add(pw.SizedBox(height: 8));
@@ -401,7 +402,8 @@ class _RenduPdf {
       case TypeChamp.texteLong:
         return v is ValeurTexte && v.texte.trim().isNotEmpty;
       case TypeChamp.mesure:
-        return v is ValeurNombre && v.valeur != null;
+        return v is ValeurNombre &&
+            (v.valeur != null || (v.precision ?? '').trim().isNotEmpty);
       case TypeChamp.echelle:
         return v is ValeurNombre &&
             (v.valeur != null || (v.precision ?? '').trim().isNotEmpty);
@@ -451,7 +453,7 @@ class _RenduPdf {
         if (c.titre.isNotEmpty) {
           _ajouter(_titre(c.titre, niveau), retrait, titre: true);
         }
-        _ajouter(await _colonnes(c), retrait,
+        _ajouter(await _colonnes(c, niveau: niveau), retrait,
             volumineux: c.colonnes.fold<int>(0, (n, col) => n + col.length) > 10);
     }
   }
@@ -484,11 +486,11 @@ class _RenduPdf {
       );
 
   pw.Widget _titre(String titre, int niveau) {
-    const tailles = [12.0, 11.0, 10.5];
+    const tailles = [12.0, 11.0, 10.5, 10.0];
     return pw.Text(
       titre.isEmpty ? 'Sans titre' : titre,
       style: pw.TextStyle(
-        fontSize: tailles[niveau.clamp(0, 2)],
+        fontSize: tailles[niveau.clamp(0, tailles.length - 1)],
         fontWeight: pw.FontWeight.bold,
         color: _primaire,
       ),
@@ -519,25 +521,12 @@ class _RenduPdf {
     );
   }
 
-  Future<pw.Widget> _colonnes(ColonnesBilan c) async {
+  /// [niveau] : niveau du bloc colonnes (taille du titre d'un bloc titré qu'il
+  /// contient).
+  Future<pw.Widget> _colonnes(ColonnesBilan c, {int niveau = 0}) async {
     final colonnes = <pw.Widget>[];
     for (final colonne in c.colonnes) {
-      final contenu = <pw.Widget>[];
-      for (final e in colonne.where(_exportable)) {
-        if (e is ChampBilan) {
-          final w = await _champ(e, avecLibelle: true);
-          if (w != null) {
-            contenu.add(pw.Padding(
-                padding: const pw.EdgeInsets.only(
-                    left: _retraitChamp, bottom: 4),
-                child: w));
-          }
-        } else if (e is TexteBilan) {
-          contenu.add(pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 4),
-              child: _texteFixe(e)));
-        }
-      }
+      final contenu = await _contenuColonne(colonne, niveau + 1);
       // Colonne sans rien à exporter : omise, les autres se partagent la
       // largeur (3 colonnes dont une vide : 2 ; 2 dont une vide : 1).
       if (contenu.isEmpty) continue;
@@ -554,6 +543,58 @@ class _RenduPdf {
         crossAxisAlignment: pw.CrossAxisAlignment.start, children: colonnes);
   }
 
+  /// Contenu exporté d'une colonne (ou d'un bloc titré qu'elle contient) :
+  /// champs, textes fixes et blocs titrés, ces derniers avec leur titre et leur
+  /// contenu en retrait. Un tableau ou des colonnes dans un bloc titré sont
+  /// rendus tels quels. [niveau] : niveau du titre des blocs de cette liste.
+  Future<List<pw.Widget>> _contenuColonne(
+      List<ElementBilan> elements, int niveau) async {
+    final contenu = <pw.Widget>[];
+    for (final e in elements.where(_exportable)) {
+      switch (e) {
+        case ChampBilan():
+          final w = await _champ(e, avecLibelle: true);
+          if (w != null) {
+            contenu.add(pw.Padding(
+                padding:
+                    const pw.EdgeInsets.only(left: _retraitChamp, bottom: 4),
+                child: w));
+          }
+        case TexteBilan():
+          contenu.add(pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 4),
+              child: _texteFixe(e)));
+        case BlocBilan():
+          contenu.add(pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 2),
+              child: _titre(e.titre, niveau)));
+          contenu.add(pw.Padding(
+              padding: const pw.EdgeInsets.only(left: _retraitChamp),
+              child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: await _contenuColonne(e.elements, niveau + 1))));
+        case TableauBilan():
+          if (e.titre.isNotEmpty) {
+            contenu.add(pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 2),
+                child: _titre(e.titre, niveau)));
+          }
+          contenu.add(pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 4),
+              child: await _tableau(e)));
+        case ColonnesBilan():
+          if (e.titre.isNotEmpty) {
+            contenu.add(pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 2),
+                child: _titre(e.titre, niveau)));
+          }
+          contenu.add(pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 4),
+              child: await _colonnes(e, niveau: niveau)));
+      }
+    }
+    return contenu;
+  }
   // ── Champs ────────────────────────────────────────────────────────────────
 
   Future<pw.Widget?> _champ(ChampBilan c, {required bool avecLibelle}) async {
@@ -592,8 +633,10 @@ class _RenduPdf {
         child: contenu,
       );
 
-  pw.Widget _texte(String s, {double taille = 10}) =>
-      pw.Text(s, style: pw.TextStyle(fontSize: taille));
+  pw.Widget _texte(String s, {double taille = 10, bool justifie = false}) =>
+      pw.Text(s,
+          style: pw.TextStyle(fontSize: taille),
+          textAlign: justifie ? pw.TextAlign.justify : null);
 
   pw.Widget _vide() =>
       pw.Text('—', style: const pw.TextStyle(fontSize: 10, color: _gris));
@@ -604,12 +647,25 @@ class _RenduPdf {
       case TypeChamp.texteCourt:
       case TypeChamp.texteLong:
         final t = v is ValeurTexte ? v.texte.trim() : '';
-        return t.isEmpty ? _vide() : _texte(t);
+        if (t.isEmpty) return _vide();
+        // Texte long justifié (les lignes finissant par un saut de ligne et la
+        // dernière ligne restent alignées à gauche).
+        return _texte(t, justifie: d.type == TypeChamp.texteLong);
       case TypeChamp.mesure:
-        if (v is! ValeurNombre || v.valeur == null) return _vide();
+        if (v is! ValeurNombre) return _vide();
         final unite = champ.unite;
-        return _texte(
-            '${formatNombre(v.valeur!)}${unite == null ? '' : ' $unite'}');
+        final precision = (v.precision ?? '').trim();
+        if (v.valeur == null && precision.isEmpty) return _vide();
+        final valeur = v.valeur == null
+            ? ''
+            : '${formatNombre(v.valeur!)}${unite == null ? '' : ' $unite'}';
+        // Précision (ex. « au repos ») à la suite de la valeur, comme celle
+        // d'un choix.
+        return _texte(valeur.isEmpty
+            ? precision
+            : precision.isEmpty
+                ? valeur
+                : '$valeur — $precision');
       case TypeChamp.echelle:
         return _echelle(champ, v);
       case TypeChamp.choixUnique:

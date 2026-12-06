@@ -141,8 +141,9 @@ class _Metriques {
       // Texte court, et types non admis en case (données anciennes).
       _ => MesureColonnes.texteCourt,
     };
-    // Le champ de précision d'un choix compte comme un texte court (R2.42b).
-    if (c.precision && c.type != TypeChamp.mesure) {
+    // Le champ de précision (choix, échelle, mesure) compte comme un texte
+    // court (R2.42b).
+    if (c.precision) {
       return (
         min: _max(base.min, MesureColonnes.texteCourt.min),
         pref: _max(base.pref, MesureColonnes.texteCourt.pref),

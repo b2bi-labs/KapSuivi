@@ -144,7 +144,7 @@ class IndicateursAttributs extends StatelessWidget {
   static Widget? de(ElementModele e) {
     if (e is TexteModele && e.lieA != null) return const IndicateurLien();
     return depuis(e.attributsActifs,
-        bloc: e is BlocModele || e is TableauModele);
+        bloc: e is BlocModele || e is TableauModele || e is ColonnesModele);
   }
 
   /// Indicateurs des [attributs] donnés, ou null s'il n'y en a aucun

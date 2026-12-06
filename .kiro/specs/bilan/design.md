@@ -334,7 +334,7 @@ Element =
   | { kind: 'bloc',    uuid, titre, attributs, elements: [Element] }           ← bloc titré (récursif)
   | { kind: 'tableau', uuid, titre, attributs,
       cases: [[ champ | texte | null ]] }                                      ← grille SANS en-têtes ; un élément par case, jamais de bloc
-  | { kind: 'colonnes', uuid, titre?, colonnes: [[ champ | texte ]] }          ← 2 à 4 colonnes ; mise en page pure : titre facultatif (omis si vide), pas d'attributs ; jamais de bloc
+  | { kind: 'colonnes', uuid, titre?, colonnes: [[ champ | texte | bloc ]] }          ← 2 à 4 colonnes ; mise en page pure : titre facultatif (omis si vide), attributs (désactivé, invisible PDF) seulement avec un titre ; bloc titré admis, jamais de tableau ni de colonnes
 attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (R2.5)
 ```
 
@@ -350,7 +350,7 @@ attributs = { desactive, invisiblePdf, memo, suivi }   ← valeurs PAR DÉFAUT (
   **naissance de lignée** (un `ligneeUuid` neuf est généré par champ à
   l'instanciation — §2.1 ; l'`uuid` de bloc est recopié tel quel dans
   l'agencement pour porter ses attributs par bilan).
-- **Profondeur max** : 3 niveaux de blocs sous la section (R2.7), contrôlée à
+- **Profondeur max** : 4 niveaux de blocs sous la section (R2.7), contrôlée à
   l'insertion/au dépôt et au chargement (import d'un fichier d'échange).
 - `version` du format JSON + **migration à la lecture** (convention des modèles
   métier JSON, comme `ScoreDefinition`).
@@ -1131,7 +1131,7 @@ fonction de construction.
 `EnteteElement` est la ligne de libellé de : champ **hors case** (au-dessus de la
 saisie, R2.26), titre de bloc (après le chevron), titre de tableau (visible même
 sans titre dès qu'un attribut est actif ou affichable) et texte fixe (bouton à
-droite). Le bloc colonnes n'en a pas (aucun attribut). La hauteur de ligne est
+droite). Le bloc colonnes n'en a que s'il a un titre (désactivé, invisible PDF). La hauteur de ligne est
 **réservée à 36 px** (taille d'un bouton) pour éviter tout saut vertical au
 survol.
 
@@ -1453,7 +1453,7 @@ shell (plein écran). Les identifiants entiers existants servent à l'en-tête
 12. **Stockage des valeurs hétérogènes (option hybride, §8.1)** : `typeValeur` + `valeurNum` (REAL, projection requêtable des valeurs chiffrées **uniques** — mesure, échelle — pour les courbes) + `valeurData` (JSON pour le reste).
 13. **Score multi-résultats (tâche #5)** : un score contient plusieurs **résultats de score** (`r…`, chacun sa formule, dépendances entre résultats autorisées, références circulaires interdites) et **une** interprétation (simple ou avancée). Valeur de score **entièrement en `valeurData`** (`valeurNum` null) ; suivi par **tableau d'historique** (tous les résultats + interprétation), **pas de courbe** ; interprétation **modifiable par le kiné** à la réalisation.
 14. **Favori de template (R1.11–R1.14)** : colonne dédiée `templates.favori` (hors JSON `structure`), basculée depuis la carte de la liste avec écriture immédiate ; favoris en tête (`ORDER BY favori DESC, nom ASC`) ; non exporté, remis à `false` à la duplication/import ; `schemaVersion` 3.
-15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections affichées une à une via un **navigateur** réordonnable (onglets **ou** rail latéral, à trancher à l'usage — §9.6.1) + boutons **précédente / suivante** en haut et en bas (éditeur **et** réalisation) ; palette à **droite** ; **blocs titrés imbricables** (3 niveaux max) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
+15. **Éditeur de modèle (tâche #6, R2.7–R2.20, §9.1.1, §9.6)** : sections affichées une à une via un **navigateur** réordonnable (onglets **ou** rail latéral, à trancher à l'usage — §9.6.1) + boutons **précédente / suivante** en haut et en bas (éditeur **et** réalisation) ; palette à **droite** ; **blocs titrés imbricables** (4 niveaux max, portés de 3 à 4 sans migration) ; élément **texte** statique (titre/paragraphe, sans lignée), tableau = un champ par case ; structure JSON **récursive** avec `uuid` local par section/bloc/champ et `version` ; **palette latérale** (clic = insertion en dernier, glisser = position de dépôt), permanente ≥ 1100 px sinon tiroir ; glisser-déposer maison (`Draggable`/`DragTarget`).
 16. **Réalisation (tâche #7, §10)** : aucune nouvelle table ; **agencement** en `AgencementBilan` (Dart pur, JSON v1, références `ligneeUuid`, uuid d'élément régénérés, héritage des états calculé) ; **instanciation** par fonction pure réutilisable par l'enrichissement (#8) ; **`DefinitionChamp`** = ligne de `traitement_champs_bilan` (`params_rendu` = JSON complet des params, type = `TypeChamp.name`) ; **valeurs** en familles de stockage (`num`, `texte`, `choix`, `choixMultiple`, `medias`, `bodyChart`, `score`), absence de ligne = non renseigné, options par index.
 17. **Enregistrement automatique (§10.6)** : contrôleur à valeurs observables par champ, file d'écriture sérielle, délais 600 ms (frappe) / 150 ms (discret), flush sur changement de section, cycle de vie et retour ; la date du bilan n'a rien à propager (jointure de la vue).
 18. **Rendu (§10.7)** : extraction de trois dispositions partagées (bloc, tableau, colonnes) plutôt que double mode de `ElementCard` ou duplication ; `ChampApercu` reste inerte ; arbre de saisie dédié.

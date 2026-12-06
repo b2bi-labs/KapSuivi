@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/orthographe/champ_orthographe.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../data/models/score_definition.dart' show SousChampScore;
 import '../../../data/models/template_definition.dart';
 import '../../../data/repositories/fond_body_chart_repository.dart';
 import '../../../data/repositories/score_repository.dart';
 import 'body_chart_apercu.dart';
 import 'echelle_form.dart';
+import 'editeur_textes_rapides.dart';
 import 'element_form_commun.dart';
 import 'score_selecteur.dart';
 
@@ -37,6 +39,13 @@ class _ChampFormState extends ConsumerState<ChampForm> {
   late bool _precision = widget.champ.params['precision'] == true;
   late bool _texteEditable = widget.champ.texteEditable;
 
+  /// Texte long : nombre de lignes et auto-grandissement. Un champ jamais
+  /// réglé garde son comportement d'origine (2 lignes, jusqu'à 4) tant que ces
+  /// réglages ne sont pas touchés.
+  late int _lignes = widget.champ.lignesTexte ?? ChampModele.lignesTexteMin;
+  late bool _autoGrandissement = widget.champ.autoGrandissement;
+  bool _texteLongRegle = false;
+
   /// Paramètres de l'échelle (branche `TypeChamp.echelle`) et sa validité.
   late Map<String, Object?> _echelleParams =
       Map<String, Object?>.from(widget.champ.params);
@@ -47,6 +56,13 @@ class _ChampFormState extends ConsumerState<ChampForm> {
   late String? _fondUuid = widget.champ.fondUuid;
   late final List<ControleurOrthographe> _options = [
     for (final o in widget.champ.options) ControleurOrthographe(text: o.libelle),
+  ];
+
+  /// Aide à la saisie rapide (texte court / long) : option et textes proposés.
+  late bool _aideSaisie = widget.champ.params['aideSaisie'] == true;
+  late final List<ControleurOrthographe> _textesRapides = [
+    for (final t in (widget.champ.params['aideSaisieTextes'] as List? ?? const []))
+      if (t is String) ControleurOrthographe(text: t),
   ];
 
   bool get _estCompact => _type.compactable && _compact;
@@ -66,6 +82,9 @@ class _ChampFormState extends ConsumerState<ChampForm> {
     for (final o in _options) {
       o.dispose();
     }
+    for (final t in _textesRapides) {
+      t.dispose();
+    }
     super.dispose();
   }
 
@@ -74,7 +93,29 @@ class _ChampFormState extends ConsumerState<ChampForm> {
     final params = Map<String, Object?>.from(widget.champ.params)
       ..remove('compact')
       ..remove('precision')
-      ..remove('texteEditable');
+      ..remove('texteEditable')
+      ..remove('lignes')
+      ..remove('autoGrandissement')
+      ..remove('aideSaisie')
+      ..remove('aideSaisieTextes');
+    if (_type.aideSaisieApplicable && _aideSaisie) {
+      // Les lignes vides sont ignorées ; sans aucun texte, l'option n'a pas
+      // d'effet et n'est pas enregistrée.
+      final textes = [
+        for (final t in _textesRapides)
+          if (t.text.trim().isNotEmpty) t.text.trim(),
+      ];
+      if (textes.isNotEmpty) {
+        params['aideSaisie'] = true;
+        params['aideSaisieTextes'] = textes;
+      }
+    }
+    if (_type == TypeChamp.texteLong &&
+        (_texteLongRegle || widget.champ.params.containsKey('lignes'))) {
+      params['lignes'] = _lignes;
+      if (_autoGrandissement) params['autoGrandissement'] = true;
+    }
+    if (_type == TypeChamp.mesure && _precision) params['precision'] = true;
     if (_type.estChoix) {
       params['options'] = [
         for (final o in _options) OptionChamp(libelle: o.text.trim()).toJson(),
@@ -253,11 +294,43 @@ class _ChampFormState extends ConsumerState<ChampForm> {
             decoration: const InputDecoration(
                 labelText: 'Unité (optionnelle)', hintText: 'Ex. mm, °, kg'),
           ),
+          const SizedBox(height: 8),
+          LigneInterrupteur(
+            titre: 'Champ de précision',
+            description: 'Un texte court sous la valeur (ex. « au repos »)',
+            valeur: _precision,
+            onChanged: (v) => setState(() => _precision = v),
+          ),
         ];
       case TypeChamp.texteCourt:
-        return [Text('Saisie sur une ligne.', style: aide)];
+        return [
+          Text('Saisie sur une ligne.', style: aide),
+          const SizedBox(height: 8),
+          ..._aideSaisieEditeur(),
+        ];
       case TypeChamp.texteLong:
-        return [Text('Saisie sur plusieurs lignes.', style: aide)];
+        return [
+          _LignesTexteLong(
+            lignes: _lignes,
+            onChanged: (n) => setState(() {
+              _lignes = n;
+              _texteLongRegle = true;
+            }),
+          ),
+          const SizedBox(height: 8),
+          LigneInterrupteur(
+            titre: 'Auto-grandissement',
+            description: 'Le champ s\'étend au fil de la saisie, sans défiler. '
+                'Sinon sa taille est fixe et le texte défile.',
+            valeur: _autoGrandissement,
+            onChanged: (v) => setState(() {
+              _autoGrandissement = v;
+              _texteLongRegle = true;
+            }),
+          ),
+          const SizedBox(height: 8),
+          ..._aideSaisieEditeur(),
+        ];
       case TypeChamp.photo:
         return [
           Text('Une ou plusieurs images, prises ou importées, stockées '
@@ -296,6 +369,37 @@ class _ChampFormState extends ConsumerState<ChampForm> {
     }
   }
 
+  /// Option « Aide à la saisie rapide » (texte court / long) : interrupteur
+  /// puis, une fois activée, la liste des textes proposés à la saisie.
+  List<Widget> _aideSaisieEditeur() {
+    return [
+      LigneInterrupteur(
+        titre: 'Aide à la saisie rapide',
+        description: 'Des boutons de textes prêts à insérer, sous le champ '
+            'pendant la saisie',
+        valeur: _aideSaisie,
+        onChanged: (v) => setState(() {
+          _aideSaisie = v;
+          // Activée sans texte : une première ligne prête à remplir.
+          if (v && _textesRapides.isEmpty) {
+            _textesRapides.add(ControleurOrthographe());
+          }
+        }),
+      ),
+      if (_aideSaisie) ...[
+        const SizedBox(height: 8),
+        EditeurTextesRapides(
+          textes: _textesRapides,
+          onReordonner: (de, vers) =>
+              setState(() => _textesRapides.insert(vers, _textesRapides.removeAt(de))),
+          onAjouter: () =>
+              setState(() => _textesRapides.add(ControleurOrthographe())),
+          onRetirer: (i) => setState(() => _textesRapides.removeAt(i).dispose()),
+        ),
+      ],
+    ];
+  }
+
   List<Widget> _editeurOptions() {
     return [
       if (_type.compactable)
@@ -309,17 +413,50 @@ class _ChampFormState extends ConsumerState<ChampForm> {
       const SizedBox(height: 8),
       Text('Options', style: Theme.of(context).textTheme.titleSmall),
       const SizedBox(height: 8),
-      for (var i = 0; i < _options.length; i++)
-        Padding(
+      // Options réordonnables : poignée de glisser-déposer à gauche (comme les
+      // règles d'un score). Clé par contrôleur, pour que le texte suive son
+      // option.
+      ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: _options.length,
+        onReorderItem: (from, to) {
+          if (from == to) return;
+          setState(() => _options.insert(to, _options.removeAt(from)));
+        },
+        proxyDecorator: (child, index, animation) => Material(
+          elevation: 6,
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: child,
+        ),
+        itemBuilder: (context, i) => Padding(
+          key: ObjectKey(_options[i]),
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ReorderableDragStartListener(
+                index: i,
+                child: const MouseRegion(
+                  cursor: SystemMouseCursors.grab,
+                  child: Tooltip(
+                    message: 'Glisser pour réorganiser',
+                    child: Padding(
+                      // Aligné sur la ligne de saisie (hors étiquette).
+                      padding: EdgeInsets.fromLTRB(0, 14, 8, 14),
+                      child: Icon(Icons.drag_indicator,
+                          color: AppColors.primaryDark),
+                    ),
+                  ),
+                ),
+              ),
               Expanded(
                 child: ChampOrthographe(
                   child: TextFormField(
                     // La règle de validation dépend du mode compact.
-                    key: ValueKey('option-$i-$_estCompact'),
+                    key: ValueKey('option-$_estCompact'),
                     controller: _options[i],
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     textCapitalization: TextCapitalization.sentences,
@@ -347,6 +484,7 @@ class _ChampFormState extends ConsumerState<ChampForm> {
             ],
           ),
         ),
+      ),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -373,5 +511,59 @@ class _ChampFormState extends ConsumerState<ChampForm> {
           onChanged: (v) => setState(() => _texteEditable = v),
         ),
     ];
+  }
+}
+
+/// Réglage du nombre de lignes d'un texte long : « − N + », de
+/// [ChampModele.lignesTexteMin] à [ChampModele.lignesTexteMax].
+class _LignesTexteLong extends StatelessWidget {
+  const _LignesTexteLong({required this.lignes, required this.onChanged});
+
+  final int lignes;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Nombre de lignes',
+                  style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                'Taille du champ ; le défilement reste actif si la saisie '
+                'est plus longue.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Moins de lignes',
+          icon: const Icon(Icons.remove_circle_outline),
+          onPressed: lignes <= ChampModele.lignesTexteMin
+              ? null
+              : () => onChanged(lignes - 1),
+        ),
+        SizedBox(
+          width: 28,
+          child: Text('$lignes',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium),
+        ),
+        IconButton(
+          tooltip: 'Plus de lignes',
+          icon: const Icon(Icons.add_circle_outline),
+          onPressed: lignes >= ChampModele.lignesTexteMax
+              ? null
+              : () => onChanged(lignes + 1),
+        ),
+      ],
+    );
   }
 }

@@ -135,25 +135,25 @@ void main() {
     await demonter(tester);
   });
 
-  testWidgets('profondeur max : 4e niveau de bloc refusé (R2.7)',
+  testWidgets('profondeur max : 5e niveau de bloc refusé (R2.7)',
       (tester) async {
     final uuid = await monter(tester);
     await cliquer(tester, 'Bloc titré');
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < 3; i++) {
       // Le bloc vide le plus profond reçoit un nouveau bloc.
       await glisser(
           tester, entree('Bloc titré'), tester.getCenter(find.text(blocVide)));
     }
-    expect(find.text('Bloc'), findsNWidgets(3));
+    expect(find.text('Bloc'), findsNWidgets(4));
 
-    // Un 4e niveau est refusé : rien n'est inséré.
+    // Un 5e niveau est refusé : rien n'est inséré.
     await glisser(
         tester, entree('Bloc titré'), tester.getCenter(find.text(blocVide)));
-    expect(find.text('Bloc'), findsNWidgets(3));
+    expect(find.text('Bloc'), findsNWidgets(4));
     expect(find.text(blocVide), findsOneWidget);
 
     final def = await brouillonSauvegarde(tester, uuid);
-    expect(def.sections.single.elements.single.hauteurBlocs, 3);
+    expect(def.sections.single.elements.single.hauteurBlocs, 4);
     await demonter(tester);
   });
 

@@ -268,18 +268,49 @@ class _ElementSaisieState extends State<ElementSaisie> {
   // ── Colonnes ──────────────────────────────────────────────────────────────
 
   Widget _colonnes(ColonnesBilan col) {
-    return Padding(
+    // Désactivé (titre obligatoire) : titre et bouton de réactivation seuls, le
+    // contenu n'est pas construit (valeurs conservées), comme un tableau.
+    final contenu = col.desactive && col.avecTitre
+        ? Opacity(
+            opacity: 0.45,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(col.titre,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 8),
+                _barre(col),
+              ],
+            ),
+          )
+        : DispositionColonnes(
+            colonnes: colonnesEnModele(col),
+            suffixe: col.avecTitre ? _barre(col) : null,
+            colonne: (context, i) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final el in col.colonnes[i])
+                  ElementSaisie(
+                      key: ValueKey(el.uuid), controleur: _c, element: el),
+              ],
+            ),
+          );
+    final padded = Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-      child: DispositionColonnes(
-        colonnes: colonnesEnModele(col),
-        colonne: (context, i) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final el in col.colonnes[i])
-              ElementSaisie(
-                  key: ValueKey(el.uuid), controleur: _c, element: el),
-          ],
-        ),
+      child: contenu,
+    );
+    // Sans titre : mise en page pure, ni survol ni sélection propres.
+    if (!col.avecTitre) return padded;
+    return MouseRegion(
+      onEnter: (_) => _survol.value = true,
+      onExit: (_) => _survol.value = false,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (ev) => _c.selectionner(col.uuid, pointeur: ev.pointer),
+        child: padded,
       ),
     );
   }

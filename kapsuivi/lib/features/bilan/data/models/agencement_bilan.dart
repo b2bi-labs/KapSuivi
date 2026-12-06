@@ -353,7 +353,14 @@ sealed class ElementBilan {
             Attribut.invisiblePdf => t.copyWith(invisiblePdf: valeur),
             _ => t,
           },
-        ColonnesBilan() => this,
+        // Sans titre, un bloc colonnes n'a pas d'attribut (R2.43).
+        ColonnesBilan c => !c.avecTitre
+            ? c
+            : switch (a) {
+                Attribut.desactive => c.copyWith(desactive: valeur),
+                Attribut.invisiblePdf => c.copyWith(invisiblePdf: valeur),
+                _ => c,
+              },
       };
 
   static ElementBilan fromJson(Map<String, dynamic> json) {
@@ -637,26 +644,32 @@ class TableauBilan extends ElementBilan {
       );
 }
 
-/// Bloc colonnes : mise en page pure, **aucun attribut** (R2.43). Chaque
-/// colonne est une liste de champs et de textes, jamais de bloc.
+/// Bloc colonnes : mise en page. Chaque colonne est une liste de champs et de
+/// textes, jamais de bloc. Les attributs [desactive] et [invisiblePdf] ne
+/// s'appliquent que si le bloc a un titre (R2.43) ; sans titre ils restent
+/// faux (l'instanciation ne les pose pas).
 class ColonnesBilan extends ElementBilan {
   const ColonnesBilan({
     required this.uuid,
     this.titre = '',
     this.colonnes = const [],
+    this.desactive = false,
+    this.invisiblePdf = false,
   });
 
   @override
   final String uuid;
   final String titre;
   final List<List<ElementBilan>> colonnes;
+  @override
+  final bool desactive;
+  @override
+  final bool invisiblePdf;
 
   int get nbColonnes => colonnes.length;
 
-  @override
-  bool get desactive => false;
-  @override
-  bool get invisiblePdf => false;
+  /// Le bloc porte un titre : seul cas où il a des attributs.
+  bool get avecTitre => titre.trim().isNotEmpty;
 
   factory ColonnesBilan.fromJson(Map<String, dynamic> json) => ColonnesBilan(
         uuid: json['uuid'] as String,
@@ -665,28 +678,43 @@ class ColonnesBilan extends ElementBilan {
           for (final c in (json['colonnes'] as List? ?? const []))
             ElementBilan.listeFromJson(c),
         ],
+        desactive: json['desactive'] as bool? ?? false,
+        invisiblePdf: json['invisiblePdf'] as bool? ?? false,
       );
 
+  /// Les attributs ne sont écrits que s'ils sont vrais : un bloc sans attribut
+  /// garde le JSON d'avant leur introduction.
   @override
   Map<String, dynamic> toJson() => {
         'kind': 'colonnes',
         'uuid': uuid,
         'titre': titre,
+        if (desactive) 'desactive': true,
+        if (invisiblePdf) 'invisiblePdf': true,
         'colonnes': [
           for (final c in colonnes) [for (final e in c) e.toJson()],
         ],
       };
 
-  ColonnesBilan copyWith({List<List<ElementBilan>>? colonnes}) => ColonnesBilan(
+  ColonnesBilan copyWith({
+    List<List<ElementBilan>>? colonnes,
+    bool? desactive,
+    bool? invisiblePdf,
+  }) =>
+      ColonnesBilan(
         uuid: uuid,
         titre: titre,
         colonnes: colonnes ?? this.colonnes,
+        desactive: desactive ?? this.desactive,
+        invisiblePdf: invisiblePdf ?? this.invisiblePdf,
       );
 
   @override
   ColonnesBilan copierAvecNouveauxIds(GenerateurId genererId) => ColonnesBilan(
         uuid: genererId(),
         titre: titre,
+        desactive: desactive,
+        invisiblePdf: invisiblePdf,
         colonnes: [
           for (final c in colonnes)
             [for (final e in c) e.copierAvecNouveauxIds(genererId)],

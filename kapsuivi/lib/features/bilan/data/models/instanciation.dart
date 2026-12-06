@@ -129,6 +129,9 @@ class _Instancieur {
         ColonnesModele c => ColonnesBilan(
             uuid: genererId(),
             titre: c.titre,
+            // `attributs` est vide sans titre (R2.43).
+            desactive: c.attributs.desactive,
+            invisiblePdf: c.attributs.invisiblePdf,
             colonnes: [
               for (final col in c.colonnes) [for (final x in col) element(x)],
             ],

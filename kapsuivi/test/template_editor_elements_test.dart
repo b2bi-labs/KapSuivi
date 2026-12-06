@@ -235,6 +235,216 @@ void main() {
     await demonter(tester);
   });
 
+  testWidgets('choix : les options se réordonnent par la poignée',
+      (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Choix'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Option 1'), 'Alpha');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Option 2'), 'Beta');
+    // Glisse la première option sous la seconde.
+    final poignee = find.byTooltip('Glisser pour réorganiser');
+    expect(poignee, findsNWidgets(2));
+    final geste = await tester.startGesture(tester.getCenter(poignee.first));
+    for (var i = 0; i < 12; i++) {
+      await geste.moveBy(const Offset(0, 12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await geste.up();
+    await tester.pumpAndSettle();
+
+    // Le texte suit son option, la numérotation suit la position.
+    expect(
+        tester
+            .widget<TextFormField>(find.widgetWithText(TextFormField, 'Option 1'))
+            .controller!
+            .text,
+        'Beta');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ChampModele;
+    expect(c.options.map((o) => o.libelle), ['Beta', 'Alpha']);
+    await demonter(tester);
+  });
+
+  testWidgets('texte court : aide à la saisie rapide, textes réordonnables',
+      (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Texte court'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+
+    // Désactivée : pas de liste.
+    expect(find.text('Textes proposés'), findsNothing);
+    await tester.tap(find.text('Aide à la saisie rapide'));
+    await tester.pumpAndSettle();
+    // Activée : une première ligne prête à remplir.
+    expect(find.widgetWithText(TextFormField, 'Texte 1'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Texte 1'), 'Douleur');
+    await tester.tap(find.text('Ajouter un texte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Texte 2'), 'au repos');
+    await tester.tap(find.text('Ajouter un texte')); // ligne vide : ignorée
+    await tester.pumpAndSettle();
+
+    // Réordonne : la première ligne passe sous la deuxième.
+    final poignee = find.byTooltip('Glisser pour réorganiser');
+    final geste = await tester.startGesture(tester.getCenter(poignee.first));
+    for (var i = 0; i < 12; i++) {
+      await geste.moveBy(const Offset(0, 12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await geste.up();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ChampModele;
+    expect(c.aideSaisie, isTrue);
+    expect(c.textesAideSaisie, ['au repos', 'Douleur']);
+    await demonter(tester);
+  });
+
+  testWidgets('aide à la saisie rapide sans texte : non enregistrée',
+      (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Texte long'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aide à la saisie rapide'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ChampModele;
+    expect(c.aideSaisie, isFalse);
+    expect(c.params.containsKey('aideSaisie'), isFalse);
+    expect(c.params.containsKey('aideSaisieTextes'), isFalse);
+    await demonter(tester);
+  });
+
+  testWidgets('texte long : nombre de lignes et auto-grandissement',
+      (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Texte long'));
+    await tester.pumpAndSettle();
+    // Jamais réglé : 2 lignes, extensible jusqu'à 4.
+    TextField apercu() => tester.widget<TextField>(find.byType(TextField).last);
+    expect((apercu().minLines, apercu().maxLines), (2, 4));
+
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Plus de lignes'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Plus de lignes'));
+    await tester.pumpAndSettle();
+    expect(find.text('4'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    // Taille fixe de 4 lignes (le défilement prend le relais).
+    expect((apercu().minLines, apercu().maxLines), (4, 4));
+
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto-grandissement'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect((apercu().minLines, apercu().maxLines), (4, null));
+
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ChampModele;
+    expect(c.lignesTexte, 4);
+    expect(c.autoGrandissement, isTrue);
+    await demonter(tester);
+  });
+
+  testWidgets('mesure : option « Champ de précision »', (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Mesure'));
+    await tester.pumpAndSettle();
+    expect(find.text('Précision'), findsNothing);
+
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Champ de précision'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Précision'), findsOneWidget);
+
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ChampModele;
+    expect(c.precision, isTrue);
+    await demonter(tester);
+  });
+
+  testWidgets('colonnes : attributs proposés seulement avec un titre',
+      (tester) async {
+    // Police de test (Ahem, très large) : la rangée Supprimer / Enregistrer du
+    // modal de 420 px déborde ici, pas avec Roboto.
+    final ancien = FlutterError.onError;
+    FlutterError.onError = (d) {
+      if (d.exceptionAsString().contains('overflowed')) return;
+      ancien?.call(d);
+    };
+    addTearDown(() => FlutterError.onError = ancien);
+    final uuid = await monter(tester);
+    await tester.tap(entree('Colonnes'));
+    await tester.pumpAndSettle();
+    // Sans titre : aucune bascule d'attribut.
+    expect(find.byTooltip(Attribut.desactive.aide(bloc: true)), findsNothing);
+
+    await tester.tap(find.byTooltip('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Titre (optionnel)'), 'Genou');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(Attribut.desactive.aide(bloc: true)), findsOneWidget);
+    expect(find.byTooltip(Attribut.invisiblePdf.aide(bloc: true)),
+        findsOneWidget);
+    expect(find.byTooltip(Attribut.memo.aide(bloc: true)), findsNothing);
+
+    await tester.tap(find.byTooltip(Attribut.invisiblePdf.aide(bloc: true)));
+    await tester.pumpAndSettle();
+    await sauvegarder(tester);
+    final c = (await elementsEnBase(tester, uuid)).single as ColonnesModele;
+    expect(c.titre, 'Genou');
+    expect(c.attributs.invisiblePdf, isTrue);
+    await demonter(tester);
+  });
+
+  testWidgets('colonnes : un bloc titré s\'insère dans une colonne',
+      (tester) async {
+    final uuid = await monter(tester);
+    await tester.tap(entree('Colonnes'));
+    await tester.pumpAndSettle();
+    // Colonne sélectionnée (clic sur sa zone vide), puis insertion du bloc.
+    await tester.tap(find.text('Colonne vide').first);
+    await tester.pumpAndSettle();
+    await tester.tap(entree('Bloc titré'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bloc'), findsOneWidget);
+
+    await sauvegarder(tester);
+    final col = (await elementsEnBase(tester, uuid)).single as ColonnesModele;
+    expect(col.colonnes[0].single, isA<BlocModele>());
+    expect(col.colonnes[1], isEmpty);
+    await demonter(tester);
+  });
+
   testWidgets('attributs : boutons bascule de l\'en-tête, selon le type',
       (tester) async {
     final uuid = await monter(tester);

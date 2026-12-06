@@ -5,6 +5,8 @@ import '../../../../../core/orthographe/champ_orthographe.dart';
 import '../../../data/models/template_definition.dart';
 import '../../../data/models/valeur_champ.dart';
 import 'controleur_bilan.dart';
+import 'insertion_texte.dart';
+import 'volet_saisie_rapide.dart';
 
 /// Zone de texte **liée** à une valeur externe, sans jamais écraser la frappe.
 ///
@@ -22,16 +24,23 @@ class ZoneTexteLiee extends StatefulWidget {
     this.decoration = const InputDecoration(isDense: true),
     this.style,
     this.actif = true,
+    this.aideSaisie = const [],
   });
 
   /// Texte à afficher quand la zone n'est pas en cours de frappe.
   final String valeur;
   final ValueChanged<String> onChanged;
   final int minLignes;
-  final int maxLignes;
+
+  /// Null : le champ s'étend sans limite (auto-grandissement).
+  final int? maxLignes;
   final InputDecoration decoration;
   final TextStyle? style;
   final bool actif;
+
+  /// Textes de l'**aide à la saisie rapide** : un volet de boutons apparaît
+  /// sous la zone tant qu'elle a le focus (vide : pas de volet).
+  final List<String> aideSaisie;
 
   @override
   State<ZoneTexteLiee> createState() => _ZoneTexteLieeState();
@@ -42,10 +51,30 @@ class _ZoneTexteLieeState extends State<ZoneTexteLiee> {
       ControleurOrthographe(text: widget.valeur);
   final FocusNode _focus = FocusNode();
 
+  /// Ajoute l'espace manquante si la frappe reprend juste après un bouton.
+  final EspaceApresInsertion _espace = EspaceApresInsertion();
+
+  /// Le champ (ou un de ses descendants) a le focus : le volet est affiché.
+  bool _focusDans = false;
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(_surFocus);
+  }
+
+  /// Insère [ajout] au curseur, place le curseur à la fin du texte inséré et
+  /// rend le focus au champ. Une modification faite par le contrôleur ne
+  /// passe pas par `onChanged` : on le déclenche ici.
+  void _inserer(String ajout) {
+    final r = insererTexte(_texte.value, ajout);
+    _texte.value = TextEditingValue(
+      text: r.texte,
+      selection: TextSelection.collapsed(offset: r.curseur),
+    );
+    _espace.armer(r.curseur);
+    _focus.requestFocus();
+    widget.onChanged(r.texte);
   }
 
   @override
@@ -72,8 +101,10 @@ class _ZoneTexteLieeState extends State<ZoneTexteLiee> {
 
   @override
   Widget build(BuildContext context) {
-    final multiligne = widget.maxLignes > 1;
-    return ChampOrthographe(
+    final max = widget.maxLignes;
+    final multiligne = max == null || max > 1 || widget.minLignes > 1;
+    final aide = widget.aideSaisie.isNotEmpty;
+    final champ = ChampOrthographe(
       child: TextField(
         controller: _texte,
         focusNode: _focus,
@@ -86,14 +117,43 @@ class _ZoneTexteLieeState extends State<ZoneTexteLiee> {
         textInputAction: multiligne ? TextInputAction.newline : null,
         decoration: widget.decoration,
         contextMenuBuilder: menuContextuelOrthographe,
+        inputFormatters: aide ? [_espace] : null,
         onChanged: widget.onChanged,
+      ),
+    );
+    if (!aide) return champ;
+
+    // Volet de saisie rapide sous le champ, tant que celui-ci a le focus. Il
+    // n'est pas au-dessus (le champ descendrait sous le doigt à l'ouverture)
+    // ni fixé en bas de l'écran (masqué par le clavier sur tablette).
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) {
+        if (f != _focusDans) setState(() => _focusDans = f);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          champ,
+          AnimatedSize(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.topCenter,
+            child: _focusDans
+                ? VoletSaisieRapide(
+                    textes: widget.aideSaisie, onInserer: _inserer)
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Saisie d'un champ **texte court** ou **texte long** (2 lignes, jusqu'à 4
-/// avant de défiler). Écriture à la frappe (délai `frappe`).
+/// Saisie d'un champ **texte court** ou **texte long**. Le texte long suit la
+/// taille du modèle ([ChampModele.dimensionTexteLong]) : taille fixe avec
+/// défilement, ou auto-grandissement sans défilement. Écriture à la frappe
+/// (délai `frappe`).
 class TexteSaisie extends StatelessWidget {
   const TexteSaisie({
     super.key,
@@ -107,12 +167,14 @@ class TexteSaisie extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final long = champ.type == TypeChamp.texteLong;
+    final taille = champ.dimensionTexteLong;
     return ValueListenableBuilder<ValeurChamp?>(
       valueListenable: controleur.valeur(champ.uuid),
       builder: (context, valeur, _) => ZoneTexteLiee(
         valeur: valeur is ValeurTexte ? valeur.texte : '',
-        minLignes: long ? 2 : 1,
-        maxLignes: long ? 4 : 1,
+        minLignes: long ? taille.min : 1,
+        maxLignes: long ? taille.max : 1,
+        aideSaisie: champ.textesAideSaisie,
         onChanged: (t) => controleur.ecrire(champ.uuid, ValeurTexte(t),
             urgence: UrgenceEcriture.frappe),
       ),
@@ -184,11 +246,24 @@ class _MesureSaisieState extends State<MesureSaisie> {
     if (_erreur) setState(() => _erreur = false);
   }
 
+  /// Précision courante (texte libre complétant la valeur), vide si absente.
+  String _precision() {
+    final v = _valeur.value;
+    return v is ValeurNombre ? (v.precision ?? '') : '';
+  }
+
   void _surSaisie(String t) {
     final uuid = widget.champ.uuid;
+    final precision = _precision();
     if (t.trim().isEmpty) {
       if (_erreur) setState(() => _erreur = false);
-      widget.controleur.ecrire(uuid, null, urgence: UrgenceEcriture.frappe);
+      // Une précision déjà saisie survit à l'effacement de la valeur.
+      widget.controleur.ecrire(
+          uuid,
+          precision.trim().isEmpty
+              ? null
+              : ValeurNombre(null, precision: precision),
+          urgence: UrgenceEcriture.frappe);
       return;
     }
     final n = lireNombre(t);
@@ -197,8 +272,19 @@ class _MesureSaisieState extends State<MesureSaisie> {
       return;
     }
     if (_erreur) setState(() => _erreur = false);
-    widget.controleur
-        .ecrire(uuid, ValeurNombre(n), urgence: UrgenceEcriture.frappe);
+    widget.controleur.ecrire(uuid, ValeurNombre(n, precision: precision),
+        urgence: UrgenceEcriture.frappe);
+  }
+
+  void _surPrecision(String t) {
+    // Valeur numérique : celle de la dernière saisie valide (un texte non
+    // convertible n'a rien écrit).
+    final v = _valeur.value;
+    final n = v is ValeurNombre ? v.valeur : null;
+    widget.controleur.ecrire(
+        widget.champ.uuid,
+        t.trim().isEmpty && n == null ? null : ValeurNombre(n, precision: t),
+        urgence: UrgenceEcriture.frappe);
   }
 
   @override
@@ -213,7 +299,7 @@ class _MesureSaisieState extends State<MesureSaisie> {
   @override
   Widget build(BuildContext context) {
     final unite = widget.champ.unite;
-    return TextField(
+    final champ = TextField(
       controller: _texte,
       focusNode: _focus,
       keyboardType: const TextInputType.numberWithOptions(
@@ -232,6 +318,26 @@ class _MesureSaisieState extends State<MesureSaisie> {
         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       ),
       onChanged: _surSaisie,
+    );
+    if (!widget.champ.precision) return champ;
+    // Précision facultative sous la valeur (comme l'échelle).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        champ,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: ValueListenableBuilder<ValeurChamp?>(
+            valueListenable: _valeur,
+            builder: (context, _, _) => ZoneTexteLiee(
+              valeur: _precision(),
+              decoration: const InputDecoration(
+                  labelText: 'Précision', isDense: true),
+              onChanged: _surPrecision,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

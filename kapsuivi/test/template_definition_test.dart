@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kapsuivi/features/bilan/data/models/template_definition.dart';
 
@@ -243,38 +245,46 @@ void main() {
           [a.uuid, c.uuid, b.uuid]);
     });
 
-    test('blocs imbriqués jusqu\'à 3 niveaux, refus au-delà (R2.7)', () {
+    test('blocs imbriqués jusqu\'à 4 niveaux, refus au-delà (R2.7)', () {
       var def = TemplateDefinition.nouveau(genererId: id);
       final s = def.sections.single.uuid;
       final b1 = BlocModele.nouveau(genererId: id);
       final b2 = BlocModele.nouveau(genererId: id);
       final b3 = BlocModele.nouveau(genererId: id);
+      final b4 = BlocModele.nouveau(genererId: id);
       def = def
           .insererEnDernier(b1, s)
           .inserer(b2, DansConteneur(b1.uuid))
-          .inserer(b3, DansConteneur(b2.uuid));
+          .inserer(b3, DansConteneur(b2.uuid))
+          .inserer(b4, DansConteneur(b3.uuid));
       expect(def.niveauConteneur(b2.uuid), 2);
       expect(def.niveauConteneur(b3.uuid), 3);
+      expect(def.niveauConteneur(b4.uuid), 4);
+      expect(def.problemes().where((p) => p.contains('niveaux')), isEmpty);
 
-      // Un tableau compte comme un bloc : admis au niveau 3…
-      expect(
-          def.verifierInsertion(
-              TableauModele.nouveau(genererId: id), DansConteneur(b2.uuid)),
-          isNull);
-
-      // …mais aucun bloc (titré ou tableau) au 4e niveau.
-      final b4 = BlocModele.nouveau(genererId: id);
-      expect(def.verifierInsertion(b4, DansConteneur(b3.uuid)),
-          RefusInsertion.profondeurMax);
+      // Un tableau compte comme un bloc : admis au niveau 4…
       expect(
           def.verifierInsertion(
               TableauModele.nouveau(genererId: id), DansConteneur(b3.uuid)),
+          isNull);
+
+      // …mais aucun bloc (titré ou tableau) au 5e niveau.
+      final b5 = BlocModele.nouveau(genererId: id);
+      expect(def.verifierInsertion(b5, DansConteneur(b4.uuid)),
           RefusInsertion.profondeurMax);
-      expect(() => def.inserer(b4, DansConteneur(b3.uuid)),
-          throwsA(isA<InsertionInvalideException>()));
-      // Un champ reste admis dans un bloc de niveau 3.
       expect(
-          def.verifierInsertion(champ(TypeChamp.mesure), DansConteneur(b3.uuid)),
+          def.verifierInsertion(
+              TableauModele.nouveau(genererId: id), DansConteneur(b4.uuid)),
+          RefusInsertion.profondeurMax);
+      expect(
+          def.verifierInsertion(
+              ColonnesModele.nouveau(genererId: id), DansConteneur(b4.uuid)),
+          RefusInsertion.profondeurMax);
+      expect(() => def.inserer(b5, DansConteneur(b4.uuid)),
+          throwsA(isA<InsertionInvalideException>()));
+      // Un champ reste admis dans un bloc de niveau 4.
+      expect(
+          def.verifierInsertion(champ(TypeChamp.mesure), DansConteneur(b4.uuid)),
           isNull);
     });
 
@@ -287,10 +297,96 @@ void main() {
       def = def.inserer(BlocModele.nouveau(genererId: id), DansConteneur(b.uuid));
       def = def.inserer(BlocModele.nouveau(genererId: id),
           DansConteneur((def.trouver(b.uuid) as BlocModele).elements.single.uuid));
-      // b a une hauteur de 3 : il ne peut pas entrer dans `hote` (niveau 1).
-      expect(def.trouver(b.uuid)!.hauteurBlocs, 3);
+      def = def.inserer(
+          BlocModele.nouveau(genererId: id),
+          DansConteneur(((def.trouver(b.uuid) as BlocModele).elements.single
+                  as BlocModele)
+              .elements
+              .single
+              .uuid));
+      // b a une hauteur de 4 : il ne peut pas entrer dans `hote` (niveau 1).
+      expect(def.trouver(b.uuid)!.hauteurBlocs, 4);
       expect(def.verifierInsertion(def.trouver(b.uuid)!, DansConteneur(hote.uuid)),
           RefusInsertion.profondeurMax);
+    });
+
+    test('colonnes titrées : attributs désactivé / invisible PDF (R2.43)', () {
+      final nu = ColonnesModele.nouveau(genererId: id);
+      // Sans titre : mise en page pure, aucun attribut.
+      expect(nu.attributsApplicables, isEmpty);
+      expect(nu.avecAttribut(Attribut.desactive, true).attributs.desactive,
+          isFalse);
+
+      final titre = nu.copyWith(titre: 'Genou');
+      expect(titre.attributsApplicables,
+          [Attribut.desactive, Attribut.invisiblePdf]);
+      final actif = titre.avecAttribut(Attribut.invisiblePdf, true)
+          as ColonnesModele;
+      expect(actif.attributs.invisiblePdf, isTrue);
+      expect(actif.attributsActifs, [Attribut.invisiblePdf]);
+      // memo / suivi ne s'appliquent pas à un bloc.
+      expect(actif.avecAttribut(Attribut.memo, true), same(actif));
+
+      // JSON : aller-retour, et sans attribut le JSON d'origine est conservé.
+      final relu = ColonnesModele.fromJson(
+          Map<String, dynamic>.from(jsonDecode(jsonEncode(actif.toJson())) as Map));
+      expect(relu.attributs.invisiblePdf, isTrue);
+      expect(titre.toJson().containsKey('attributs'), isFalse);
+
+      // Titre retiré : attributs hors vigueur, conservés pour un retour.
+      final sansTitre = actif.copyWith(titre: '');
+      expect(sansTitre.attributs.invisiblePdf, isFalse);
+      expect(sansTitre.copyWith(titre: 'Genou').attributs.invisiblePdf, isTrue);
+    });
+
+    test('texte long : taille et auto-grandissement', () {
+      ChampModele texte(Map<String, Object?> params) => ChampModele(
+          uuid: 't', type: TypeChamp.texteLong, libelle: 'N', params: params);
+      // Jamais réglé : comportement d'origine (2 lignes, jusqu'à 4).
+      expect(texte({}).dimensionTexteLong, (min: 2, max: 4));
+      // Taille fixe : le défilement prend le relais.
+      expect(texte({'lignes': 6}).dimensionTexteLong, (min: 6, max: 6));
+      // Auto-grandissement : part de N lignes, sans limite.
+      expect(texte({'lignes': 3, 'autoGrandissement': true}).dimensionTexteLong,
+          (min: 3, max: null));
+      // Valeur hors bornes ramenée dans [2 ; 20].
+      expect(texte({'lignes': 99}).lignesTexte, ChampModele.lignesTexteMax);
+      expect(texte({'lignes': 0}).lignesTexte, ChampModele.lignesTexteMin);
+    });
+
+    test('aide à la saisie rapide : textes lus, types et cas vides', () {
+      ChampModele champ(TypeChamp type, Map<String, Object?> params) =>
+          ChampModele(uuid: 'a', type: type, libelle: 'N', params: params);
+      final avec = {
+        'aideSaisie': true,
+        'aideSaisieTextes': [' Douleur ', '', 'au repos', 3],
+      };
+      // Textes nettoyés (espaces, lignes vides, valeurs non texte), dans l'ordre.
+      expect(champ(TypeChamp.texteCourt, avec).textesAideSaisie,
+          ['Douleur', 'au repos']);
+      expect(champ(TypeChamp.texteLong, avec).aideSaisie, isTrue);
+      // Option décochée, sans texte, ou type non concerné : inactive.
+      expect(
+          champ(TypeChamp.texteCourt,
+              {'aideSaisieTextes': ['A']}).aideSaisie,
+          isFalse);
+      expect(
+          champ(TypeChamp.texteCourt,
+              {'aideSaisie': true, 'aideSaisieTextes': <String>[]}).aideSaisie,
+          isFalse);
+      expect(champ(TypeChamp.mesure, avec).aideSaisie, isFalse);
+      expect(champ(TypeChamp.texteCourt, const {}).textesAideSaisie, isEmpty);
+    });
+
+    test('mesure : champ de précision', () {
+      final m = ChampModele(
+          uuid: 'm',
+          type: TypeChamp.mesure,
+          libelle: 'EVA',
+          params: const {'precision': true});
+      expect(m.precision, isTrue);
+      expect(ChampModele.nouveau(TypeChamp.mesure, genererId: id).precision,
+          isFalse);
     });
 
     test('tableau : un champ par case, jamais de bloc ni de texte (R2.8)', () {
@@ -691,11 +787,65 @@ void main() {
       final dest = DansColonne(col.uuid, colonne: 0);
 
       expect(def.verifierInsertion(champ(TypeChamp.score), dest), isNull);
+      // Un bloc titré est admis ; ni tableau ni autre bloc colonnes.
       expect(def.verifierInsertion(BlocModele.nouveau(genererId: id), dest),
+          isNull);
+      expect(
+          def.verifierInsertion(TableauModele.nouveau(genererId: id), dest),
           RefusInsertion.horsChampDansColonne);
       expect(
           def.verifierInsertion(ColonnesModele.nouveau(genererId: id), dest),
           RefusInsertion.horsChampDansColonne);
+    });
+
+    test('bloc titré dans une colonne : niveaux, contenu, déplacement', () {
+      var def = TemplateDefinition.nouveau(genererId: id);
+      final s = def.sections.single.uuid;
+      final col = ColonnesModele.nouveau(genererId: id);
+      final bloc = BlocModele.nouveau(genererId: id);
+      final a = champ(TypeChamp.mesure);
+      def = def
+          .insererEnDernier(col, s)
+          .inserer(bloc, DansColonne(col.uuid, colonne: 1))
+          .inserer(a, DansConteneur(bloc.uuid));
+
+      // Colonnes = niveau 1, bloc dans la colonne = niveau 2.
+      expect(def.niveauConteneur(col.uuid), 1);
+      expect(def.niveauConteneur(bloc.uuid), 2);
+      expect(def.noeud(a.uuid)!.conteneurUuid, bloc.uuid);
+      expect(def.problemes().where((p) => p.contains('niveaux')), isEmpty);
+
+      // La profondeur compte : des blocs imbriqués jusqu'au niveau 4, pas au-delà.
+      final b3 = BlocModele.nouveau(genererId: id);
+      final b4 = BlocModele.nouveau(genererId: id);
+      def = def
+          .inserer(b3, DansConteneur(bloc.uuid))
+          .inserer(b4, DansConteneur(b3.uuid));
+      expect(def.niveauConteneur(b4.uuid), 4);
+      expect(
+          def.verifierInsertion(
+              BlocModele.nouveau(genererId: id), DansConteneur(b4.uuid)),
+          RefusInsertion.profondeurMax);
+      // Un bloc de hauteur 3 ne tient pas dans une colonne de niveau 2.
+      final profond = BlocModele(uuid: 'p', elements: [
+        BlocModele(uuid: 'p2', elements: [BlocModele(uuid: 'p3')]),
+      ]);
+      final colImbriquee = ColonnesModele.nouveau(genererId: id);
+      def = def.inserer(colImbriquee, DansConteneur(bloc.uuid));
+      expect(
+          def.verifierInsertion(
+              profond, DansColonne(colImbriquee.uuid, colonne: 0)),
+          RefusInsertion.profondeurMax);
+
+      // Le bloc de la colonne se déplace (ici, vers l'autre colonne) et se
+      // duplique dans la même colonne, avec son contenu.
+      def = def.deplacer(bloc.uuid, DansColonne(col.uuid, colonne: 0));
+      expect((def.trouver(col.uuid) as ColonnesModele).colonnes[0].single.uuid,
+          bloc.uuid);
+      def = def.dupliquer(bloc.uuid, genererId: id);
+      final colonne0 = (def.trouver(col.uuid) as ColonnesModele).colonnes[0];
+      expect(colonne0, hasLength(2));
+      expect((colonne0[1] as BlocModele).elements, isNotEmpty);
     });
 
     test('dupliquer un champ de colonne : copie dans la même colonne', () {
