@@ -40,19 +40,27 @@ class DispositionBloc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 8, 6),
+      padding: const EdgeInsets.fromLTRB(2, 2, 2, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              // Zone réduite (30 × 36 px au lieu de 40 × 40), intermédiaire :
+              // le chevron ne creuse pas une grande marge à gauche, surtout
+              // imbriqué, et reste facile à toucher.
               IconButton(
                 tooltip: replie ? 'Déplier' : 'Replier',
                 visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                iconSize: 24,
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 36),
                 icon: Icon(replie ? Icons.chevron_right : Icons.expand_more,
                     color: AppColors.primary),
                 onPressed: onBasculerRepli,
               ),
+              const SizedBox(width: 2),
               Expanded(
                 child: Row(
                   children: [
@@ -86,7 +94,7 @@ class DispositionBloc extends StatelessWidget {
             // (qui survient si un conteneur opaque s'intercale entre le
             // ListTile et le Material le plus proche).
             Padding(
-              padding: const EdgeInsets.only(left: 18, top: 2),
+              padding: const EdgeInsets.only(left: 2, top: 2),
               child: Material(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.cardDark
@@ -96,7 +104,7 @@ class DispositionBloc extends StatelessWidget {
                   side: BorderSide(color: Colors.grey.shade200),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(4),
                   child: enfants.isEmpty
                       ? (vide ?? const SizedBox.shrink())
                       : Column(
