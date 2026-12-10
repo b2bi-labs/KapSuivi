@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="kapsuivi/assets/icons/icon-kapsuivi.png" alt="Logo KapSuivi" width="140">
+</p>
+
 # KapSuivi
 
-**Le suivi de vos patients, sur tablette, smartphone ou ordinateur, sans passer par un service en ligne.**
+**Le suivi de vos patients, sur tablette ou ordinateur, sans passer par un service en ligne.**
 
 KapSuivi est l'application de bilan et de suivi conçue pour les kinésithérapeutes et les professionnels de la rééducation. Elle fonctionne sur Android et sur Windows. Vos dossiers restent sur vos appareils.
 
@@ -23,7 +27,7 @@ KapSuivi est **gratuit et open source**. Il est développé dans un esprit commu
 - **Gestion des patients** : fiche complète, recherche instantanée, alerte en cas de doublon, avatar.
 - **Traitements** : un épisode de soin par traitement, avec tags, clôture et réouverture.
 - **Bibliothèque de bilans** : éditeur visuel de modèles, bibliothèque de scores avec formules et interprétations, fonds de schéma du corps.
-- **Bilans réalisés** : créés à partir d'un bilan existant ou d'un nouveau modèle, enregistrés automatiquement, avec statut et date. Export PDF.
+- **Bilans réalisés** : créés à partir d'un bilan existant ou d'un nouveau modèle, enregistrés automatiquement, avec statut et date. Chaque bilan s'exporte en PDF pour le partager avec les autres professionnels de santé.
 - **Mémo du traitement** : rappel des informations utiles sur le patient, note libre, dernières valeurs relevées.
 - **Suivi** : fil de notes et de photos, mêlé aux événements du traitement.
 - **Documents** : liste des bilans de tous les patients, filtrée par statut et par tags personnalisés, avec des filtres combinables et des recherches favorites.
@@ -40,21 +44,11 @@ KapSuivi est **gratuit et open source**. Il est développé dans un esprit commu
 - **Prescriptions d'exercices** : bibliothèque d'exercices, prescription au patient, export PDF.
 - **Anglais** : traductions préparées, intégration à venir.
 
-## Plateformes
-
-| Plateforme | Statut |
-|---|---|
-| Android (tablette, priorité) | Développement actif |
-| Android (smartphone) | Compatible |
-| Windows | Développement actif |
-
-Certaines fonctions attendent encore des tests sur appareil réel.
-
 ## Licence
 
 KapSuivi est un logiciel libre distribué sous la [GNU Affero General Public License v3.0](LICENSE).
 
-Copyright (C) 2026 baptoubi
+Copyright (C) 2026 Alice et Baptiste M.
 
 Le programme est fourni sans aucune garantie. Le texte complet figure dans le fichier [LICENSE](LICENSE). Les licences des composants tiers sont listées dans `kapsuivi/pubspec.lock` et dans les dossiers `licences/` des composants concernés.
 
