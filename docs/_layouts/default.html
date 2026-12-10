@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <img src="{{ '/assets/img/icon-kapsuivi.png' | relative_url }}" alt="" width="32" height="32">
+      KapSuivi
+    </a>
+    <span class="site-sub">Guide d'utilisation</span>
+  </header>
+  <div class="layout">
+    <nav class="sommaire" aria-label="Sommaire">
+      <ul>
+        {% assign pages_triees = site.pages | sort: 'order' %}
+        {% for p in pages_triees %}
+          {% if p.order %}
+          <li><a href="{{ p.url | relative_url }}" {% if p.url == page.url %}aria-current="page"{% endif %}>{{ p.nav_title | default: p.title }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+    <main class="contenu">
+      {{ content }}
+    </main>
+  </div>
+</body>
+</html>

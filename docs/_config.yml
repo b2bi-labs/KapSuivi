@@ -1,0 +1,6 @@
+title: KapSuivi, guide d'utilisation
+description: Guide d'utilisation de KapSuivi, l'application de bilan et de suivi pour les professionnels de la rééducation.
+lang: fr
+baseurl: "/BilanKine"
+exclude:
+  - README.md
