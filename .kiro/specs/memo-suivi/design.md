@@ -236,7 +236,7 @@ Elle ouvre la modal décrite en §3.2 avec le `patientId` du traitement.
 
 ## 5. Ordre des cartes et onglet
 
-`OngletMemo` affiche les cartes dans l'ordre Rappel patient, Note, Bilan mémo, Suivi (R3.1). Le
+`OngletMemo` affiche les cartes dans l'ordre Bilan mémo, Note, Suivi, Rappel patient (R3.1). La carte Bilan mémo occupe deux colonnes (`ColonnesCartes.nbColonnes`, une seule en écran étroit) et affiche ses valeurs en entier. Le
 masquage se fait carte par carte. La Note n'est jamais masquée (R3.4).
 
 ## 6. Sécurité (esprit HDS)

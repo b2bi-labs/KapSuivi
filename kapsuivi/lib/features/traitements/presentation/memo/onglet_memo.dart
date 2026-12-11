@@ -11,8 +11,8 @@ import 'carte_suivi.dart';
 import 'colonnes_cartes.dart';
 
 /// Onglet **Mémo** d'un traitement (spec `memo-suivi`) : un tableau de bord
-/// rapide en quatre cartes, dans cet ordre : **Rappel patient**, **Note**,
-/// **Bilan mémo**, **Suivi** (R3.1).
+/// rapide en quatre cartes, dans cet ordre : **Bilan mémo**, **Note**, **Suivi**,
+/// **Rappel patient**.
 ///
 /// Une carte sans contenu est **masquée**, sans état vide (R3.3) : Rappel
 /// patient sans champ marqué ni anniversaire proche, Bilan mémo sans valeur,
@@ -60,19 +60,20 @@ class OngletMemo extends ConsumerWidget {
     final notesDuJour = ref.watch(notesDernierJourProvider(uuid));
 
     final cartes = <Widget>[
+      if (bilanMemo.isNotEmpty) CarteBilanMemo(lignes: bilanMemo),
+      CarteNote(traitementUuid: uuid, note: traitement.notesLibres),
+      if (notesDuJour.isNotEmpty)
+        CarteSuivi(notes: notesDuJour, onOuvrir: onOuvrirSuivi),
       if (patient != null && CarteRappelPatient.aContenu(patient, actifs, jour))
         CarteRappelPatient(
             patient: patient, champsActifs: actifs, aujourdhui: jour),
-      CarteNote(traitementUuid: uuid, note: traitement.notesLibres),
-      if (bilanMemo.isNotEmpty) CarteBilanMemo(lignes: bilanMemo),
-      if (notesDuJour.isNotEmpty)
-        CarteSuivi(notes: notesDuJour, onOuvrir: onOuvrirSuivi),
     ];
-
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
       child: ColonnesCartes(
         largeurColonneMin: largeurColonneMin,
+        // Bilan mémo : deux fois plus large que les autres cartes.
+        nbColonnes: [for (final c in cartes) c is CarteBilanMemo ? 2 : 1],
         children: cartes,
       ),
     );

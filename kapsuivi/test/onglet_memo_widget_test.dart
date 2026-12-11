@@ -1,3 +1,4 @@
+import 'dart:math';
 // Onglet Mémo (spec memo-suivi) : structure, masquage des cartes, rappel patient
 // avec anniversaire, bilan mémo, carte Suivi et carte Note (Valider / annuler).
 import 'dart:typed_data';
@@ -289,25 +290,48 @@ void main() {
 
     Rect rect(WidgetTester tester, Type t) => tester.getRect(find.byType(t));
 
-    /// Nombre de colonnes (positions gauches distinctes).
-    int colonnes(WidgetTester tester) =>
-        {for (final t in cartes) rect(tester, t).left.round()}.length;
+    /// Nombre de colonnes, d'après l'étendue des cartes (la carte Bilan mémo
+    /// peut couvrir plusieurs colonnes ; la Note n'en couvre qu'une).
+    int colonnes(WidgetTester tester) {
+      final unite = rect(tester, CarteNote).width;
+      final gauche = cartes.map((t) => rect(tester, t).left).reduce(min);
+      final droite = cartes.map((t) => rect(tester, t).right).reduce(max);
+      return ((droite - gauche + 12) / (unite + 12)).round();
+    }
 
     /// Aucun vide : dans une colonne, chaque carte est à 12 px de la précédente.
     void sansVide(WidgetTester tester) {
-      final parColonne = <int, List<Rect>>{};
-      for (final t in cartes) {
-        final r = rect(tester, t);
-        (parColonne[r.left.round()] ??= []).add(r);
-      }
-      for (final col in parColonne.values) {
-        col.sort((a, b) => a.top.compareTo(b.top));
-        for (var i = 1; i < col.length; i++) {
-          expect(col[i].top - col[i - 1].bottom, closeTo(12, 0.5));
+      // La carte Bilan mémo, sur 2 colonnes si la place le permet, est exclue
+      // du regroupement par colonne ; on vérifie sa largeur et l'absence de
+      // chevauchement.
+      final nb = colonnes(tester);
+      final bilan = rect(tester, CarteBilanMemo);
+      final unite = rect(tester, CarteNote).width;
+      expect(bilan.width, closeTo(nb >= 2 ? 2 * unite + 12 : unite, 0.5));
+      for (var i = 0; i < cartes.length; i++) {
+        for (var j = i + 1; j < cartes.length; j++) {
+          expect(
+              rect(tester, cartes[i]).overlaps(rect(tester, cartes[j])), isFalse,
+              reason: '${cartes[i]} / ${cartes[j]}');
         }
       }
+      // Chaque carte est à 12 px de la carte la plus proche située au-dessus
+      // d'elle dans la même plage horizontale (sauf en première rangée).
+      for (final t in cartes) {
+        final r = rect(tester, t);
+        final dessus = [
+          for (final u in cartes)
+            if (u != t &&
+                rect(tester, u).bottom <= r.top + 0.5 &&
+                rect(tester, u).left < r.right - 0.5 &&
+                rect(tester, u).right > r.left + 0.5)
+              r.top - rect(tester, u).bottom,
+        ];
+        if (dessus.isEmpty) continue;
+        expect(dessus.reduce((m, d) => d < m ? d : m), closeTo(12, 0.5),
+            reason: '$t');
+      }
     }
-
     for (final (largeur, attendues) in [(500.0, 1), (900.0, 2), (1300.0, 3)]) {
       testWidgets('${largeur.toInt()} px : $attendues colonne(s), sans vide',
           (tester) async {
@@ -346,9 +370,9 @@ void main() {
         }
         expect(colonnes(tester), attendues);
         sansVide(tester);
-        // Les cartes restent dans l'ordre de lecture : le Rappel est en
+        // Les cartes restent dans l'ordre de lecture : le Bilan mémo est en
         // première position (haut-gauche).
-        expect(rect(tester, CarteRappelPatient).top,
+        expect(rect(tester, CarteBilanMemo).top,
             lessThanOrEqualTo(rect(tester, CarteNote).top + 0.5));
         // Colonnes équilibrées : la plus haute dépasse la plus basse de moins
         // qu'une carte entière (aucune colonne surchargée).

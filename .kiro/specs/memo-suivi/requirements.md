@@ -48,7 +48,7 @@ une note libre, les dernières valeurs marquées « mémo » issues des bilans, 
 
 #### Acceptance Criteria
 
-1. The onglet Mémo SHALL afficher quatre cartes, dans cet ordre : **Rappel patient**, **Note**, **Bilan mémo**, **Suivi**.
+1. The onglet Mémo SHALL afficher quatre cartes, dans cet ordre : **Bilan mémo**, **Note**, **Suivi**, **Rappel patient**. La carte Bilan mémo est deux fois plus large que les autres (deux colonnes quand la mise en page en compte au moins deux) et affiche chaque valeur en entier, sans troncature.
 2. The onglet Mémo SHALL être l'onglet **Mémo** de la fiche traitement déjà défini (ordre : Mémo, Bilans, Suivi, Exercices).
 3. WHEN une carte n'a aucun contenu à afficher THEN le système SHALL la **masquer** (pas d'état vide). Cas visés : Rappel patient sans champ mémo ni anniversaire dans la fenêtre ; Bilan mémo sans valeur ; Suivi sans note.
 4. The carte **Note** SHALL toujours être affichée, même vide, car elle sert de point d'entrée à la saisie de la note.

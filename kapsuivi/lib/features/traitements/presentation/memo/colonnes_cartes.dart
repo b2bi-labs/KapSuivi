@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -10,6 +11,11 @@ import 'package:flutter/widgets.dart';
 /// dans la colonne **la moins haute à cet instant** (à hauteur égale, la plus à
 /// gauche) : la répartition suit les hauteurs **réelles**, pas une estimation.
 /// Deux cartes d'une même colonne sont séparées de [espace] exactement.
+///
+/// [nbColonnes] (parallèle à `children`, 1 par défaut) permet à une carte de
+/// s'étendre sur plusieurs colonnes (espace compris) : elle est limitée au
+/// nombre de colonnes disponibles (une seule en écran étroit) et placée là où
+/// les colonnes qu'elle couvre sont les moins hautes.
 class ColonnesCartes extends MultiChildRenderObjectWidget {
   const ColonnesCartes({
     super.key,
@@ -17,15 +23,18 @@ class ColonnesCartes extends MultiChildRenderObjectWidget {
     this.largeurColonneMin = 360,
     this.maxColonnes = 3,
     this.espace = 12,
+    this.nbColonnes = const [],
   });
 
   final double largeurColonneMin;
   final int maxColonnes;
   final double espace;
+  final List<int> nbColonnes;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderColonnesCartes(largeurColonneMin, maxColonnes, espace);
+      _RenderColonnesCartes(
+          largeurColonneMin, maxColonnes, espace, nbColonnes);
 
   @override
   void updateRenderObject(
@@ -33,7 +42,8 @@ class ColonnesCartes extends MultiChildRenderObjectWidget {
     renderObject
       ..largeurColonneMin = largeurColonneMin
       ..maxColonnes = maxColonnes
-      ..espace = espace;
+      ..espace = espace
+      ..nbColonnes = nbColonnes;
   }
 }
 
@@ -43,12 +53,13 @@ class _RenderColonnesCartes extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ParentData> {
-  _RenderColonnesCartes(
-      this._largeurColonneMin, this._maxColonnes, this._espace);
+  _RenderColonnesCartes(this._largeurColonneMin, this._maxColonnes,
+      this._espace, this._nbColonnes);
 
   double _largeurColonneMin;
   int _maxColonnes;
   double _espace;
+  List<int> _nbColonnes;
 
   set largeurColonneMin(double v) {
     if (v == _largeurColonneMin) return;
@@ -68,6 +79,12 @@ class _RenderColonnesCartes extends RenderBox
     markNeedsLayout();
   }
 
+  set nbColonnes(List<int> v) {
+    if (listEquals(v, _nbColonnes)) return;
+    _nbColonnes = v;
+    markNeedsLayout();
+  }
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _ParentData) child.parentData = _ParentData();
@@ -79,9 +96,9 @@ class _RenderColonnesCartes extends RenderBox
           .floor()
           .clamp(1, _maxColonnes);
 
-  /// Dispose les enfants ; [mesurer] donne la taille d'un enfant à la largeur
-  /// d'une colonne (réelle ou à sec). [placer] reçoit chaque enfant et sa
-  /// position. Retourne la taille totale.
+  /// Dispose les enfants ; [mesurer] donne la taille d'un enfant à sa largeur
+  /// (réelle ou à sec). [placer] reçoit chaque enfant et sa position.
+  /// Retourne la taille totale.
   Size _disposer(
     BoxConstraints contraintes,
     Size Function(RenderBox enfant, BoxConstraints c) mesurer,
@@ -96,17 +113,36 @@ class _RenderColonnesCartes extends RenderBox
     final vide = List<bool>.filled(n, true);
 
     var enfant = firstChild;
+    var index = 0;
     while (enfant != null) {
-      final taille = mesurer(enfant, BoxConstraints.tightFor(width: largeurColonne));
+      final voulu = index < _nbColonnes.length ? _nbColonnes[index] : 1;
+      final span = voulu.clamp(1, n);
+      final largeurEnfant = span * largeurColonne + (span - 1) * _espace;
+      final taille =
+          mesurer(enfant, BoxConstraints.tightFor(width: largeurEnfant));
+      // Colonne de départ donnant le haut d'arrivée le plus bas possible
+      // (à égalité, la plus à gauche).
       var cible = 0;
-      for (var c = 1; c < n; c++) {
-        if (bas[c] < bas[cible]) cible = c;
+      var hautCible = double.infinity;
+      for (var c = 0; c + span <= n; c++) {
+        var h = 0.0;
+        for (var k = c; k < c + span; k++) {
+          final hk = vide[k] ? 0.0 : bas[k] + _espace;
+          if (hk > h) h = hk;
+        }
+        if (h < hautCible) {
+          hautCible = h;
+          cible = c;
+        }
       }
-      final haut = vide[cible] ? 0.0 : bas[cible] + _espace;
-      placer?.call(enfant, Offset(cible * (largeurColonne + _espace), haut));
-      bas[cible] = haut + taille.height;
-      vide[cible] = false;
+      placer?.call(
+          enfant, Offset(cible * (largeurColonne + _espace), hautCible));
+      for (var k = cible; k < cible + span; k++) {
+        bas[k] = hautCible + taille.height;
+        vide[k] = false;
+      }
       enfant = childAfter(enfant);
+      index++;
     }
     final hauteur = bas.fold<double>(0, (m, b) => b > m ? b : m);
     return contraintes.constrain(Size(largeur, hauteur));

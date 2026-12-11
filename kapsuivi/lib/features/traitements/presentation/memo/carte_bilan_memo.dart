@@ -9,6 +9,10 @@ import 'carte_memo.dart';
 /// marquée mémo, sa **dernière valeur** (bilan ou prise hors bilan), avec la
 /// date et l'origine de cette valeur. Lecture seule, sans action au clic.
 ///
+/// Dans [OngletMemo], cette carte occupe **deux colonnes** (deux fois plus
+/// large que les autres) et chaque valeur est affichée **en entier**, sans
+/// troncature.
+///
 /// Masquée par [OngletMemo] quand aucune lignée n'a de valeur.
 class CarteBilanMemo extends StatelessWidget {
   const CarteBilanMemo({super.key, required this.lignes});
@@ -41,8 +45,6 @@ class CarteBilanMemo extends StatelessWidget {
                   ),
                   Text(
                     resumeValeur(lignes[i].definition, lignes[i].valeur),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 2),
