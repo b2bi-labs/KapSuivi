@@ -97,7 +97,11 @@ Un élément déplacé garde son contenu. Vous pouvez glisser un élément vers 
 ## Mise en forme
 
 ### Texte fixe
+
 
+![Texte fixe : aspect dans le modèle](../../assets/champs/champ-texte-fixe.png){ .champ-img }
+
+![Texte fixe : fenêtre de réglages](../../assets/champs/modal-texte-fixe.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">notes</span> Texte fixe</span>
 
 Un paragraphe de consigne ou d'information. Il ne contient aucune valeur à saisir. Il s'imprime dans le PDF avec sa mise en forme.
@@ -121,7 +125,11 @@ Un texte neuf contient « Texte ». Il n'a pas de style « titre » : pour struc
 Un texte lié affiche le symbole <span class="mi">link</span> à la place de ses attributs : sa visibilité dans le PDF ne se règle plus sur le texte. Si la cible est supprimée ou quitte la section, le texte reprend son propre attribut « Invisible dans le PDF ».
 
 ### Bloc titré
+
 
+![Bloc titré : aspect dans le modèle](../../assets/champs/champ-bloc-titre.png){ .champ-img }
+
+![Bloc titré : fenêtre de réglages](../../assets/champs/modal-bloc-titre.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">view_agenda</span> Bloc titré</span>
 
 Un bloc regroupe des éléments sous un titre. Il s'imbrique (voir l'imbrication maximale plus haut).
@@ -137,7 +145,11 @@ Un bloc regroupe des éléments sous un titre. Il s'imbrique (voir l'imbrication
 - Dans le PDF, le titre s'imprime en couleur, en gras, avec une taille qui diminue avec la profondeur (12, 11, 10,5 puis 10 points). Un bloc sans aucun contenu exporté est omis, titre compris.
 
 ### Colonnes
+
 
+![Colonnes : aspect dans le modèle](../../assets/champs/champ-colonnes.png){ .champ-img }
+
+![Colonnes : fenêtre de réglages](../../assets/champs/modal-colonnes.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">view_column</span> Colonnes</span>
 
 Une mise en page qui place des éléments côte à côte, en colonnes de largeur égale.
@@ -155,7 +167,11 @@ Une mise en page qui place des éléments côte à côte, en colonnes de largeur
 - Dans le PDF, les colonnes s'impriment côte à côte. Une colonne sans rien à exporter est omise et les autres se partagent la largeur.
 
 ### Tableau
+
 
+![Tableau : aspect dans le modèle](../../assets/champs/champ-tableau.png){ .champ-img }
+
+![Tableau : fenêtre de réglages](../../assets/champs/modal-tableau.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">table_chart</span> Tableau</span>
 
 Une grille de lignes et de colonnes, sans en-têtes. Chaque case contient un champ ou un texte fixe, ou reste vide.
@@ -184,7 +200,11 @@ Chaque champ a un **Libellé**, obligatoire (« Libellé obligatoire »). Il s'a
 Dans le PDF, un champ sans valeur affiche « — ».
 
 ### Texte court
+
 
+![Texte court : aspect](../../assets/champs/champ-texte-court.png){ .champ-img }
+
+![Texte court : fenêtre de réglages](../../assets/champs/modal-texte-court.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">short_text</span> Texte court</span>
 
 Une saisie sur une ligne : nom d'une zone, côté, remarque brève.
@@ -203,7 +223,11 @@ Une saisie sur une ligne : nom d'une zone, côté, remarque brève.
 - Le volet se replie et se déplie d'un clic sur son en-tête.
 
 ### Texte long
+
 
+![Texte long : aspect](../../assets/champs/champ-texte-long.png){ .champ-img }
+
+![Texte long : fenêtre de réglages](../../assets/champs/modal-texte-long.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">subject</span> Texte long</span>
 
 Une saisie sur plusieurs lignes : observations, description, conclusion. Dans le PDF, le texte s'imprime justifié.
@@ -218,7 +242,13 @@ Une saisie sur plusieurs lignes : observations, description, conclusion. Dans le
 Tant que vous ne touchez ni au nombre de lignes ni à l'auto-grandissement, le champ garde son comportement d'origine : 2 lignes, qui s'étendent jusqu'à 4 avant de défiler.
 
 ### Mesure
+
 
+![Mesure : aspect](../../assets/champs/champ-mesure.png){ .champ-img }
+
+![Mesure avec champ de précision : aspect](../../assets/champs/champ-mesure-precision.png){ .champ-img }
+
+![Mesure : fenêtre de réglages](../../assets/champs/modal-mesure.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">straighten</span> Mesure</span>
 
 Une valeur numérique, avec une unité fixée dans le modèle (amplitude, force, périmètre).
@@ -235,7 +265,11 @@ Une valeur numérique, avec une unité fixée dans le modèle (amplitude, force,
 - Attributs : les quatre, dont **Suivi**.
 
 ### Échelle
+
 
+![Échelle : aspect](../../assets/champs/champ-echelle.png){ .champ-img }
+
+![Échelle : fenêtre de réglages](../../assets/champs/modal-echelle.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">linear_scale</span> Échelle</span>
 
 Un curseur à pas fixes, pour une douleur sur 10 ou un niveau d'effort. La valeur « non renseigné » est distincte de 0.
@@ -275,7 +309,21 @@ Le formulaire refuse l'enregistrement tant que les réglages sont invalides, et 
 Dans le PDF, l'échelle s'imprime comme à l'écran : valeur colorée, piste aux couleurs des plages avec la poignée, puis minimum et maximum. Attributs : les quatre, dont **Suivi**.
 
 ### Choix
+
 
+![Choix unique (boutons radio) : aspect](../../assets/champs/champ-choix-unique.png){ .champ-img }
+
+![Choix unique avec champ de précision : aspect](../../assets/champs/champ-choix-unique-precision.png){ .champ-img }
+
+![Choix unique compact (bouton segmenté) : aspect](../../assets/champs/champ-choix-unique-compact.png){ .champ-img }
+
+![Choix multiple (cases à cocher) : aspect](../../assets/champs/champ-choix-multiple.png){ .champ-img }
+
+![Choix multiple compact (bouton segmenté) : aspect](../../assets/champs/champ-choix-multiple-compact.png){ .champ-img }
+
+![Liste déroulante : aspect](../../assets/champs/champ-liste-deroulante.png){ .champ-img }
+
+![Choix : fenêtre de réglages](../../assets/champs/modal-choix-unique.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">checklist</span> Choix</span>
 
 Une réponse à choisir parmi des options. La palette n'a qu'une entrée « Choix ». Elle crée un **choix unique** avec le libellé « Choix » et deux options (« Option 1 », « Option 2 »). Le formulaire permet ensuite de changer de type.
@@ -305,7 +353,11 @@ Dans le PDF : « Option — précision » pour un choix unique et une liste dér
 ## Médias
 
 ### Photo
+
 
+![Photo : aspect](../../assets/champs/champ-photo.png){ .champ-img }
+
+![Photo : fenêtre de réglages](../../assets/champs/modal-photo.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">photo_camera</span> Photo</span>
 
 Une ou plusieurs images, stockées chiffrées. Le formulaire ne demande que le **Libellé**.
@@ -323,7 +375,11 @@ Une ou plusieurs images, stockées chiffrées. Le formulaire ne demande que le *
 Dans le PDF, chaque photo s'imprime en 150 × 150 points. Attributs : **Désactivé**, **Invisible dans le PDF** et **Mémo**.
 
 ### Vidéo
+
 
+![Vidéo : aspect](../../assets/champs/champ-video.png){ .champ-img }
+
+![Vidéo : fenêtre de réglages](../../assets/champs/modal-video.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">videocam</span> Vidéo</span>
 
 Le formulaire propose le **Libellé**, avec la mention : « Vidéo courte, stockée chiffrée. Les vidéos ne sont jamais exportées dans le PDF. »
@@ -336,7 +392,11 @@ Le formulaire propose le **Libellé**, avec la mention : « Vidéo courte, stock
 Ces deux champs renvoient à un élément de votre bibliothèque. Un sélecteur s'ouvre à l'insertion, et le libellé du champ prend le nom de l'élément choisi.
 
 ### Score
+
 
+![Score : aspect dans le modèle](../../assets/champs/champ-score.png){ .champ-img }
+
+![Score : fenêtre de réglages](../../assets/champs/modal-score.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">calculate</span> Score</span>
 
 Insère un [score](scores.md) de la bibliothèque : des questions, des résultats calculés et une interprétation.
@@ -356,7 +416,11 @@ Insère un [score](scores.md) de la bibliothèque : des questions, des résultat
 Dans le PDF, le score s'imprime dans un cadre gris clair : résultats, interprétation et commentaire. Quand l'export demande les annexes de scores, un renvoi « Score complet en annexe N » s'ajoute. Attributs : les quatre, dont **Suivi**.
 
 ### Body chart
+
 
+![Body chart : aspect dans le modèle](../../assets/champs/champ-body-chart.png){ .champ-img }
+
+![Body chart : fenêtre de réglages](../../assets/champs/modal-body-chart.png){ .champ-img }
 Palette : <span class="bouton bouton-menu"><span class="mi">accessibility_new</span> Body chart</span>
 
 Un schéma du corps que vous annotez pendant le bilan. Le fond vient de la bibliothèque des [Body charts](body-charts.md).

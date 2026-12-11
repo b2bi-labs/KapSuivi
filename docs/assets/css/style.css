@@ -152,3 +152,13 @@
 .md-typeset img.btn-menu {
   margin: -0.9em 0.1em;
 }
+
+/* Captures d'un champ et de sa fenêtre de réglages (à taille réelle, sans dépasser la page) */
+.md-typeset img.champ-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.6rem 0 1rem;
+  border: 1px solid #bfd8df;
+  border-radius: 8px;
+}

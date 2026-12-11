@@ -1,17 +1,22 @@
-"""Remplace les boutons du guide par de vraies images de ces boutons.
+"""Images générées par l'application dans le guide : boutons et champs.
 
-Dans le Markdown, un bouton s'écrit :
+1. Remplace les boutons du guide par de vraies images de ces boutons. Dans le
+   Markdown, un bouton s'écrit :
 
-    <span class="bouton bouton-plein"><span class="mi">check</span> Créer</span>
+       <span class="bouton bouton-plein"><span class="mi">check</span> Créer</span>
 
-L'icône est en tête ; pour une icône après le libellé, on l'écrit après :
+   L'icône est en tête ; pour une icône après le libellé, on l'écrit après :
 
-    <span class="bouton bouton-texte">Suivant <span class="mi">chevron_right</span></span>
+       <span class="bouton bouton-texte">Suivant <span class="mi">chevron_right</span></span>
 
-Les images sont générées par la vraie application (outil
-kapsuivi/tool/captures_guide, test boutons_test.dart) dans docs/assets/boutons/.
-Si l'image d'un bouton n'existe pas encore, le texte d'origine est conservé et
-le CSS (assets/css/style.css) en dessine une imitation.
+   Les images sont générées par la vraie application (outil
+   kapsuivi/tool/captures_guide, test boutons_test.dart) dans docs/assets/boutons/.
+   Si l'image d'un bouton n'existe pas encore, le texte d'origine est conservé
+   et le CSS (assets/css/style.css) en dessine une imitation.
+
+2. Fixe la largeur des captures de champs (docs/assets/champs/, rendues à 2
+   pixels par pixel logique) : ![alt](chemin/champ-x.png){ .champ-img } devient
+   { .champ-img width="N" }, N étant la moitié de la largeur de l'image.
 
 Ce module sert aussi à l'outil de génération (extraire_boutons.py) : les
 identifiants d'images doivent rester identiques des deux côtés.
@@ -124,5 +129,22 @@ def _html(markdown: str, page, docs_dir: str) -> str:
     return MOTIF.sub(remplace, markdown)
 
 
+CHAMP = re.compile(
+    r"(!\[[^\]]*\]\([^)]*assets/champs/(?P<nom>[\w-]+)\.png\))\{ \.champ-img \}"
+)
+RATIO_CHAMPS = 2
+
+
+def _champs(markdown: str, docs_dir: str) -> str:
+    def remplace(m):
+        chemin = os.path.join(docs_dir, "assets", "champs", m.group("nom") + ".png")
+        taille = _taille_png(chemin) if os.path.exists(chemin) else None
+        if taille is None:
+            return m.group(0)
+        return f'{m.group(1)}{{ .champ-img width="{round(taille[0] / RATIO_CHAMPS)}" }}'
+
+    return CHAMP.sub(remplace, markdown)
+
+
 def on_page_markdown(markdown, page, config, files):
-    return _html(markdown, page, config["docs_dir"])
+    return _champs(_html(markdown, page, config["docs_dir"]), config["docs_dir"])

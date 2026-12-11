@@ -73,6 +73,10 @@ Les libellés, les textes et les interprétations de score bénéficient de la c
 
 ### Question à mesure
 
+
+![Question à mesure : aspect dans l'éditeur](../../assets/champs/score-question-mesure.png){ .champ-img }
+
+![Question à mesure : fenêtre de réglages](../../assets/champs/modal-score-question-mesure.png){ .champ-img }
 Une mesure est un nombre que vous saisissez, par exemple une amplitude en degrés ou une ouverture de bouche en millimètres. Dans la fenêtre, choisissez le segment <span class="bouton bouton-segment actif"><span class="mi">straighten</span> Mesure</span> (sélectionné par défaut pour une nouvelle question).
 
 | Réglage | Effet | Remarques |
@@ -89,6 +93,10 @@ Une mesure non renseignée vaut 0 dans les formules.
 
 ### Question à choix multiple
 
+
+![Question à choix multiple : aspect dans l'éditeur](../../assets/champs/score-question-choix-multiple.png){ .champ-img }
+
+![Question à choix multiple : fenêtre de réglages](../../assets/champs/modal-score-question-choix-multiple.png){ .champ-img }
 Un choix multiple propose des cases à cocher. Chaque option porte une valeur. La valeur de la question est la **somme des valeurs des options cochées**. Choisissez le segment <span class="bouton bouton-segment"><span class="mi">check_box</span> Choix multiple</span>.
 
 | Réglage | Effet | Remarques |
@@ -106,6 +114,12 @@ Aucune case cochée donne 0.
 
 ### Question à choix unique
 
+
+![Question à choix unique : aspect dans l'éditeur](../../assets/champs/score-question-choix-unique.png){ .champ-img }
+
+![Question à choix unique compact : aspect dans l'éditeur](../../assets/champs/score-question-choix-unique-compact.png){ .champ-img }
+
+![Question à choix unique : fenêtre de réglages](../../assets/champs/modal-score-question-choix-unique.png){ .champ-img }
 Un choix unique propose des boutons radio. La valeur de la question est **la valeur de l'option choisie**. Choisissez le segment <span class="bouton bouton-segment"><span class="mi">radio_button_checked</span> Choix unique</span>.
 
 Les réglages sont les mêmes que pour le choix multiple : **Identifiant**, **Libellé**, **Compact**, et la liste des options avec leur **Valeur**. Un clic sur l'option déjà choisie la désélectionne. Dans ce cas la question n'est pas renseignée et vaut 0.
@@ -115,6 +129,14 @@ Les réglages sont les mêmes que pour le choix multiple : **Identifiant**, **Li
 
 ### Texte
 
+
+![Texte de style titre : aspect dans l'éditeur](../../assets/champs/score-texte-titre.png){ .champ-img }
+
+![Texte de style titre : fenêtre de réglages](../../assets/champs/modal-score-texte-titre.png){ .champ-img }
+
+![Texte simple : aspect dans l'éditeur](../../assets/champs/score-texte.png){ .champ-img }
+
+![Texte simple : fenêtre de réglages](../../assets/champs/modal-score-texte.png){ .champ-img }
 Un texte ne se calcule pas. Il sert à donner une consigne, à titrer une partie ou à regrouper des éléments.
 
 | Réglage | Effet |
@@ -130,6 +152,10 @@ Un texte de style **Titre** a un rôle supplémentaire à la réalisation : il o
 
 ### Résultat de score
 
+
+![Résultat de score : aspect dans l'éditeur](../../assets/champs/score-resultat.png){ .champ-img }
+
+![Résultat de score : fenêtre de réglages](../../assets/champs/modal-score-resultat.png){ .champ-img }
 Un résultat est une valeur calculée par une formule. Un score peut en contenir plusieurs. Utilisez <span class="bouton bouton-contour"><span class="mi">functions</span> Résultat de score</span>.
 
 | Réglage | Effet | Remarques |
