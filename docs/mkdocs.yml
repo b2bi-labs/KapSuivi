@@ -1,0 +1,20 @@
+site_name: KapSuivi
+site_description: KapSuivi, l'application de bilan et de suivi pour les professionnels de la rééducation.
+repo_url: https://github.com/b2bi-labs/KapSuivi
+docs_dir: .
+exclude_docs: |
+  mkdocs.yml
+  requirements-docs.txt
+theme:
+  name: material
+  language: fr
+  logo: assets/img/icon-kapsuivi.png
+  favicon: assets/img/icon-kapsuivi.png
+  palette:
+    - scheme: default
+      primary: teal
+      accent: amber
+markdown_extensions:
+  - admonition
+nav:
+  - Présentation: index.md
