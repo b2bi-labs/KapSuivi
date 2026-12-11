@@ -1,9 +1,3 @@
----
-layout: default
-title: Paramètres
-order: 9
----
-
 # Paramètres
 
 L'écran Paramètres regroupe les réglages de l'application.
@@ -12,7 +6,7 @@ L'écran Paramètres regroupe les réglages de l'application.
 
 ## Informations praticien
 
-Vos nom, profession, coordonnées, numéros ADELI et RPPS, et votre signature. Voir [Premiers pas](premiers-pas.html#3-renseigner-vos-informations-de-praticien).
+Vos nom, profession, coordonnées, numéros ADELI et RPPS, et votre signature. Voir [Premiers pas](premiers-pas.md#3-renseigner-vos-informations-de-praticien).
 
 ## Changer le code PIN
 
@@ -43,8 +37,7 @@ Tout se passe sur l'appareil : aucun texte n'est envoyé en ligne. Cette rubriqu
 - **Importer une sauvegarde** : remplace les données de cet appareil. KapSuivi demande une confirmation, puis votre code PIN.
 - **Clé de sauvegarde** : affiche le pass, la fiche imprimable et le QR code associés à votre sauvegarde.
 
-<div class="attention">
-Conservez la fiche de clé de sauvegarde à l'écart de l'appareil. Une sauvegarde ne se restaure qu'avec le pass correspondant.
-</div>
+!!! warning "Conservez votre pass"
+    Conservez la fiche de clé de sauvegarde à l'écart de l'appareil. Une sauvegarde ne se restaure qu'avec le pass correspondant.
 
 <div class="capture">Capture à venir : groupe Sauvegarde et restauration</div>

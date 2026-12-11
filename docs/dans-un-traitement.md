@@ -1,9 +1,3 @@
----
-layout: default
-title: Dans un traitement
-order: 4
----
-
 # Dans un traitement
 
 Ouvrez un traitement pour accéder à ses onglets : **Mémo**, **Bilans**, **Suivi** et **Exercices**.
@@ -32,8 +26,8 @@ L'onglet Suivi fonctionne comme une conversation.
 - Vos **notes** s'affichent à droite. Une note contient un texte, une photo, ou les deux. Vous pouvez la modifier ou la supprimer.
 - Les **événements** s'affichent à gauche, par exemple la création d'un bilan.
 - Sous la conversation, la barre de saisie vous permet d'écrire une note. Le bouton <span class="mi">add_circle_outline</span> ouvre un menu :
-  - **Photo** : ajoute une photo à la note ;
-  - **Prise de mesure** : n'est pas encore disponible.
+    - **Photo** : ajoute une photo à la note ;
+    - **Prise de mesure** : n'est pas encore disponible.
 
 <div class="capture">Capture à venir : onglet Suivi</div>
 
@@ -43,4 +37,4 @@ L'onglet Exercices est affiché, mais il est encore vide. <!-- À VÉRIFIER : pr
 
 ## Bilans
 
-L'onglet Bilans liste tous les bilans du traitement. Le détail de la liste et de la réalisation se trouve dans la rubrique [Bilans](bilans.html).
+L'onglet Bilans liste tous les bilans du traitement. Le détail de la liste et de la réalisation se trouve dans la rubrique [Bilans](bilans.md).

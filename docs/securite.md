@@ -1,10 +1,3 @@
----
-layout: default
-title: Sécurité et confidentialité
-order: 10
-nav_title: Sécurité
----
-
 # Sécurité et confidentialité
 
 Les données de santé de vos patients sont sensibles. KapSuivi est conçu pour les garder chez vous.
@@ -25,14 +18,13 @@ L'application se verrouille :
 
 Pour la reprendre, saisissez votre code PIN, ou utilisez la biométrie si vous l'avez activée.
 
-<div class="attention">
-Ne partagez pas votre code PIN, et ne laissez pas l'application ouverte sur un appareil que d'autres peuvent utiliser.
-</div>
+!!! warning
+    Ne partagez pas votre code PIN, et ne laissez pas l'application ouverte sur un appareil que d'autres peuvent utiliser.
 
 ## Documents exportés
 
-Un PDF de bilan contient les données du patient en clair, contrairement à l'application. Une fois transmis, conservez-le dans un espace sécurisé, ou supprimez-le. Voir [Bilans](bilans.html#exporter-en-pdf).
+Un PDF de bilan contient les données du patient en clair, contrairement à l'application. Une fois transmis, conservez-le dans un espace sécurisé, ou supprimez-le. Voir [Bilans](bilans.md#exporter-en-pdf).
 
 ## Sauvegardes
 
-Une sauvegarde contient vos données. Conservez-la dans un lieu sûr, et gardez la clé de sauvegarde séparée du fichier. Voir [Paramètres](parametres.html#sauvegarde-et-restauration).
+Une sauvegarde contient vos données. Conservez-la dans un lieu sûr, et gardez la clé de sauvegarde séparée du fichier. Voir [Paramètres](parametres.md#sauvegarde-et-restauration).

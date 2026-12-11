@@ -1,9 +1,3 @@
----
-layout: default
-title: Dépannage
-order: 11
----
-
 # Dépannage
 
 ## J'ai oublié mon code PIN
@@ -32,4 +26,4 @@ KapSuivi affiche « Enregistrement impossible ». Relancez la saisie. Si le mess
 
 ## La correction orthographique ne souligne rien
 
-Vérifiez que l'interrupteur est activé dans [Paramètres](parametres.html#correction-orthographique). La correction n'est disponible que sur Android et sur Windows.
+Vérifiez que l'interrupteur est activé dans [Paramètres](parametres.md#correction-orthographique). La correction n'est disponible que sur Android et sur Windows.

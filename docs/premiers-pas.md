@@ -1,9 +1,3 @@
----
-layout: default
-title: Premiers pas
-order: 1
----
-
 # Premiers pas
 
 ## 1. Installer KapSuivi
@@ -23,7 +17,7 @@ Au premier lancement, KapSuivi vous demande de choisir un code PIN de **8 chiffr
 
 <div class="capture">Capture à venir : création du code PIN</div>
 
-Si vous ne vous souvenez plus de votre code PIN, consultez la rubrique [Dépannage](depannage.html).
+Si vous ne vous souvenez plus de votre code PIN, consultez la rubrique [Dépannage](depannage.md).
 
 ## 3. Renseigner vos informations de praticien
 
@@ -45,6 +39,5 @@ La signature figure sur vos PDF. Dans la fiche Informations praticien, section *
 
 <div class="capture">Capture à venir : section Signature</div>
 
-<div class="astuce">
-Une fois ces trois étapes faites, vous pouvez créer votre premier patient : voir [Patients](patients.html).
-</div>
+!!! tip "Astuce"
+    Une fois ces trois étapes faites, vous pouvez créer votre premier patient : voir [Patients](patients.md).

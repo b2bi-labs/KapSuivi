@@ -1,9 +1,3 @@
----
-layout: default
-title: Base Bilan
-order: 6
----
-
 # Base Bilan
 
 La **Base Bilan** est votre bibliothèque personnelle. Elle regroupe vos modèles de bilans, vos scores et vos fonds de schéma du corps. Elle est indépendante des patients : vous la préparez une fois, puis vous l'utilisez pour chaque patient.
@@ -41,7 +35,7 @@ Insérez un élément par un clic ou par glisser-déposer. Chaque élément se m
 
 <div class="capture">Capture à venir : éditeur de modèle, une section ouverte</div>
 
-Le menu <span class="mi">more_vert</span> de l'éditeur propose aussi **Dupliquer** et **Exporter** (voir [Partager des modèles](partage-ksmodele.html)). Ces deux actions demandent d'abord de sauvegarder les modifications en cours.
+Le menu <span class="mi">more_vert</span> de l'éditeur propose aussi **Dupliquer** et **Exporter** (voir [Partager des modèles](partage-ksmodele.md)). Ces deux actions demandent d'abord de sauvegarder les modifications en cours.
 
 ## Scores
 
@@ -64,8 +58,7 @@ Un body chart est un schéma du corps sur lequel vous indiquez une zone de doule
 - Le fond est gardé sur l'appareil sans chiffrement, comme une image ordinaire.
 - Appuyez sur une miniature pour l'ouvrir en grand. Vous pouvez en modifier le nom, ou le **supprimer** de la bibliothèque après confirmation.
 
-<div class="attention">
-Aucun fond n'est livré avec l'application. Importez les vôtres avant de les utiliser dans un modèle.
-</div>
+!!! note "Aucun fond livré"
+    Aucun fond n'est livré avec l'application. Importez les vôtres avant de les utiliser dans un modèle.
 
 <div class="capture">Capture à venir : onglet Body Charts</div>

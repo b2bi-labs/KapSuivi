@@ -1,9 +1,3 @@
----
-layout: default
-title: Patients
-order: 2
----
-
 # Patients
 
 L'écran Patients affiche la liste de tous vos patients, classée par ordre alphabétique (NOM Prénom).
@@ -18,9 +12,8 @@ L'écran Patients affiche la liste de tous vos patients, classée par ordre alph
 
 KapSuivi met le nom en majuscules, et chaque mot du prénom commence par une majuscule.
 
-<div class="attention">
-Avant l'enregistrement, KapSuivi vérifie si un patient porte déjà le même nom, le même prénom et la même date de naissance, ou le même numéro de sécurité sociale. Dans ce cas, il vous demande une confirmation. Vérifiez alors que vous ne créez pas un doublon.
-</div>
+!!! warning "Doublon possible"
+    Avant l'enregistrement, KapSuivi vérifie si un patient porte déjà le même nom, le même prénom et la même date de naissance, ou le même numéro de sécurité sociale. Dans ce cas, il vous demande une confirmation. Vérifiez alors que vous ne créez pas un doublon.
 
 ## Retrouver un patient
 

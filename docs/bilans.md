@@ -1,12 +1,6 @@
----
-layout: default
-title: Bilans
-order: 5
----
-
 # Bilans
 
-Un bilan est le relevé d'un patient à un moment donné. Il se crée à partir d'un modèle, que vous construisez dans [Base Bilan](base-bilan.html).
+Un bilan est le relevé d'un patient à un moment donné. Il se crée à partir d'un modèle, que vous construisez dans [Base Bilan](base-bilan.md).
 
 Deux écrans se suivent : la **liste des bilans** du traitement, puis la **réalisation** d'un bilan, où vous remplissez les sections.
 
@@ -18,13 +12,12 @@ Dans l'onglet Bilans d'un traitement, chaque bilan s'affiche avec son titre, sa 
 
 1. Appuyez sur le bouton <span class="bouton"><span class="mi">add</span> Nouveau bilan</span>, en bas à droite de l'onglet Bilans.
 2. Choisissez l'origine du bilan, dans l'un des deux onglets :
-   - **Depuis un bilan existant** : KapSuivi copie un bilan précédent, avec ses champs et ses valeurs. Le titre devient « {modèle} - Suivi ».
-   - **Depuis un nouveau modèle** : le bilan part d'un modèle vierge. Le titre devient « {modèle} - Initial ».
+    - **Depuis un bilan existant** : KapSuivi copie un bilan précédent, avec ses champs et ses valeurs. Le titre devient « {modèle} - Suivi ».
+    - **Depuis un nouveau modèle** : le bilan part d'un modèle vierge. Le titre devient « {modèle} - Initial ».
 3. Le bilan est créé et s'ouvre aussitôt.
 
-<div class="attention">
-Si le modèle est incomplet, KapSuivi affiche « Modèle incomplet » et liste les points à compléter. Le bilan peut tout de même être créé.
-</div>
+!!! warning "Modèle incomplet"
+    Si le modèle est incomplet, KapSuivi affiche « Modèle incomplet » et liste les points à compléter. Le bilan peut tout de même être créé.
 
 <div class="capture">Capture à venir : formulaire Nouveau bilan</div>
 
@@ -55,7 +48,7 @@ La barre supérieure affiche le statut du bilan. Appuyez dessus pour le changer.
 
 <!-- À VÉRIFIER : ce que signifie chaque statut dans votre pratique. Les libellés sont ceux du code. -->
 
-Le statut sert aussi à retrouver vos bilans dans l'écran [Documents](documents.html).
+Le statut sert aussi à retrouver vos bilans dans l'écran [Documents](documents.md).
 
 ### Enregistrement
 
@@ -67,8 +60,7 @@ Ouvrez le menu <span class="mi">more_vert</span> du bilan, puis choisissez **Exp
 
 Le PDF reprend l'en-tête de vos informations de praticien, les informations du patient et le contenu du bilan.
 
-<div class="attention">
-Le PDF contient les données du patient **en clair**. Envoyez-le par votre messagerie sécurisée, puis supprimez le fichier s'il ne vous est plus utile.
-</div>
+!!! warning "Données en clair"
+    Le PDF contient les données du patient **en clair**. Envoyez-le par votre messagerie sécurisée, puis supprimez le fichier s'il ne vous est plus utile.
 
 <div class="capture">Capture à venir : formulaire d'export PDF</div>

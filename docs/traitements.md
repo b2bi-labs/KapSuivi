@@ -1,9 +1,3 @@
----
-layout: default
-title: Traitements
-order: 3
----
-
 # Traitements
 
 Un **traitement** est un épisode de soin d'un patient, par exemple une rééducation après une opération du genou. Un patient peut avoir plusieurs traitements. Chacun regroupe ses propres mémos, notes, bilans et suivis.
@@ -29,14 +23,12 @@ Dans la barre supérieure du traitement, ouvrez le menu <span class="mi">more_ve
 - **Éditer** : modifie le titre et les tags.
 - **Clôturer** : termine le traitement. Il devient inactif. Vous pouvez le **Réouvrir** à tout moment.
 
-<div class="attention">
-Pensez à clôturer les traitements terminés. Ils restent ainsi séparés de ceux que vous suivez encore.
-</div>
+!!! tip "Astuce"
+    Pensez à clôturer les traitements terminés. Ils restent ainsi séparés de ceux que vous suivez encore.
 
 ## Supprimer un traitement
 
 Dans le même menu, choisissez **Supprimer**. KapSuivi demande une confirmation : « Supprimer ce traitement ? ».
 
-<div class="attention">
-La suppression est définitive. Elle efface aussi **tous les bilans, exercices et notes** du traitement. Faites une sauvegarde avant si vous voulez garder une trace.
-</div>
+!!! warning "Suppression définitive"
+    La suppression est définitive. Elle efface aussi **tous les bilans, exercices et notes** du traitement. Faites une sauvegarde avant si vous voulez garder une trace.

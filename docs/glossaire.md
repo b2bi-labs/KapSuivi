@@ -1,9 +1,3 @@
----
-layout: default
-title: Glossaire
-order: 12
----
-
 # Glossaire
 
 **Bilan**
