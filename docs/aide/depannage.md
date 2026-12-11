@@ -17,7 +17,7 @@ En changeant votre code PIN, KapSuivi peut afficher « La clé de l'appareil est
 
 Au démarrage, KapSuivi n'a pas pu ouvrir vos données : la clé est introuvable (« Données illisibles ») ou la base ne s'ouvre pas avec elle (« Base endommagée »). KapSuivi ne modifie ni ne supprime rien. Fermez et relancez l'application : l'incident est parfois passager.
 
-Si le message revient, seule une sauvegarde permet de récupérer vos données. Munissez-vous du fichier `.ksbak` et de la fiche du pass. Sur Android et sur Windows, l'écran propose <span class="bouton bouton-contour"><span class="mi">delete_forever</span> Réinitialiser les données…</span>. Ce bouton supprime toutes les données de l'appareil, après une confirmation. N'y touchez pas avant d'avoir vérifié que vous avez la sauvegarde et son pass. Relancez ensuite KapSuivi, choisissez un nouveau code PIN, puis importez la sauvegarde depuis <span class="onglet">Paramètres</span>.
+Si le message revient, seule une sauvegarde permet de récupérer vos données. Munissez-vous du fichier `.ksbak` et de la fiche du pass. Sur Android et sur Windows, l'écran propose <span class="bouton bouton-contour"><span class="mi">delete_forever</span> Réinitialiser les données…</span>. Ce bouton supprime toutes les données de l'appareil, après une confirmation. N'y touchez pas avant d'avoir vérifié que vous avez la sauvegarde et son pass. Relancez ensuite KapSuivi, choisissez un nouveau code PIN, puis importez la sauvegarde depuis <span class="onglet"><span class="mi">settings</span> Paramètres</span>.
 
 ## Un fichier de sauvegarde ne s'importe pas
 

@@ -1,6 +1,4 @@
-<div class="logo-accueil" markdown>
-![Logo KapSuivi](assets/img/icon-kapsuivi.png){ width=140 }
-</div>
+<p class="logo-accueil"><img src="assets/img/icon-kapsuivi.png" alt="Logo KapSuivi" width="140" height="140"></p>
 
 # Bienvenue dans KapSuivi
 

@@ -1,5 +1,5 @@
 # Bilans
-Un bilan est le relevé d'un patient à un moment donné. Il se crée à partir d'un modèle, que vous construisez dans [Base Bilan](../configuration/base-bilan.md).
+Un bilan est le relevé d'un patient à un moment donné. Il se crée à partir d'un modèle, que vous construisez dans [Base Bilan](../configuration/base-bilan/index.md).
 
 Deux écrans se suivent : la **liste des bilans** du traitement, puis la **réalisation** d'un bilan, où vous remplissez les sections.
 

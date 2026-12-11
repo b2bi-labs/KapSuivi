@@ -35,7 +35,7 @@ Un PDF de bilan contient les données du patient en clair, contrairement à l'ap
 
 ## Fichiers de modèles
 
-Un fichier `.ksmodele` contient des modèles, des scores et des fonds de schémas, sans donnée de patient. Il n'est pas chiffré. Voir [Partage de modèles](partage-ksmodele.md).
+Un fichier `.ksmodele` contient des modèles, des scores et des fonds de schémas, sans donnée de patient. Il n'est pas chiffré. Voir [Partage de modèles](base-bilan/partage-ksmodele.md).
 
 ## Sauvegardes
 

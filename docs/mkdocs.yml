@@ -4,8 +4,11 @@ repo_url: https://github.com/b2bi-labs/KapSuivi
 docs_dir: .
 exclude_docs: |
   mkdocs.yml
+  hooks/
   requirements-docs.txt
 
+hooks:
+  - hooks/boutons.py
 theme:
   name: material
   language: fr
@@ -46,8 +49,12 @@ nav:
     - Restaurer une sauvegarde: sauvegarde/restaurer.md
   - Configuration:
     - Paramètres: configuration/parametres.md
-    - Base Bilan: configuration/base-bilan.md
-    - Partager des modèles (.ksmodele): configuration/partage-ksmodele.md
+    - Base Bilan:
+      - Vue d'ensemble: configuration/base-bilan/index.md
+      - Modèles de bilan: configuration/base-bilan/modeles.md
+      - Scores: configuration/base-bilan/scores.md
+      - Body charts: configuration/base-bilan/body-charts.md
+      - Partager (.ksmodele): configuration/base-bilan/partage-ksmodele.md
     - Sécurité: configuration/securite.md
   - Aide:
     - Dépannage: aide/depannage.md

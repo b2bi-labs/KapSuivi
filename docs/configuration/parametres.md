@@ -1,6 +1,6 @@
 # Paramètres
 
-L'écran <span class="onglet">Paramètres</span> regroupe les réglages de l'application. Il se compose des groupes **Praticien**, **Sécurité**, **Apparence**, **Saisie** (Android et Windows seulement), **Tags** et **Sauvegarde et restauration**.
+L'écran <span class="onglet"><span class="mi">settings</span> Paramètres</span> regroupe les réglages de l'application. Il se compose des groupes **Praticien**, **Sécurité**, **Apparence**, **Saisie** (Android et Windows seulement), **Tags** et **Sauvegarde et restauration**.
 
 ![Écran Paramètres](../assets/captures/parametres.png){ .capture-img }
 

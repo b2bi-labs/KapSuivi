@@ -13,7 +13,7 @@ Au premier lancement, KapSuivi vous demande de créer un code PIN de **8 chiffre
 
 - Le code est demandé à chaque démarrage de l'application.
 - Après **5 essais erronés**, l'accès est bloqué pendant **15 minutes**.
-- Sur un appareil **Android** compatible, vous pouvez activer la **biométrie** (empreinte ou visage) dans <span class="onglet">Paramètres</span>, avec l'interrupteur **Déverrouillage biométrique**. Elle sert seulement à rouvrir une application déjà lancée et verrouillée. Au démarrage, le code PIN est toujours demandé.
+- Sur un appareil **Android** compatible, vous pouvez activer la **biométrie** (empreinte ou visage) dans <span class="onglet"><span class="mi">settings</span> Paramètres</span>, avec l'interrupteur **Déverrouillage biométrique**. Elle sert seulement à rouvrir une application déjà lancée et verrouillée. Au démarrage, le code PIN est toujours demandé.
 
 ![Création du code PIN](../assets/captures/pin-creation.png){ .capture-img }
 
@@ -23,7 +23,7 @@ Si vous ne vous souvenez plus de votre code PIN, consultez la rubrique [Dépanna
 
 Ces informations apparaissent dans l'en-tête de vos PDF : nom, profession, adresse, téléphone, messagerie sécurisée, courriel, numéros ADELI et RPPS.
 
-1. Ouvrez <span class="onglet">Paramètres</span>.
+1. Ouvrez <span class="onglet"><span class="mi">settings</span> Paramètres</span>.
 2. Appuyez sur <span class="bouton bouton-menu"><span class="mi">person</span> Informations praticien</span> (sous-titre : « Identité, coordonnées, ADELI / RPPS »).
 3. Complétez les champs. **NOM Prénom** et **Profession** sont obligatoires.
 4. Appuyez sur <span class="bouton bouton-action"><span class="mi">save</span> Sauvegarder</span>. Ce bouton reste grisé tant que vous n'avez rien modifié.

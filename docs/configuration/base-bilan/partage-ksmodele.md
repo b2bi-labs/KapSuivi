@@ -18,7 +18,7 @@ Dans l'assistant d'export :
 2. Ajoutez une description si vous le souhaitez (champ **Description (facultatif)**).
 3. Appuyez sur <span class="bouton bouton-action"><span class="mi">file_upload</span> Exporter</span>, puis indiquez l'emplacement où enregistrer le fichier. Le bouton reste grisé tant que rien n'est coché.
 
-![Assistant d'export .ksmodele](../assets/captures/partage-export.png){ .capture-img }
+![Assistant d'export .ksmodele](../../assets/captures/partage-export.png){ .capture-img }
 
 ## Importer
 
@@ -34,4 +34,4 @@ Dans l'assistant d'export :
     - <span class="bouton bouton-segment">Copier</span> : importe l'élément du fichier comme un nouvel élément.
 5. Appuyez sur <span class="bouton bouton-action"><span class="mi">file_download</span> Importer</span>. Le compteur à gauche indique le nombre d'éléments qui seront importés. L'import se fait en une seule opération : en cas d'erreur, rien n'est modifié.
 
-![Récapitulatif d'import avec statuts et conflits](../assets/captures/partage-import.png){ .capture-img }
+![Récapitulatif d'import avec statuts et conflits](../../assets/captures/partage-import.png){ .capture-img }

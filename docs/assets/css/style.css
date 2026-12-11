@@ -139,3 +139,15 @@
   border-radius: 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
+
+/* Boutons : images générées par l'application (hooks/boutons.py) */
+.md-typeset img.btn {
+  display: inline-block;
+  vertical-align: middle;
+  margin: -0.35em 0.05em;
+  border-radius: 0;
+}
+.md-typeset img.btn-menu,
+.md-typeset img.btn-onglet {
+  margin: -0.35em 0.1em;
+}
