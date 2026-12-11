@@ -141,18 +141,28 @@
 }
 
 /* Boutons : images générées par l'application (hooks/boutons.py).
-   Les marges négatives évitent que la hauteur d'un bouton n'agrandisse la ligne. */
+   Un bouton fait environ 40 px de haut, plus qu'une ligne de texte : les lignes qui
+   en contiennent sont espacées pour que les boutons ne se chevauchent pas. */
 .md-typeset img.btn {
   display: inline;
   vertical-align: middle;
-  margin: -0.7em 0.2em;
+  margin: -0.1em 0.2em;
   border-radius: 0;
 }
 .md-typeset img.btn-fab,
 .md-typeset img.btn-menu {
-  margin: -0.9em 0.1em;
+  margin: -0.4em 0.1em;
 }
-
+.md-typeset p:has(img.btn),
+.md-typeset li:has(> img.btn),
+.md-typeset li:has(> p > img.btn),
+.md-typeset td:has(img.btn),
+.md-typeset th:has(img.btn) {
+  line-height: 2.4;
+}
+.md-typeset li:has(> ul img.btn):not(:has(> img.btn)) {
+  line-height: inherit;
+}
 /* Captures d'un champ et de sa fenêtre de réglages (à taille réelle, sans dépasser la page) */
 .md-typeset img.champ-img {
   display: block;
