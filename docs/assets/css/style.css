@@ -163,6 +163,21 @@
 .md-typeset li:has(> ul img.btn):not(:has(> img.btn)) {
   line-height: inherit;
 }
+/* Boutons sans fond ni trait (texte, icône seule) : un contour fin et une ombre légère
+   les distinguent du texte qui les entoure. */
+.md-typeset img.btn-texte,
+.md-typeset img.btn-icone {
+  background: #fff;
+  border: 1px solid #c2d3d8;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.md-typeset img.btn-texte {
+  border-radius: 20px;
+}
+.md-typeset img.btn-icone {
+  border-radius: 50%;
+}
+
 /* Captures d'un champ et de sa fenêtre de réglages (à taille réelle, sans dépasser la page) */
 .md-typeset img.champ-img {
   display: block;
