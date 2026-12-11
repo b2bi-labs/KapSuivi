@@ -34,7 +34,7 @@
 @combinantes arthro capsulo ligamento fascio aponévro cutanéo vasculo névro radiculo méningo
 @combinantes cranio céphalo rachi pelvi ventro antéro postéro latéro proximo disto caudo
 @combinantes supéro inféro mésio bucco maxillo mandibulo oculo naso fronto pariéto
-@combinantes cléido stylo mastoïdo omo abdomino
+@combinantes cléido stylo mastoïdo omo abdomino oro
 
 # --- Muscles et tendons ---
 anconé	muscle
@@ -655,9 +655,11 @@ dysprosodie	épaule
 dyssyntaxie	épaule
 Exalang
 Examath
+extrabuccal	bocal
 hypernasalité	épaule
 hypersialorrhée	épaule
 hyponasalité	épaule
+intrabuccal	bocal
 jargonophasie	épaule
 jitter	muscle
 laryngectomisé	muscle
