@@ -50,7 +50,13 @@ void main() {
             alignment: Alignment.topLeft,
             child: RepaintBoundary(
               key: cle,
-              child: Padding(padding: const EdgeInsets.all(6), child: widget),
+              child: Padding(
+                // Marge pour l'ombre des boutons flottants et des menus ; sinon aussi
+                // serrée que possible, pour un alignement net dans le texte.
+                padding: EdgeInsets.all(
+                    ['fab', 'menu'].contains(b['variante']) ? 8 : 2),
+                child: widget,
+              ),
             ),
           ),
         ),

@@ -140,14 +140,15 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-/* Boutons : images générées par l'application (hooks/boutons.py) */
+/* Boutons : images générées par l'application (hooks/boutons.py).
+   Les marges négatives évitent que la hauteur d'un bouton n'agrandisse la ligne. */
 .md-typeset img.btn {
-  display: inline-block;
+  display: inline;
   vertical-align: middle;
-  margin: -0.35em 0.05em;
+  margin: -0.7em 0.2em;
   border-radius: 0;
 }
-.md-typeset img.btn-menu,
-.md-typeset img.btn-onglet {
-  margin: -0.35em 0.1em;
+.md-typeset img.btn-fab,
+.md-typeset img.btn-menu {
+  margin: -0.9em 0.1em;
 }
