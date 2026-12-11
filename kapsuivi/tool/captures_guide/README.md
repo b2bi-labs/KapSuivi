@@ -24,6 +24,24 @@ Compter environ 90 secondes. Les images sont écrites dans `../docs/assets/captu
 python kapsuivi/tool/captures_guide/creer_diaporama.py
 ```
 
+## Images des boutons
+
+Dans le guide, un bouton s'écrit en HTML (voir `docs/hooks/boutons.py`) :
+
+```html
+<span class="bouton bouton-plein"><span class="mi">check</span> Créer</span>
+```
+
+À la construction du site, le hook MkDocs remplace chaque bouton par une image dessinée par le vrai widget de l'application (même thème, même police, mêmes icônes). Sans image, le texte d'origine reste, imité par le CSS.
+
+Après une modification des boutons du guide :
+
+```
+python kapsuivi/tool/captures_guide/extraire_boutons.py
+cd kapsuivi && flutter test tool/captures_guide/boutons_test.dart```
+
+Le premier script liste les boutons dans `boutons.json` ; le test écrit les PNG dans `docs/assets/boutons/`. Les icônes sont retrouvées par leur nom dans le SDK Flutter (variante `_outlined` si elle existe). Variantes : plein, action, contour, texte, tonal (sans variante), fab, icone, segment, segment-actif, menu, onglet.
+
 ## Contenu
 
 | Fichier | Rôle |

@@ -1,0 +1,1738 @@
+[
+ {
+  "id": "contour-delete-forever-reinitialiser-les-donnees-9bac3c",
+  "variante": "contour",
+  "icone": "delete_forever",
+  "codepoint": 61352,
+  "libelle": "Réinitialiser les données…",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-settings-parametres-8a46b0",
+  "variante": "onglet",
+  "icone": "settings",
+  "codepoint": 62318,
+  "libelle": "Paramètres",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-rester-99c281",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Rester",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-quitter-quand-meme-8c2115",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Quitter quand même",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-accessibility-new-body-charts-513449",
+  "variante": "onglet",
+  "icone": "accessibility_new",
+  "codepoint": 60974,
+  "libelle": "Body Charts",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-add-photo-alternate-importer-un-fond-4afc67",
+  "variante": "contour",
+  "icone": "add_photo_alternate",
+  "codepoint": 61000,
+  "libelle": "Importer un fond",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-photo-alternate-importer-un-fond-61605f",
+  "variante": "fab",
+  "icone": "add_photo_alternate",
+  "codepoint": 61000,
+  "libelle": "Importer un fond",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-importer-9b14fe",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Importer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-enregistrer-956938",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Enregistrer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-delete-supprimer-ee84f7",
+  "variante": "contour",
+  "icone": "delete",
+  "codepoint": 61354,
+  "libelle": "Supprimer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-swap-horiz-changer-de-fond-5314e4",
+  "variante": "contour",
+  "icone": "swap_horiz",
+  "codepoint": 62472,
+  "libelle": "Changer de fond",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-edit-annoter-4702d1",
+  "variante": "contour",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Annoter",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-wallpaper-changer-de-fond-42c4fc",
+  "variante": "texte",
+  "icone": "wallpaper",
+  "codepoint": 62637,
+  "libelle": "Changer de fond",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-delete-sweep-tout-effacer-c242cf",
+  "variante": "texte",
+  "icone": "delete_sweep",
+  "codepoint": 61355,
+  "libelle": "Tout effacer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-annuler-2463ea",
+  "variante": "contour",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Annuler",
+  "iconeEnFin": false
+ },
+ {
+  "id": "action-valider-284395",
+  "variante": "action",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Valider",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-changer-de-fond-9f475f",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Changer de fond",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-tout-effacer-5f3c7c",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Tout effacer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-edit-49d4f1",
+  "variante": "icone",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-approval-c46ace",
+  "variante": "icone",
+  "icone": "approval",
+  "codepoint": 61055,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-auto-fix-normal-f52fe9",
+  "variante": "icone",
+  "icone": "auto_fix_normal",
+  "codepoint": 61100,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-close-595ef1",
+  "variante": "icone",
+  "icone": "close",
+  "codepoint": 61274,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-add-e540ed",
+  "variante": "icone",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-radio-button-unchecked-a17d58",
+  "variante": "icone",
+  "icone": "radio_button_unchecked",
+  "codepoint": 62182,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-change-history-776b98",
+  "variante": "icone",
+  "icone": "change_history",
+  "codepoint": 61248,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-south-east-1debbd",
+  "variante": "icone",
+  "icone": "south_east",
+  "codepoint": 62392,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-south-west-6d2be7",
+  "variante": "icone",
+  "icone": "south_west",
+  "codepoint": 62394,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-undo-2ebf78",
+  "variante": "icone",
+  "icone": "undo",
+  "codepoint": 62575,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-redo-17b881",
+  "variante": "icone",
+  "icone": "redo",
+  "codepoint": 62197,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-assignment-base-bilan-068fa9",
+  "variante": "onglet",
+  "icone": "assignment",
+  "codepoint": 61080,
+  "libelle": "Base Bilan",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-assignment-modeles-111be1",
+  "variante": "onglet",
+  "icone": "assignment",
+  "codepoint": 61080,
+  "libelle": "Modèles",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-nouveau-modele-41c328",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Nouveau modèle",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-creer-bcc5a5",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Créer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-star-border-7d98e6",
+  "variante": "icone",
+  "icone": "star_border",
+  "codepoint": 62428,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-more-vert-34a692",
+  "variante": "icone",
+  "icone": "more_vert",
+  "codepoint": 61930,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-copy-dupliquer-a7f6f0",
+  "variante": "menu",
+  "icone": "copy",
+  "codepoint": 61311,
+  "libelle": "Dupliquer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-delete-supprimer-57d025",
+  "variante": "menu",
+  "icone": "delete",
+  "codepoint": 61354,
+  "libelle": "Supprimer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "action-save-sauvegarder-428e9c",
+  "variante": "action",
+  "icone": "save",
+  "codepoint": 62260,
+  "libelle": "Sauvegarder",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-continuer-l-edition-8931e4",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Continuer l'édition",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-sauvegarder-quand-meme-48a949",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Sauvegarder quand même",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-quitter-19fdcd",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Quitter",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-renommer-le-modele-8961a3",
+  "variante": "menu",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Renommer le modèle",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-file-upload-exporter-fd4891",
+  "variante": "menu",
+  "icone": "file_upload",
+  "codepoint": 61533,
+  "libelle": "Exporter",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-add-ajouter-une-section-e98f06",
+  "variante": "menu",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter une section",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-file-download-importer-des-sections-d52b9d",
+  "variante": "menu",
+  "icone": "file_download",
+  "codepoint": 61531,
+  "libelle": "Importer des sections",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-swap-vert-reorganiser-les-sections-191bce",
+  "variante": "menu",
+  "icone": "swap_vert",
+  "codepoint": 62474,
+  "libelle": "Réorganiser les sections",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-file-download-e4172f",
+  "variante": "icone",
+  "icone": "file_download",
+  "codepoint": 61531,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-swap-vert-034e19",
+  "variante": "icone",
+  "icone": "swap_vert",
+  "codepoint": 62474,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-renommer-la-section-372873",
+  "variante": "menu",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Renommer la section",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-delete-supprimer-la-section-cc3429",
+  "variante": "menu",
+  "icone": "delete",
+  "codepoint": 61354,
+  "libelle": "Supprimer la section",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-chevron-left-section-precedente-536455",
+  "variante": "texte",
+  "icone": "chevron_left",
+  "codepoint": 61261,
+  "libelle": "Section précédente",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-chevron-right-section-suivante-fin-8f3a17",
+  "variante": "texte",
+  "icone": "chevron_right",
+  "codepoint": 61262,
+  "libelle": "Section suivante",
+  "iconeEnFin": true
+ },
+ {
+  "id": "icone-drag-indicator-ee4f48",
+  "variante": "icone",
+  "icone": "drag_indicator",
+  "codepoint": 61430,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-file-download-importer-1cf0e8",
+  "variante": "plein",
+  "icone": "file_download",
+  "codepoint": 61531,
+  "libelle": "Importer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-visibility-80ff07",
+  "variante": "icone",
+  "icone": "visibility",
+  "codepoint": 62625,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-ajouter-cette-section-85a9a0",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Ajouter cette section",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-54e84a",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-copy-97b090",
+  "variante": "icone",
+  "icone": "copy",
+  "codepoint": 61311,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-notes-texte-fixe-1e4423",
+  "variante": "menu",
+  "icone": "notes",
+  "codepoint": 62001,
+  "libelle": "Texte fixe",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-format-bold-gras-a9cb5b",
+  "variante": "segment",
+  "icone": "format_bold",
+  "codepoint": 61596,
+  "libelle": "Gras",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-format-italic-italique-021431",
+  "variante": "segment",
+  "icone": "format_italic",
+  "codepoint": 61603,
+  "libelle": "Italique",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-ads-click-lier-au-champ-e01e7a",
+  "variante": "contour",
+  "icone": "ads_click",
+  "codepoint": 984501,
+  "libelle": "Lier au champ",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-annuler-a748c9",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Annuler",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-link-off-supprimer-le-lien-fb63f7",
+  "variante": "texte",
+  "icone": "link_off",
+  "codepoint": 61800,
+  "libelle": "Supprimer le lien",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-view-agenda-bloc-titre-c23858",
+  "variante": "menu",
+  "icone": "view_agenda",
+  "codepoint": 62607,
+  "libelle": "Bloc titré",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-view-column-colonnes-1d148b",
+  "variante": "menu",
+  "icone": "view_column",
+  "codepoint": 62610,
+  "libelle": "Colonnes",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-2-adcf7d",
+  "variante": "segment-actif",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "2",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-3-e108d5",
+  "variante": "segment",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "3",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-4-b23988",
+  "variante": "segment",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "4",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-table-chart-tableau-49ffa9",
+  "variante": "menu",
+  "icone": "table_chart",
+  "codepoint": 62493,
+  "libelle": "Tableau",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-remove-e3aca8",
+  "variante": "icone",
+  "icone": "remove",
+  "codepoint": 62206,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-reduire-202712",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Réduire",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-short-text-texte-court-af9fd5",
+  "variante": "menu",
+  "icone": "short_text",
+  "codepoint": 62336,
+  "libelle": "Texte court",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-add-ajouter-un-texte-49d04c",
+  "variante": "texte",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter un texte",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-subject-texte-long-dd8fae",
+  "variante": "menu",
+  "icone": "subject",
+  "codepoint": 62457,
+  "libelle": "Texte long",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-remove-circle-outline-5c6a41",
+  "variante": "icone",
+  "icone": "remove_circle_outline",
+  "codepoint": 62201,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-add-circle-outline-025eda",
+  "variante": "icone",
+  "icone": "add_circle_outline",
+  "codepoint": 60991,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-straighten-mesure-8e1d64",
+  "variante": "menu",
+  "icone": "straighten",
+  "codepoint": 62449,
+  "libelle": "Mesure",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-linear-scale-echelle-9d26d3",
+  "variante": "menu",
+  "icone": "linear_scale",
+  "codepoint": 61799,
+  "libelle": "Échelle",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-add-ajouter-8eb054",
+  "variante": "texte",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-continuer-02b7c6",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Continuer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-valider-ef8d9e",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Valider",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-checklist-choix-8de3f7",
+  "variante": "menu",
+  "icone": "checklist",
+  "codepoint": 61258,
+  "libelle": "Choix",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-radio-button-checked-choix-unique-825706",
+  "variante": "segment-actif",
+  "icone": "radio_button_checked",
+  "codepoint": 62181,
+  "libelle": "Choix unique",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-check-box-choix-multiple-f52367",
+  "variante": "segment",
+  "icone": "check_box",
+  "codepoint": 61254,
+  "libelle": "Choix multiple",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-arrow-drop-down-circle-liste-deroulante-4ad546",
+  "variante": "segment",
+  "icone": "arrow_drop_down_circle",
+  "codepoint": 61065,
+  "libelle": "Liste déroulante",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-add-ajouter-une-option-5fe112",
+  "variante": "texte",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter une option",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-photo-camera-photo-436fd0",
+  "variante": "menu",
+  "icone": "photo_camera",
+  "codepoint": 62107,
+  "libelle": "Photo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-crop-recadrer-d7882f",
+  "variante": "contour",
+  "icone": "crop",
+  "codepoint": 61338,
+  "libelle": "Recadrer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-videocam-video-b75c46",
+  "variante": "menu",
+  "icone": "videocam",
+  "codepoint": 62604,
+  "libelle": "Vidéo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-calculate-score-2465e2",
+  "variante": "menu",
+  "icone": "calculate",
+  "codepoint": 61200,
+  "libelle": "Score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-choisir-ce-score-67bfa5",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Choisir ce score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-arrow-back-retour-a-la-recherche-9a32a1",
+  "variante": "texte",
+  "icone": "arrow_back",
+  "codepoint": 61061,
+  "libelle": "Retour à la recherche",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-swap-horiz-changer-de-score-7f9067",
+  "variante": "contour",
+  "icone": "swap_horiz",
+  "codepoint": 62472,
+  "libelle": "Changer de score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-play-arrow-realiser-ad0671",
+  "variante": "contour",
+  "icone": "play_arrow",
+  "codepoint": 62126,
+  "libelle": "Réaliser",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-fermer-d6cfc9",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Fermer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-restore-retablir-la-proposition-758701",
+  "variante": "texte",
+  "icone": "restore",
+  "codepoint": 62232,
+  "libelle": "Rétablir la proposition",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-accessibility-new-body-chart-9d702c",
+  "variante": "menu",
+  "icone": "accessibility_new",
+  "codepoint": 60974,
+  "libelle": "Body chart",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-file-upload-exporter-des-elements-026f60",
+  "variante": "menu",
+  "icone": "file_upload",
+  "codepoint": 61533,
+  "libelle": "Exporter des éléments",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-tout-selectionner-c5453b",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Tout sélectionner",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-tout-deselectionner-f56723",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Tout désélectionner",
+  "iconeEnFin": false
+ },
+ {
+  "id": "action-file-upload-exporter-731503",
+  "variante": "action",
+  "icone": "file_upload",
+  "codepoint": 61533,
+  "libelle": "Exporter",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-file-download-importer-un-fichier-2b7044",
+  "variante": "menu",
+  "icone": "file_download",
+  "codepoint": 61531,
+  "libelle": "Importer un fichier",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-check-ecraser-5cdf19",
+  "variante": "segment-actif",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Écraser",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-ignorer-bdf6dc",
+  "variante": "segment",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Ignorer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-copier-b79528",
+  "variante": "segment",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Copier",
+  "iconeEnFin": false
+ },
+ {
+  "id": "action-file-download-importer-3e9617",
+  "variante": "action",
+  "icone": "file_download",
+  "codepoint": 61531,
+  "libelle": "Importer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-calculate-scores-dc2d17",
+  "variante": "onglet",
+  "icone": "calculate",
+  "codepoint": 61200,
+  "libelle": "Scores",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-nouveau-score-b1a516",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Nouveau score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-play-arrow-tester-le-score-b5e141",
+  "variante": "plein",
+  "icone": "play_arrow",
+  "codepoint": 62126,
+  "libelle": "Tester le score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-renommer-cc601b",
+  "variante": "menu",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Renommer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-delete-outline-supprimer-8f564b",
+  "variante": "menu",
+  "icone": "delete_outline",
+  "codepoint": 61353,
+  "libelle": "Supprimer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-add-question-edeb16",
+  "variante": "contour",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Question",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-notes-texte-99335c",
+  "variante": "contour",
+  "icone": "notes",
+  "codepoint": 62001,
+  "libelle": "Texte",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-functions-resultat-de-score-251597",
+  "variante": "contour",
+  "icone": "functions",
+  "codepoint": 61626,
+  "libelle": "Résultat de score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-delete-outline-supprimer-22c55f",
+  "variante": "contour",
+  "icone": "delete_outline",
+  "codepoint": 61353,
+  "libelle": "Supprimer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-straighten-mesure-7d977e",
+  "variante": "segment-actif",
+  "icone": "straighten",
+  "codepoint": 62449,
+  "libelle": "Mesure",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-radio-button-checked-choix-unique-343b8e",
+  "variante": "segment",
+  "icone": "radio_button_checked",
+  "codepoint": 62181,
+  "libelle": "Choix unique",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-notes-texte-d12499",
+  "variante": "segment-actif",
+  "icone": "notes",
+  "codepoint": 62001,
+  "libelle": "Texte",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-title-titre-f1c625",
+  "variante": "segment",
+  "icone": "title",
+  "codepoint": 62539,
+  "libelle": "Titre",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-linear-scale-simple-176784",
+  "variante": "segment-actif",
+  "icone": "linear_scale",
+  "codepoint": 61799,
+  "libelle": "Simple",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-rule-avance-290284",
+  "variante": "segment",
+  "icone": "rule",
+  "codepoint": 62251,
+  "libelle": "Avancé",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-add-ajouter-une-plage-7fb6eb",
+  "variante": "contour",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter une plage",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-add-ajouter-une-regle-50c02a",
+  "variante": "contour",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Ajouter une règle",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-restart-alt-reinitialiser-129c2a",
+  "variante": "texte",
+  "icone": "restart_alt",
+  "codepoint": 62228,
+  "libelle": "Réinitialiser",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-choisir-ce-score-4f9373",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Choisir ce score",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-realiser-e55f65",
+  "variante": "contour",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Réaliser",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-enregistrer-336f4f",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Enregistrer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-pin-changer-le-code-pin-2d5179",
+  "variante": "menu",
+  "icone": "pin",
+  "codepoint": 62122,
+  "libelle": "Changer le code PIN",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-label-tags-de-traitement-0f5602",
+  "variante": "menu",
+  "icone": "label",
+  "codepoint": 61773,
+  "libelle": "Tags de Traitement",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-sell-tags-de-bilan-816b28",
+  "variante": "menu",
+  "icone": "sell",
+  "codepoint": 62291,
+  "libelle": "Tags de Bilan",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-nouveau-tag-2d0250",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Nouveau tag",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-delete-outline-bbe68d",
+  "variante": "icone",
+  "icone": "delete_outline",
+  "codepoint": 61353,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-person-informations-praticien-747b0a",
+  "variante": "menu",
+  "icone": "person",
+  "codepoint": 62075,
+  "libelle": "Informations praticien",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-draw-dessiner-13c81e",
+  "variante": "contour",
+  "icone": "draw",
+  "codepoint": 984557,
+  "libelle": "Dessiner",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-undo-effacer-bab7f4",
+  "variante": "texte",
+  "icone": "undo",
+  "codepoint": 62575,
+  "libelle": "Effacer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-image-importer-f352a3",
+  "variante": "contour",
+  "icone": "image",
+  "codepoint": 61728,
+  "libelle": "Importer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-delete-outline-effacer-735bf0",
+  "variante": "texte",
+  "icone": "delete_outline",
+  "codepoint": 61353,
+  "libelle": "Effacer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-key-cle-de-sauvegarde-cf40e9",
+  "variante": "menu",
+  "icone": "key",
+  "codepoint": 984612,
+  "libelle": "Clé de sauvegarde",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-print-imprimer-la-fiche-3c504d",
+  "variante": "contour",
+  "icone": "print",
+  "codepoint": 62158,
+  "libelle": "Imprimer la fiche",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-refresh-generer-un-nouveau-pass-e49167",
+  "variante": "texte",
+  "icone": "refresh",
+  "codepoint": 62199,
+  "libelle": "Générer un nouveau pass",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-confirmer-ea2b87",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Confirmer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-fermer-70e747",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Fermer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-backup-exporter-une-sauvegarde-640063",
+  "variante": "menu",
+  "icone": "backup",
+  "codepoint": 61110,
+  "libelle": "Exporter une sauvegarde",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-continuer-7c6897",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Continuer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-masquer-b2b886",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Masquer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-settings-backup-restore-importer-une-sauvegarde-0c38e9",
+  "variante": "menu",
+  "icone": "settings_backup_restore",
+  "codepoint": 62308,
+  "libelle": "Importer une sauvegarde",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-choisir-le-fichier-8ecc25",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Choisir le fichier",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-valider-bcfff1",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Valider",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-qr-code-scanner-scanner-le-qr-code-02d0e0",
+  "variante": "texte",
+  "icone": "qr_code_scanner",
+  "codepoint": 62170,
+  "libelle": "Scanner le QR code",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-restaurer-6065fe",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Restaurer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-fermer-l-application-a742ab",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Fermer l'application",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-termine-426c77",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Terminé",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-confirmer-la-restauration-ca8cc7",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Confirmer la restauration",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-annuler-et-revenir-a-l-etat-preceden-3bf5bf",
+  "variante": "contour",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Annuler et revenir à l'état précédent",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-ok-4f1edf",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "OK",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-sticky-note-2-memo-57482e",
+  "variante": "onglet",
+  "icone": "sticky_note_2",
+  "codepoint": 62440,
+  "libelle": "Mémo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-assignment-bilans-aac66b",
+  "variante": "onglet",
+  "icone": "assignment",
+  "codepoint": 61080,
+  "libelle": "Bilans",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-timeline-suivi-2c5239",
+  "variante": "onglet",
+  "icone": "timeline",
+  "codepoint": 62532,
+  "libelle": "Suivi",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-fitness-center-exercices-b6e790",
+  "variante": "onglet",
+  "icone": "fitness_center",
+  "codepoint": 61562,
+  "libelle": "Exercices",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-assignment-ind-668350",
+  "variante": "icone",
+  "icone": "assignment_ind",
+  "codepoint": 61078,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-push-pin-8fafa4",
+  "variante": "icone",
+  "icone": "push_pin",
+  "codepoint": 62167,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "action-check-valider-f007d7",
+  "variante": "action",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Valider",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-modifier-9f1989",
+  "variante": "menu",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Modifier",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-copy-copier-le-texte-a0c8f4",
+  "variante": "menu",
+  "icone": "copy",
+  "codepoint": 61311,
+  "libelle": "Copier le texte",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-send-802c52",
+  "variante": "icone",
+  "icone": "send",
+  "codepoint": 62293,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-add-a-photo-photo-cb1468",
+  "variante": "menu",
+  "icone": "add_a_photo",
+  "codepoint": 60985,
+  "libelle": "Photo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-straighten-prise-de-mesure-f54b39",
+  "variante": "menu",
+  "icone": "straighten",
+  "codepoint": 62449,
+  "libelle": "Prise de mesure",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-insights-courbes-5068ae",
+  "variante": "texte",
+  "icone": "insights",
+  "codepoint": 61746,
+  "libelle": "Courbes",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-nouveau-bilan-983168",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Nouveau bilan",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-description-documents-900395",
+  "variante": "onglet",
+  "icone": "description",
+  "codepoint": 61358,
+  "libelle": "Documents",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-sort-tri-date-b79a13",
+  "variante": "menu",
+  "icone": "sort",
+  "codepoint": 62390,
+  "libelle": "Tri : Date",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-arrow-downward-853bd2",
+  "variante": "icone",
+  "icone": "arrow_downward",
+  "codepoint": 61064,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-filter-list-filtres-0bb0a3",
+  "variante": "contour",
+  "icone": "filter_list",
+  "codepoint": 61550,
+  "libelle": "Filtres",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-looks-one-au-moins-un-c124db",
+  "variante": "segment-actif",
+  "icone": "looks_one",
+  "codepoint": 61854,
+  "libelle": "Au moins un",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-done-all-tous-cf6551",
+  "variante": "segment",
+  "icone": "done_all",
+  "codepoint": 61413,
+  "libelle": "Tous",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-history-plus-de-7-jours-5e9490",
+  "variante": "segment",
+  "icone": "history",
+  "codepoint": 61698,
+  "libelle": "Plus de 7 jours",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-date-range-plus-de-30-jours-5acc49",
+  "variante": "segment",
+  "icone": "date_range",
+  "codepoint": 61349,
+  "libelle": "Plus de 30 jours",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-actif-all-inclusive-tous-e38f3e",
+  "variante": "segment-actif",
+  "icone": "all_inclusive",
+  "codepoint": 61039,
+  "libelle": "Tous",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-play-circle-outline-actif-e8fc74",
+  "variante": "segment",
+  "icone": "play_circle_outline",
+  "codepoint": 62128,
+  "libelle": "Actif",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-check-circle-outline-cloture-e84725",
+  "variante": "segment",
+  "icone": "check_circle_outline",
+  "codepoint": 61255,
+  "libelle": "Clôturé",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-filter-alt-off-reinitialiser-les-filtres-cdc156",
+  "variante": "texte",
+  "icone": "filter_alt_off",
+  "codepoint": 984570,
+  "libelle": "Réinitialiser les filtres",
+  "iconeEnFin": false
+ },
+ {
+  "id": "tonal-filter-alt-off-reinitialiser-les-filtres-dd9b48",
+  "variante": "tonal",
+  "icone": "filter_alt_off",
+  "codepoint": 984570,
+  "libelle": "Réinitialiser les filtres",
+  "iconeEnFin": false
+ },
+ {
+  "id": "contour-star-outline-favoris-4f2704",
+  "variante": "contour",
+  "icone": "star_outline",
+  "codepoint": 62431,
+  "libelle": "Favoris",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-bookmark-add-enregistrer-le-filtre-actuel-5d2577",
+  "variante": "menu",
+  "icone": "bookmark_add",
+  "codepoint": 61152,
+  "libelle": "Enregistrer le filtre actuel…",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-save-mettre-a-jour-la-requete-appliquee-a2b6b8",
+  "variante": "menu",
+  "icone": "save",
+  "codepoint": 62260,
+  "libelle": "Mettre à jour la requête appliquée",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-mettre-a-jour-la-requete-732913",
+  "variante": "texte",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Mettre à jour la requête",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-note-gerer-les-requetes-00e0a9",
+  "variante": "menu",
+  "icone": "edit_note",
+  "codepoint": 984560,
+  "libelle": "Gérer les requêtes…",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-picture-as-pdf-exporter-en-pdf-56a7a8",
+  "variante": "menu",
+  "icone": "picture_as_pdf",
+  "codepoint": 62116,
+  "libelle": "Exporter en PDF",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-picture-as-pdf-generer-et-enregistrer-28575f",
+  "variante": "plein",
+  "icone": "picture_as_pdf",
+  "codepoint": 62116,
+  "libelle": "Générer et enregistrer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-person-add-nouveau-patient-3994d8",
+  "variante": "fab",
+  "icone": "person_add",
+  "codepoint": 62072,
+  "libelle": "Nouveau patient",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-creer-le-patient-a794d1",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Créer le patient",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-creer-quand-meme-63596c",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Créer quand même",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-medical-services-traitements-8c84bd",
+  "variante": "onglet",
+  "icone": "medical_services",
+  "codepoint": 61886,
+  "libelle": "Traitements",
+  "iconeEnFin": false
+ },
+ {
+  "id": "onglet-info-infos-b1221f",
+  "variante": "onglet",
+  "icone": "info",
+  "codepoint": 61736,
+  "libelle": "Infos",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-camera-alt-prendre-une-photo-92701c",
+  "variante": "menu",
+  "icone": "camera_alt",
+  "codepoint": 61214,
+  "libelle": "Prendre une photo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-photo-library-choisir-depuis-la-galerie-182a02",
+  "variante": "menu",
+  "icone": "photo_library",
+  "codepoint": 62109,
+  "libelle": "Choisir depuis la galerie",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-image-choisir-une-image-1f2a8a",
+  "variante": "menu",
+  "icone": "image",
+  "codepoint": 61728,
+  "libelle": "Choisir une image",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-movie-depuis-une-video-2c2f01",
+  "variante": "menu",
+  "icone": "movie",
+  "codepoint": 61941,
+  "libelle": "Depuis une vidéo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-delete-supprimer-la-photo-544caf",
+  "variante": "menu",
+  "icone": "delete",
+  "codepoint": 61354,
+  "libelle": "Supprimer la photo",
+  "iconeEnFin": false
+ },
+ {
+  "id": "icone-delete-c68afb",
+  "variante": "icone",
+  "icone": "delete",
+  "codepoint": 61354,
+  "libelle": "",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-supprimer-13020f",
+  "variante": "plein",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Supprimer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-copy-all-depuis-un-bilan-existant-2464d9",
+  "variante": "segment",
+  "icone": "copy_all",
+  "codepoint": 61318,
+  "libelle": "Depuis un bilan existant",
+  "iconeEnFin": false
+ },
+ {
+  "id": "segment-note-add-depuis-un-nouveau-modele-0cbe9c",
+  "variante": "segment",
+  "icone": "note_add",
+  "codepoint": 61998,
+  "libelle": "Depuis un nouveau modèle",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-delete-outline-supprimer-le-bilan-e18b47",
+  "variante": "menu",
+  "icone": "delete_outline",
+  "codepoint": 61353,
+  "libelle": "Supprimer le bilan",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-chevron-left-titre-de-la-section-precedente-66deeb",
+  "variante": "texte",
+  "icone": "chevron_left",
+  "codepoint": 61261,
+  "libelle": "titre de la section précédente",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-chevron-right-titre-de-la-section-suivante-fin-e255b5",
+  "variante": "texte",
+  "icone": "chevron_right",
+  "codepoint": 61262,
+  "libelle": "titre de la section suivante",
+  "iconeEnFin": true
+ },
+ {
+  "id": "menu-sections-en-onglets-ddf08b",
+  "variante": "menu",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Sections en onglets",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-sections-en-rail-lateral-6d45fb",
+  "variante": "menu",
+  "icone": "",
+  "codepoint": null,
+  "libelle": "Sections en rail latéral",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-unfold-less-tout-replier-6d6fd9",
+  "variante": "texte",
+  "icone": "unfold_less",
+  "codepoint": 62576,
+  "libelle": "Tout replier",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-unfold-more-tout-developper-7e1ae1",
+  "variante": "texte",
+  "icone": "unfold_more",
+  "codepoint": 62577,
+  "libelle": "Tout développer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "fab-add-nouveau-traitement-ae3e59",
+  "variante": "fab",
+  "icone": "add",
+  "codepoint": 60999,
+  "libelle": "Nouveau traitement",
+  "iconeEnFin": false
+ },
+ {
+  "id": "plein-check-creer-le-traitement-824f6f",
+  "variante": "plein",
+  "icone": "check",
+  "codepoint": 61257,
+  "libelle": "Créer le traitement",
+  "iconeEnFin": false
+ },
+ {
+  "id": "texte-settings-gerer-5a7810",
+  "variante": "texte",
+  "icone": "settings",
+  "codepoint": 62318,
+  "libelle": "Gérer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-edit-editer-c07650",
+  "variante": "menu",
+  "icone": "edit",
+  "codepoint": 61453,
+  "libelle": "Éditer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-check-circle-cloturer-6a4b80",
+  "variante": "menu",
+  "icone": "check_circle",
+  "codepoint": 61256,
+  "libelle": "Clôturer",
+  "iconeEnFin": false
+ },
+ {
+  "id": "menu-replay-reouvrir-930663",
+  "variante": "menu",
+  "icone": "replay",
+  "codepoint": 62218,
+  "libelle": "Réouvrir",
+  "iconeEnFin": false
+ }
+]

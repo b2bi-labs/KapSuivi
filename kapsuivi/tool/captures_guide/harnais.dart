@@ -282,7 +282,7 @@ Future<AppCapture> monter(
         key: _cleCapture,
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          theme: _themeCapture(),
+          theme: themeCapture(),
           themeMode: ThemeMode.light,
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -338,7 +338,7 @@ Future<AppCapture> monterEcran(
         key: _cleCapture,
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          theme: _themeCapture(),
+          theme: themeCapture(),
           themeMode: ThemeMode.light,
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -360,7 +360,7 @@ Future<AppCapture> monterEcran(
 /// Thème clair de l'application, avec Roboto partout. Sur une tablette Android,
 /// la police par défaut du système est Roboto ; dans un test, elle serait
 /// remplacée par la police d'essai (blocs pleins).
-ThemeData _themeCapture() {
+ThemeData themeCapture() {
   final base = AppTheme.light;
   const repli = ['SegoeUI'];
   TextTheme police(TextTheme t) =>
