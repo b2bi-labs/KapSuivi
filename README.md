@@ -48,7 +48,6 @@ KapSuivi est **gratuit et open source**. Il est développé dans un esprit commu
 - **Suivi** : courbes des indicateurs et relevés hors bilan.
 - **Synchronisation** : partage des données entre vos appareils sur le réseau local.
 - **Prescriptions d'exercices** : bibliothèque d'exercices, prescription au patient, export PDF.
-- **Anglais** : traductions préparées, intégration à venir.
 
 ## Licence
 
