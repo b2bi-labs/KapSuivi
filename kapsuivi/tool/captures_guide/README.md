@@ -1,0 +1,52 @@
+# Captures d'écran du guide
+
+Génère les images de `docs/assets/captures/` à partir de la vraie application, sur des
+données fictives. Rien ne touche aux données réelles : la base est une base SQLite en
+mémoire, sans chiffrement ni coffre.
+
+## Lancer
+
+Depuis `kapsuivi/` :
+
+```
+flutter test tool/captures_guide/captures_test.dart
+```
+
+Compter environ 90 secondes. Les images sont écrites dans `../docs/assets/captures/`
+(tablette en paysage, 1280 × 800, thème clair).
+
+## Diaporama de la page d'accueil
+
+`creer_diaporama.py` assemble cinq captures en GIF (`docs/assets/img/apercu-kapsuivi.gif`).
+À relancer après une régénération des captures (Pillow requis) :
+
+```
+python kapsuivi/tool/captures_guide/creer_diaporama.py
+```
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `harnais.dart` | Monte l'application (routes, thème, polices Roboto, ombres, icônes) et enregistre l'écran en PNG |
+| `donnees_fictives.dart` | Patients, traitements, bilans, suivi, praticien, tags ; importe la Base Bilan de démonstration |
+| `base-bilan-demo.ksmodele` | Modèles, score et fonds de body chart de démonstration (fichier d'échange `.ksmodele`) |
+| `captures_test.dart` | Un scénario par capture |
+
+## Écarts connus avec une tablette Android
+
+- Les fenêtres de saisie s'affichent comme sous Windows (fenêtre centrée). Sur Android, elles
+  s'ouvrent en bas de l'écran. Le choix vient de `dart:io` (`Platform`), que le test ne peut pas
+  remplacer.
+- Le menu de la photo du patient montre l'entrée « Choisir une image » (Windows), sans
+  « Prendre une photo ».
+- Les ombres sont rétablies (`debugDisableShadows = false`) : les tests les dessinent en
+  traits noirs par défaut.
+- Les polices viennent de `assets/fonts/` (Roboto) et de Windows (Segoe UI pour les flèches,
+  Consolas pour la chasse fixe).
+
+## Ajouter une capture
+
+1. Ajouter un `testWidgets` dans `captures_test.dart` : `monter(...)`, les gestes, puis
+   `app.capturer('nom')`.
+2. Référencer `docs/assets/captures/nom.png` dans la page du guide.
