@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -163,17 +164,16 @@ class AppCapture {
   }
 
   Future<void> toucher(Finder f) async {
-    await tester.tap(f.first);
+    // Souris (comme sous Windows) : pas de poignée de sélection de texte.
+    await tester.tap(f.first, kind: PointerDeviceKind.mouse);
     await tester.pump();
     await attendre(300);
     await tester.pumpAndSettle();
   }
 
-  /// Écrit l'image de l'écran courant dans `docs/assets/captures/<nom>.png`.
-  Future<void> capturer(String nom) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Laisse les fichiers lus et les images décodées (opérations asynchrones
-    // réelles) arriver avant la capture.
+  /// Laisse les fichiers lus et les images décodées (opérations asynchrones
+  /// réelles) arriver avant la capture.
+  Future<void> _preparer() async {
     for (var i = 0; i < 8; i++) {
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -184,18 +184,56 @@ class AppCapture {
         }
       });
       await tester.pump(const Duration(milliseconds: 100));
-    }    await tester.pumpAndSettle();
-    final limite = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(_cleCapture));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+  }
+
+  Future<ui.Image?> _image(double ratio) async {
+    final limite =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(_cleCapture));
+    return tester.runAsync(() => limite.toImage(pixelRatio: ratio));
+  }
+
+  /// Écrit l'image de l'écran courant dans `docs/assets/captures/<nom>.png`.
+  Future<void> capturer(String nom, {String dossier = dossierSortie}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _preparer();
+    final image = await _image(1);
+    final donnees = await tester.runAsync(
+        () => image!.toByteData(format: ui.ImageByteFormat.png));
+    File('$dossier/$nom.png')
+        .writeAsBytesSync(donnees!.buffer.asUint8List());
+  }
+
+  /// Écrit une partie de l'écran (ex. un champ, une fenêtre de saisie), sans
+  /// changer le focus, à 2 pixels par pixel logique.
+  Future<void> capturerRegion(String nom, Rect zone,
+      {String dossier = dossierSortie}) async {
+    await _preparer();
+    const ratio = 2.0;
+    final image = (await _image(ratio))!;
+    final ecran = Offset.zero & Size(image.width / ratio, image.height / ratio);
+    final z = zone.intersect(ecran);
     final octets = await tester.runAsync(() async {
-      final image = await limite.toImage(pixelRatio: 1);
-      final donnees = await image.toByteData(format: ui.ImageByteFormat.png);
+      final enregistreur = ui.PictureRecorder();
+      final toile = Canvas(enregistreur);
+      toile.drawImageRect(
+        image,
+        Rect.fromLTWH(z.left * ratio, z.top * ratio, z.width * ratio,
+            z.height * ratio),
+        Rect.fromLTWH(0, 0, z.width * ratio, z.height * ratio),
+        Paint(),
+      );
+      final rognee = await enregistreur
+          .endRecording()
+          .toImage((z.width * ratio).round(), (z.height * ratio).round());
+      final donnees = await rognee.toByteData(format: ui.ImageByteFormat.png);
       return donnees!.buffer.asUint8List();
     });
-    File('$dossierSortie/$nom.png').writeAsBytesSync(octets!);
+    File('$dossier/$nom.png').writeAsBytesSync(octets!);
   }
 }
-
 /// Monte l'application sur [chemin], avec la base [db] déjà remplie.
 Future<AppCapture> monter(
   WidgetTester tester,

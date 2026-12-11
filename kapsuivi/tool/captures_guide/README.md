@@ -42,6 +42,18 @@ cd kapsuivi && flutter test tool/captures_guide/boutons_test.dart```
 
 Le premier script liste les boutons dans `boutons.json` ; le test écrit les PNG dans `docs/assets/boutons/`. Les icônes sont retrouvées par leur nom dans le SDK Flutter (variante `_outlined` si elle existe). Variantes : plein, action, contour, texte, tonal (sans variante), fab, icone, segment, segment-actif, menu, onglet.
 
+## Captures des champs
+
+`champs_test.dart` monte un modèle et un score « catalogue » (`donnees_champs.dart` : un exemplaire de chaque élément et de chaque forme) dans l'éditeur, puis écrit dans `docs/assets/champs/` :
+
+- `champ-*.png` et `score-*.png` : l'aspect de l'élément (une image par forme : radio, compact, case, liste…) ;
+- `modal-*.png` : sa fenêtre de réglages.
+
+```
+cd kapsuivi && flutter test tool/captures_guide/champs_test.dart```
+
+Les images sont à 2 pixels par pixel logique. Le hook MkDocs (`docs/hooks/boutons.py`) fixe leur largeur à la taille réelle : il suffit d'écrire `![alt](../../assets/champs/x.png){ .champ-img }`.
+
 ## Contenu
 
 | Fichier | Rôle |
