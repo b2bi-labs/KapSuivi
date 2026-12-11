@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/app_form_modal.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../data/fiche_pass_pdf.dart';
 import '../data/pass_repository.dart';
 import '../data/pass_sauvegarde.dart';
@@ -124,7 +125,10 @@ class _CleSauvegardeFormState extends ConsumerState<CleSauvegardeForm> {
         onLayout: (_) async => pdf,
       );
     } catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text('Impression impossible : $e')));
+      if (messenger != null) {
+        showAppSnackBar(messenger, 'Impression impossible : $e',
+            type: TypeMessage.erreur);
+      }
     } finally {
       if (mounted) setState(() => _occupe = false);
     }
