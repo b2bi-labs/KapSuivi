@@ -12,6 +12,8 @@ KapSuivi est l'application de bilan et de suivi conçue pour les kinésithérape
   <img src="docs/assets/img/apercu-kapsuivi.gif" alt="Aperçu de KapSuivi : patients, traitement, bilan, documents et modèles" width="720">
 </p>
 
+**Documentation** : [guide d'utilisation de KapSuivi](https://kapsuivi.readthedocs.io/fr/latest/)
+
 > KapSuivi est en cours de développement (version 0.1.0).
 
 KapSuivi est **gratuit et open source**. Il est développé dans un esprit communautaire : le code est ouvert, chacun peut l'utiliser, l'améliorer et le partager, et les praticiens sont invités à faire remonter leurs besoins et à partager leurs modèles de bilan.
