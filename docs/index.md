@@ -1,8 +1,14 @@
+<div class="logo-accueil" markdown>
+![Logo KapSuivi](assets/img/icon-kapsuivi.png){ width=140 }
+</div>
+
 # Bienvenue dans KapSuivi
 
 KapSuivi est l'application de bilan et de suivi des patients pour les kinésithérapeutes et les professionnels de la rééducation. Elle fonctionne sur Android et sur Windows.
 
 Vous y gérez vos patients et leurs traitements, vous créez vos propres modèles de bilans, vous les remplissez au fil des séances, puis vous les exportez en PDF pour les transmettre à vos confrères.
+
+![Aperçu de KapSuivi : patients, traitement, bilan, documents et modèles](assets/img/apercu-kapsuivi.gif){ .capture-img }
 
 ## Ce que vous pouvez faire
 
@@ -19,10 +25,7 @@ KapSuivi ne passe par aucun service en ligne. Vos patients, vos bilans et vos ph
 
 ## Par où commencer
 
-1. [Premiers pas](premiers-pas.md) : installation, code PIN et informations du praticien.
-2. [Patients](patients.md) : créer votre premier patient.
-3. [Traitements](traitements.md) : ouvrir un épisode de soin.
-
-## Comment lire ce guide
-
-Les boutons de l'application apparaissent avec leur icône, comme ceci : <span class="bouton"><span class="mi">add</span> Nouveau patient</span>. Les emplacements en pointillés indiquent une capture d'écran qui n'est pas encore ajoutée.
+1. [Premiers pas](demarrer/premiers-pas.md) : installation, code PIN et informations du praticien.
+2. [Patients](utilisation/patients.md) : créer votre premier patient.
+3. [Traitements](utilisation/traitements.md) : ouvrir un épisode de soin.
+4. [Sauvegarde et restauration](sauvegarde/index.md) : protéger vos données patients. **À faire dès le départ.**

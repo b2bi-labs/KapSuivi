@@ -32,27 +32,81 @@
   --md-accent-fg-color--transparent: rgba(238, 155, 0, 0.1);
 }
 
-/* Bouton tel qu'il apparaît dans l'application */
+/* Boutons tels qu'ils apparaissent dans l'application (Material 3, thème de
+   kapsuivi/lib/core/theme/app_theme.dart). Police Roboto, forme « pilule ».
+   Variantes, à choisir d'après le widget réel du code :
+   bouton-plein    FilledButton (fond primary, texte blanc)
+   bouton-action   FilledButton accent : Sauvegarder, Valider (fond accent, texte blanc)
+   bouton-contour  OutlinedButton (trait, texte primary)
+   bouton-texte    TextButton (sans fond, texte primary)
+   bouton-fab      FloatingActionButton (fond accent, coins arrondis 16 px, ombre)
+   bouton-icone    IconButton (icône seule, ronde, sans fond)
+   bouton-segment  segment d'un SegmentedButton (a la classe .actif quand il est sélectionné)
+   bouton-menu     entrée d'un menu ou d'une liste d'actions (icône + libellé, sans fond)
+   Sans variante, .bouton est un FilledButton tonal discret. */
 .bouton {
   display: inline-flex;
   align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.95em;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #b0e0ec;
+  color: #004557;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.bouton .mi { font-size: 1.25em; }
+.bouton.bouton-plein { background: #005f73; color: #fff; }
+.bouton.bouton-action { background: #ee9b00; color: #fff; }
+.bouton.bouton-contour { background: transparent; border-color: #6f8e96; color: #005f73; }
+.bouton.bouton-texte { background: transparent; color: #005f73; padding-left: 0.5em; padding-right: 0.5em; }
+.bouton.bouton-fab {
+  background: #ee9b00;
+  color: #fff;
+  border-radius: 16px;
+  padding: 0.45em 1em;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+.bouton.bouton-icone {
+  background: transparent;
+  color: #4a6572;
+  padding: 0.25em;
+  border-radius: 50%;
+}
+.bouton.bouton-segment {
+  background: transparent;
+  border-color: #6f8e96;
+  border-radius: 0;
+  color: #0d1b1e;
+}
+.bouton.bouton-segment.actif { background: #b8e3d5; color: #004557; }
+.bouton.bouton-menu {
+  background: transparent;
+  color: #0d1b1e;
+  border-radius: 4px;
+  font-weight: 400;
+}
+/* Nom d'un onglet ou d'un élément de navigation (rail, barre d'onglets) */
+.onglet {
+  display: inline-flex;
+  align-items: center;
   gap: 0.35em;
-  padding: 0.15em 0.6em;
-  border: 1px solid #b8c4c8;
-  border-radius: 6px;
-  background: #f4f7f8;
-  color: #1f2a2e;
-  font-weight: 600;
+  padding: 0.15em 0.7em;
+  border-radius: 999px;
+  background: #94d2bd;
+  color: #004557;
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
   white-space: nowrap;
 }
-
-/* Action principale (bouton Sauvegarder de l'application) : fond accent */
-.bouton.bouton-action {
-  background: var(--md-accent-fg-color);
-  border-color: var(--md-accent-fg-color);
-  color: #1f2a2e;
-}
-
+.onglet .mi { font-size: 1.25em; }
 /* Emplacement réservé à une capture d'écran */
 .capture {
   margin: 1rem 0;
@@ -63,4 +117,25 @@
   color: #5f6f74;
   text-align: center;
   font-style: italic;
+}
+
+/* Capture d'écran du guide */
+.md-typeset img.capture-img {
+  display: block;
+  margin: 1rem 0;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #bfd8df;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Logo de la page d'accueil */
+.logo-accueil {
+  text-align: center;
+  margin: 0.5rem 0 1rem;
+}
+.md-typeset .logo-accueil img {
+  border-radius: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }

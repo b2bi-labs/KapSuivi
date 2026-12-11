@@ -1,43 +1,51 @@
 # Paramètres
 
-L'écran Paramètres regroupe les réglages de l'application.
+L'écran <span class="onglet">Paramètres</span> regroupe les réglages de l'application. Il se compose des groupes **Praticien**, **Sécurité**, **Apparence**, **Saisie** (Android et Windows seulement), **Tags** et **Sauvegarde et restauration**.
 
-<div class="capture">Capture à venir : écran Paramètres</div>
+![Écran Paramètres](../assets/captures/parametres.png){ .capture-img }
 
 ## Informations praticien
 
-Vos nom, profession, coordonnées, numéros ADELI et RPPS, et votre signature. Voir [Premiers pas](premiers-pas.md#3-renseigner-vos-informations-de-praticien).
+Vos nom, profession, coordonnées, numéros ADELI et RPPS, et votre signature. Voir [Premiers pas](../demarrer/premiers-pas.md#3-renseigner-vos-informations-de-praticien).
 
 ## Changer le code PIN
 
-Appuyez sur **Changer le code PIN** (sous-titre : « Code à 8 chiffres demandé à chaque démarrage »). KapSuivi demande trois saisies : le code actuel, le nouveau code, puis sa confirmation.
+Appuyez sur <span class="bouton bouton-menu"><span class="mi">pin</span> Changer le code PIN</span> (sous-titre : « Code à 8 chiffres demandé à chaque démarrage »). KapSuivi demande trois saisies : le code actuel, le nouveau code, puis sa confirmation. Le nouveau code doit être différent de l'actuel. Un message « Code PIN modifié. » confirme le changement.
 
 Chaque saisie erronée du code actuel compte dans les essais autorisés. Au bout de 5 essais, l'accès est bloqué 15 minutes.
+
+## Déverrouillage biométrique
+
+L'interrupteur **Déverrouillage biométrique** (sous-titre : « Empreinte ou visage, en complément du code PIN ») permet de rouvrir l'application verrouillée sans saisir le code. Il est prévu pour les appareils Android compatibles. Pour l'activer, KapSuivi vous demande de vous authentifier une première fois. L'interrupteur est grisé si l'appareil n'offre aucune biométrie. Au démarrage de l'application, le code PIN reste obligatoire.
+
+## Apparence
+
+Choisissez **Suivre le système**, **Clair** ou **Sombre**.
 
 ## Tags
 
 Les tags classent vos traitements et vos bilans. Il existe deux listes :
 
-- **Tags de traitement** : pour classer les traitements ;
-- **Tags de Bilan** : pour classer les bilans.
+- <span class="bouton bouton-menu"><span class="mi">label</span> Tags de Traitement</span> : pour classer les traitements ;
+- <span class="bouton bouton-menu"><span class="mi">sell</span> Tags de Bilan</span> : pour classer les bilans.
 
-Dans chaque liste, vous créez, modifiez ou supprimez un tag, avec un nom et une couleur. Supprimer un tag de bilan le retire de tous les bilans.
+Dans chaque liste :
 
-<div class="capture">Capture à venir : gestion des tags</div>
+1. Appuyez sur <span class="bouton bouton-fab"><span class="mi">add</span> Nouveau tag</span>.
+2. Saisissez un nom, choisissez une couleur, puis appuyez sur <span class="bouton bouton-plein"><span class="mi">check</span> Créer</span>.
+3. Pour changer un tag, appuyez sur <span class="bouton bouton-icone"><span class="mi">edit</span></span>, puis sur <span class="bouton bouton-plein"><span class="mi">check</span> Enregistrer</span>.
+4. Pour le supprimer, appuyez sur <span class="bouton bouton-icone"><span class="mi">delete_outline</span></span> et confirmez.
+
+Supprimer un tag le retire de tous les traitements, ou de tous les bilans, qui l'utilisent.
+
+![Gestion des tags](../assets/captures/parametres-tags.png){ .capture-img }
 
 ## Correction orthographique
 
-Dans la rubrique **Saisie**, l'interrupteur **Correction orthographique** souligne les mots inconnus dans les champs de texte libre et propose des corrections.
+Dans le groupe **Saisie**, l'interrupteur **Correction orthographique** souligne les mots inconnus dans les champs de texte libre et propose des corrections.
 
-Tout se passe sur l'appareil : aucun texte n'est envoyé en ligne. Cette rubrique n'apparaît que sur Android et sur Windows.
+Tout se passe sur l'appareil : aucun texte n'est envoyé en ligne. Ce groupe n'apparaît que sur Android et sur Windows.
 
 ## Sauvegarde et restauration
 
-- **Exporter une sauvegarde** : crée un fichier unique chiffré avec votre pass. Un contrôle de relecture précède l'enregistrement.
-- **Importer une sauvegarde** : remplace les données de cet appareil. KapSuivi demande une confirmation, puis votre code PIN.
-- **Clé de sauvegarde** : affiche le pass, la fiche imprimable et le QR code associés à votre sauvegarde.
-
-!!! warning "Conservez votre pass"
-    Conservez la fiche de clé de sauvegarde à l'écart de l'appareil. Une sauvegarde ne se restaure qu'avec le pass correspondant.
-
-<div class="capture">Capture à venir : groupe Sauvegarde et restauration</div>
+Le groupe **Sauvegarde et restauration** permet d'exporter une sauvegarde, de l'importer et d'afficher la clé de sauvegarde. Il fait l'objet d'une rubrique à part : voir [Sauvegarde et restauration](../sauvegarde/index.md).
