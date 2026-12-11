@@ -1,10 +1,11 @@
-site_name: KapSuivi
-site_description: KapSuivi, l'application de bilan et de suivi pour les professionnels de la rééducation.
+site_name: KapSuivi, guide d'utilisation
+site_description: Guide d'utilisation de KapSuivi, l'application de bilan et de suivi pour les professionnels de la rééducation.
 repo_url: https://github.com/b2bi-labs/KapSuivi
 docs_dir: .
 exclude_docs: |
   mkdocs.yml
   requirements-docs.txt
+
 theme:
   name: material
   language: fr
@@ -12,9 +13,32 @@ theme:
   favicon: assets/img/icon-kapsuivi.png
   palette:
     - scheme: default
-      primary: teal
-      accent: amber
+      primary: custom
+      accent: custom
+  features:
+    - navigation.sections
+    - navigation.top
+
+extra_css:
+  - assets/css/style.css
+
 markdown_extensions:
+  - attr_list
+  - pymdownx.details
   - admonition
+  - def_list
+
 nav:
   - Présentation: index.md
+  - Premiers pas: premiers-pas.md
+  - Patients: patients.md
+  - Traitements: traitements.md
+  - Dans un traitement: dans-un-traitement.md
+  - Bilans: bilans.md
+  - Base Bilan: base-bilan.md
+  - Partager (.ksmodele): partage-ksmodele.md
+  - Documents: documents.md
+  - Paramètres: parametres.md
+  - Sécurité: securite.md
+  - Dépannage: depannage.md
+  - Glossaire: glossaire.md
