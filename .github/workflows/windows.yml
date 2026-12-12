@@ -1,0 +1,164 @@
+# Build Windows : paquet MSIX signé (x64) + certificat public (.cer).
+#
+# Déclenchement : à la main (Actions > Windows > Run workflow) ou à la
+# publication d'un tag `vX.Y.Z`. Artefact `kapsuivi-windows` (30 jours).
+#
+# Un MSIX ne s'installe que s'il est signé par un certificat que la machine
+# approuve. Secrets du dépôt (Settings > Secrets and variables > Actions) :
+#   WINDOWS_CERT_PFX_BASE64  certificat de signature .pfx encodé en base64
+#   WINDOWS_CERT_PASSWORD    mot de passe du .pfx
+# Création d'un certificat auto-signé durable (PowerShell, une seule fois ;
+# 10 ans, à conserver précieusement) :
+#   $c = New-SelfSignedCertificate -Type Custom -Subject 'CN=KapSuivi' `
+#     -KeyUsage DigitalSignature -FriendlyName 'KapSuivi' `
+#     -CertStoreLocation 'Cert:\CurrentUser\My' `
+#     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}') `
+#     -NotAfter (Get-Date).AddYears(10)
+#   Export-PfxCertificate -Cert $c -FilePath kapsuivi.pfx `
+#     -Password (Read-Host -AsSecureString 'Mot de passe')
+#   [Convert]::ToBase64String([IO.File]::ReadAllBytes('kapsuivi.pfx'))
+#
+# L'éditeur du paquet (Publisher) est lu dans le certificat. Il doit rester
+# identique d'une version à l'autre : sinon Windows refuse la mise à jour et
+# oblige à désinstaller, ce qui EFFACE les données de l'application.
+#
+# Sans ces secrets, un certificat jetable est généré (test seulement) : son
+# éditeur est le même (CN=KapSuivi) mais la clé change à chaque exécution.
+#
+# Installation sur le poste cible (une fois, en administrateur) :
+#   Import-Certificate -FilePath kapsuivi.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+# puis double-clic sur le .msix.
+
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: MSIX
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: kapsuivi
+    steps:
+      - uses: actions/checkout@v7
+
+      # Même branche Flutter que celle du projet (.metadata : 3.47.7).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.x
+          cache: true
+
+      # Windows PowerShell 5.1 (et non pwsh) : New-SelfSignedCertificate y est natif.
+      - name: Préparer le certificat de signature
+        id: certificat
+        shell: powershell
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          PFX_PASSWORD_SECRET: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'kapsuivi-signature.pfx'
+          $cer = Join-Path $env:RUNNER_TEMP 'kapsuivi.cer'
+
+          if ($env:PFX_BASE64) {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+            $password = $env:PFX_PASSWORD_SECRET
+            $mode = 'durable'
+          } else {
+            Write-Host '::warning title=Certificat jetable::Secrets WINDOWS_CERT_* absents : certificat de test généré, paquet à ne pas publier.'
+            $password = [Guid]::NewGuid().ToString('N')
+            Write-Host "::add-mask::$password"
+            $generated = New-SelfSignedCertificate -Type Custom -Subject 'CN=KapSuivi' `
+              -KeyUsage DigitalSignature -FriendlyName 'KapSuivi (CI)' `
+              -CertStoreLocation 'Cert:\CurrentUser\My' `
+              -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') `
+              -NotAfter (Get-Date).AddYears(2)
+            $secure = ConvertTo-SecureString -String $password -AsPlainText -Force
+            Export-PfxCertificate -Cert $generated -FilePath $pfx -Password $secure | Out-Null
+            $mode = 'jetable'
+          }
+
+          $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx, $password)
+          [IO.File]::WriteAllBytes($cer, $cert.Export('Cert'))
+
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "PFX_PATH=$pfx`n")
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "PFX_PASSWORD=$password`n")
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "CER_PATH=$cer`n")
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "PUBLISHER=$($cert.Subject)`n")
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "mode=$mode`n")
+          Write-Host "Éditeur du paquet : $($cert.Subject) (certificat $mode)"
+
+      - name: Lire la version
+        id: version
+        shell: bash
+        run: |
+          full="$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//' | tr -d '\r')"
+          # MSIX exige a.b.c.d : 0.1.0+1 -> 0.1.0.1
+          echo "msix=${full//+/.}" >> "$GITHUB_OUTPUT"
+          echo "Version : $full"
+
+      - run: flutter pub get
+
+      # Compile aussi les bibliothèques natives (SQLCipher, Hunspell) avec MSVC.
+      - name: Construire l'application Windows
+        run: flutter build windows --release
+
+      # Outil installé hors du projet : ni pubspec.yaml ni pubspec.lock ne changent.
+      # La configuration du paquet est dans `msix_config` de pubspec.yaml.
+      - name: Installer l'outil msix
+        run: flutter pub global activate msix 3.18.0
+
+      - name: Créer le MSIX
+        shell: pwsh
+        run: |
+          $name = "kapsuivi-${{ steps.version.outputs.msix }}-windows-x64"
+          flutter pub global run msix:create `
+            --build-windows false `
+            --version "${{ steps.version.outputs.msix }}" `
+            --certificate-path "$env:PFX_PATH" `
+            --certificate-password "$env:PFX_PASSWORD" `
+            --publisher "$env:PUBLISHER" `
+            --install-certificate false `
+            --output-path build\msix `
+            --output-name $name
+          if ($LASTEXITCODE -ne 0) { throw "msix:create a échoué ($LASTEXITCODE)" }
+
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "build\msix\$name.msix" dist\
+          Copy-Item $env:CER_PATH "dist\kapsuivi.cer"
+          Get-ChildItem dist | Format-Table Name, Length
+
+      # Information seulement : le certificat n'est pas approuvé sur le runner.
+      - name: Afficher la signature du MSIX
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem dist\*.msix | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature $msix.FullName
+          Write-Host "Statut : $($sig.Status) ; signataire : $($sig.SignerCertificate.Subject)"
+
+      - name: Supprimer les clés du runner
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Force -ErrorAction SilentlyContinue $env:PFX_PATH
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kapsuivi-windows${{ steps.certificat.outputs.mode == 'jetable' && '-TEST-certificat-jetable' || '' }}
+          path: kapsuivi/dist/*
+          if-no-files-found: error
+          retention-days: 30

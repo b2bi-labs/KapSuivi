@@ -1,0 +1,136 @@
+# Build Windows pour le Microsoft Store : MSIX NON signé (le Store le signe).
+#
+# Déclenchement : à la main seulement (Actions > Windows Store > Run workflow).
+# Artefact `kapsuivi-windows-store` (30 jours) à téléverser dans Partner Center.
+#
+# Variables du dépôt (Settings > Secrets and variables > Actions > Variables ;
+# ce ne sont pas des secrets) : valeurs de Partner Center, page
+# Produit > Identité du produit :
+#   STORE_IDENTITY_NAME             Package/Identity/Name
+#   STORE_PUBLISHER                 Package/Properties/Publisher        (CN=<GUID>)
+#   STORE_PUBLISHER_DISPLAY_NAME    Package/Properties/PublisherDisplayName
+#
+# Cette identité diffère de celle du MSIX signé à la main (windows.yml) : les
+# deux paquets s'installent côte à côte et ne partagent pas leurs données.
+# Passer de l'un à l'autre passe par un export puis une restauration `.ksbak`.
+#
+# Version : le Store réserve le 4e chiffre, qui doit rester 0 (0.1.0+1 donne
+# 0.1.0.0). Chaque soumission doit donc augmenter le numéro de version
+# majeur.mineur.correctif du pubspec, le numéro de build (+N) n'y compte pas.
+
+name: Windows Store
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: MSIX Store
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: kapsuivi
+    env:
+      STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+      STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+      STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - name: Vérifier l'identité du Store
+        shell: pwsh
+        working-directory: .
+        run: |
+          $manquantes = @('STORE_IDENTITY_NAME', 'STORE_PUBLISHER', 'STORE_PUBLISHER_DISPLAY_NAME') |
+            Where-Object { -not (Get-Item "env:$_" -ErrorAction SilentlyContinue).Value }
+          if ($manquantes) {
+            throw "Variables du dépôt manquantes : $($manquantes -join ', ') (valeurs de Partner Center, Identité du produit)."
+          }
+          if ($env:STORE_PUBLISHER -notmatch '^CN=') {
+            throw "STORE_PUBLISHER doit commencer par 'CN=' (valeur de Package/Properties/Publisher)."
+          }
+          if ($env:STORE_IDENTITY_NAME -notmatch '^[A-Za-z0-9.-]{3,50}$') {
+            throw "STORE_IDENTITY_NAME invalide : 3 à 50 caractères, lettres, chiffres, point et tiret."
+          }
+
+      - uses: actions/checkout@v7
+
+      # Même branche Flutter que celle du projet (.metadata : 3.47.7).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.x
+          cache: true
+
+      - name: Lire la version
+        id: version
+        shell: pwsh
+        run: |
+          $ligne = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$' | Select-Object -First 1).Matches[0].Groups[1].Value.Trim()
+          if ($ligne -notmatch '^(\d+)\.(\d+)\.(\d+)') { throw "Version illisible : $ligne" }
+          $msix = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+          "msix=$msix" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Version pubspec : $ligne ; version du paquet : $msix"
+
+      - run: flutter pub get
+
+      # Compile aussi les bibliothèques natives (SQLCipher, Hunspell) avec MSVC.
+      - name: Construire l'application Windows
+        run: flutter build windows --release
+
+      # Outil installé hors du projet : ni pubspec.yaml ni pubspec.lock ne changent.
+      - name: Installer l'outil msix
+        run: flutter pub global activate msix 3.18.0
+
+      # Les options passées ici l'emportent sur `msix_config` du pubspec.
+      - name: Créer le MSIX
+        shell: pwsh
+        run: |
+          $name = "kapsuivi-${{ steps.version.outputs.msix }}-windows-x64-store"
+          flutter pub global run msix:create `
+            --store `
+            --sign-msix false `
+            --install-certificate false `
+            --build-windows false `
+            --version "${{ steps.version.outputs.msix }}" `
+            --identity-name "$env:STORE_IDENTITY_NAME" `
+            --publisher "$env:STORE_PUBLISHER" `
+            --publisher-display-name "$env:STORE_PUBLISHER_DISPLAY_NAME" `
+            --output-path build\msix `
+            --output-name $name
+          if ($LASTEXITCODE -ne 0) { throw "msix:create a échoué ($LASTEXITCODE)" }
+
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "build\msix\$name.msix" dist\
+          Get-ChildItem dist | Format-Table Name, Length
+
+      # Information seulement : le paquet est volontairement non signé.
+      - name: Afficher l'identité du paquet
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem dist\*.msix | Select-Object -First 1
+          Write-Host "Signature : $((Get-AuthenticodeSignature $msix.FullName).Status) (NotSigned attendu)"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            $entree = $zip.GetEntry('AppxManifest.xml')
+            $lecteur = New-Object IO.StreamReader($entree.Open())
+            $manifeste = [xml]$lecteur.ReadToEnd()
+            $lecteur.Dispose()
+            $id = $manifeste.Package.Identity
+            Write-Host "Name=$($id.Name) Publisher=$($id.Publisher) Version=$($id.Version)"
+          } finally { $zip.Dispose() }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kapsuivi-windows-store
+          path: kapsuivi/dist/*.msix
+          if-no-files-found: error
+          retention-days: 30

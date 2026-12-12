@@ -98,3 +98,13 @@ flutter:
     - assets/fonts/
     # Dictionnaire français Dicollecte (MPL 2.0) + termes d'appoint de kinésithérapie
     - assets/orthographe/
+
+# Paquet MSIX Windows (outil `msix`, activé par le workflow .github/workflows/windows.yml).
+# Application hors ligne : aucune capacité déclarée (seule runFullTrust, ajoutée
+# d'office, est présente). L'éditeur (publisher) vient du certificat de signature.
+msix_config:
+  display_name: KapSuivi
+  publisher_display_name: KapSuivi
+  identity_name: fr.kapsuivi.app
+  logo_path: assets/icons/icon-kapsuivi.png
+  languages: fr-fr

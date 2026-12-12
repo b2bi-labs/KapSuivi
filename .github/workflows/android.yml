@@ -1,0 +1,147 @@
+# Build Android : APK (installation directe) et AAB (Google Play).
+#
+# Déclenchement : à la main (Actions > Android > Run workflow) ou à la
+# publication d'un tag `vX.Y.Z`. Les fichiers sont déposés comme artefact
+# `kapsuivi-android` (30 jours).
+#
+# Signature : le build lit `kapsuivi/android/key.properties` (voir
+# `android/app/build.gradle.kts`). Ce fichier est écrit ici à partir de secrets
+# du dépôt (Settings > Secrets and variables > Actions) :
+#   ANDROID_KEYSTORE_BASE64    keystore .jks encodé en base64
+#   ANDROID_KEYSTORE_PASSWORD  mot de passe du keystore
+#   ANDROID_KEY_ALIAS          alias de la clé
+#   ANDROID_KEY_PASSWORD       mot de passe de la clé
+# Création du keystore et encodage (une seule fois, à conserver précieusement) :
+#   keytool -genkeypair -v -keystore kapsuivi-release.jks -alias kapsuivi \
+#     -keyalg RSA -keysize 4096 -validity 10000
+#   base64 -w0 kapsuivi-release.jks
+#
+# Sans ces secrets, une clé jetable est générée pour que l'APK reste
+# installable en test. Ces fichiers NE DOIVENT PAS être publiés : la signature
+# change à chaque exécution, donc aucune mise à jour n'est possible par-dessus.
+
+name: Android
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: APK + AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: kapsuivi
+    env:
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Même branche Flutter que celle du projet (.metadata : 3.47.7).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.x
+          cache: true
+
+      # Le hook de build du correcteur orthographique (Hunspell, C++) et
+      # SQLCipher sont compilés avec le NDK. AGP télécharge lui-même la
+      # plateforme Android 37 une fois les licences acceptées.
+      - name: Installer le NDK et accepter les licences Android
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Préparer la signature
+        id: signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/kapsuivi-release.jks"
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+            store_password="$KEYSTORE_PASSWORD"
+            key_alias="$KEY_ALIAS"
+            key_password="$KEY_PASSWORD"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Signature jetable::Secrets ANDROID_KEYSTORE_* absents : clé de test générée, artefacts à ne pas publier."
+            store_password="$(openssl rand -hex 16)"
+            key_alias="kapsuivi-ci"
+            key_password="$store_password"
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
+              -alias "$key_alias" -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass "$store_password" -keypass "$key_password" \
+              -dname "CN=KapSuivi CI (non production)"
+            echo "mode=jetable" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Le format .properties traite « \ » comme un échappement.
+          esc() { printf '%s' "${1//\\/\\\\}"; }
+          {
+            echo "storeFile=$(esc "$keystore")"
+            echo "storePassword=$(esc "$store_password")"
+            echo "keyAlias=$(esc "$key_alias")"
+            echo "keyPassword=$(esc "$key_password")"
+          } > android/key.properties
+
+      - name: Lire la version
+        id: version
+        run: |
+          full="$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//' | tr -d '\r')"
+          echo "name=${full//+/.}" >> "$GITHUB_OUTPUT"
+          echo "Version : $full"
+
+      - run: flutter pub get
+
+      - name: Construire l'APK
+        run: flutter build apk --release
+
+      - name: Construire l'AAB
+        run: flutter build appbundle --release
+
+      - name: Vérifier la signature de l'APK
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Nommer les artefacts
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/kapsuivi-${{ steps.version.outputs.name }}-android.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/kapsuivi-${{ steps.version.outputs.name }}-android.aab"
+          ls -l dist
+
+      - name: Supprimer le keystore du runner
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/kapsuivi-release.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kapsuivi-android${{ steps.signature.outputs.mode == 'jetable' && '-TEST-cle-jetable' || '' }}
+          path: kapsuivi/dist/*
+          if-no-files-found: error
+          retention-days: 30
